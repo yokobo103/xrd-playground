@@ -510,7 +510,7 @@ function init(renderer) {
     const S = v3.add(P1, v3.scale(dirIn, -2.3));
     const needed = Math.max(0, v3.dot(v3.sub(P2, P1), dirOut));
     const detC = v3.add(P1, v3.scale(dirOut, needed + 2.0));
-    const camTip = [0.654, 0, 0.757]; // horizontal dir, lattice centre -> LAND camera
+    const camTip = [0.807, 0, 0.590]; // horizontal dir, LAND target -> LAND camera
     let n = v3.norm(v3.sub(v3.scale(camTip, 1.6), dirOut));
     if (v3.dot(dirOut, n) > -0.18) n = v3.scale(dirOut, -1);
     const Fc = v3.add(detC, v3.scale(n, 0.37));
@@ -734,9 +734,17 @@ function init(renderer) {
   /* The landed frame is Q1's world, not just the lattice: it is pulled
      back and centred between the ray diagram's source (upper left)
      and detector (upper right) so the whole picture — boxes, rays,
-     lattice — lands in one view. */
-  const K4 = { pos: new THREE.Vector3(5.6, -77.3, 6.9), tgt: new THREE.Vector3(-0.35, -79.35, 0) };
-  const LAND = { pos: new THREE.Vector3(4.7, -76.65, 5.85), tgt: new THREE.Vector3(-0.35, -79.35, 0) };
+     lattice — lands in one view. The camera sits swung toward the
+     detector side (azimuth ~54 deg) and a little higher than the
+     first framing: at the console stage's near-square aspect the
+     detector box used to fall off the right edge (its centre
+     projected past the frame). K4 sits on the same ray as LAND,
+     slightly farther out, so the dive's last segment is a straight
+     push-in. Verified numerically (framing harness): both boxes'
+     bounding corners stay within |NDC| <= 0.92 for every sample,
+     2theta 12..45 deg and stage aspect >= 1.05. */
+  const K4 = { pos: new THREE.Vector3(7.7, -75.3, 5.5), tgt: new THREE.Vector3(0.2, -79.1, 0) };
+  const LAND = { pos: new THREE.Vector3(6.9, -75.7, 4.9), tgt: new THREE.Vector3(0.2, -79.1, 0) };
   const DEVICE_LIMITS = { minD: 6, maxD: 18, minP: 0.35, maxP: 1.52, minA: -1.05, maxA: 1.05 };
   function smooth(t) { return t * t * (3 - 2 * t); }
   function segT(p, a, b) { return smooth(Math.max(0, Math.min(1, (p - a) / (b - a)))); }
