@@ -394,7 +394,7 @@ function init(renderer) {
      picture (the same drawing rules as stage3d.js's buildRayDiagram)
      is drawn onto the very lattice the dive landed in — source box
      upper left, detector box upper right with its receiving face
-     tilted toward the viewer, both fully outside the atom field, and
+     square to the rays it catches, both fully outside the atom field, and
      two wavy ray lines: gold reflects off an atom of the top plane,
      red dives exactly one plane deeper and reflects off an atom
      there. The hit atoms are the lattice's own instances, tinted to
@@ -493,13 +493,17 @@ function init(renderer) {
      along dirOut past BOTH reflection points (the deeper point is
      displaced along dirOut, so the panel sits that much farther out,
      plus a clear margin), fully outside the atom field. The face
-     normal points mostly toward the landed camera (which sits on the
-     detector side, azimuth ~54 deg), pulled back by -dirOut so the
-     rays still strike the face at a workable angle: a face kept
-     exactly perpendicular to the rays (-dirOut) would show that
-     camera only the box's dark back. Both outgoing rays end on that
-     face, solved by ray-plane intersection. detour is the ideal path
-     difference of the pair, (P2-P1)·(dirIn-dirOut) =
+     normal is exactly -dirOut: the receiving face stands
+     perpendicular to the outgoing rays and looks back along them,
+     toward the lattice the pulses arrive from — the physically
+     honest orientation. (An earlier version tipped the face toward
+     the camera for readability; the user called that out, and the
+     landed camera now sits on the source side instead, where the
+     face reads at an angle — see the LAND framing note.) Both
+     outgoing rays end on that face, solved by ray-plane
+     intersection; with n = -dirOut the denominator below is exactly
+     -1, so the solve is unconditionally stable. detour is the ideal
+     path difference of the pair, (P2-P1)·(dirIn-dirOut) =
      2·spacing·sin(theta). */
   function rayDiagramGeometry(pick, twoTheta) {
     const th = twoTheta * Math.PI / 360;
@@ -512,13 +516,7 @@ function init(renderer) {
     const S = v3.add(P1, v3.scale(dirIn, -2.3));
     const needed = Math.max(0, v3.dot(v3.sub(P2, P1), dirOut));
     const detC = v3.add(P1, v3.scale(dirOut, needed + 2.4));
-    const camTip = [0.807, 0, 0.590]; // horizontal dir, LAND target -> LAND camera
-    let n = v3.norm(v3.sub(v3.scale(camTip, 0.97), dirOut));
-    /* Keep the camera-tipped normal so the lit face is what the
-       landed camera sees. Fall back to -dirOut only if the rays would
-       run nearly parallel to the face plane, where the ray-plane
-       intersection below gets unstable. */
-    if (Math.abs(v3.dot(dirOut, n)) < 0.05) n = v3.scale(dirOut, -1);
+    const n = v3.scale(dirOut, -1); // face perpendicular to the rays, facing the incoming pulses
     const Fc = v3.add(detC, v3.scale(n, 0.37));
     const denom = v3.dot(dirOut, n);
     const endA = v3.add(P1, v3.scale(dirOut, v3.dot(v3.sub(Fc, P1), n) / denom));
@@ -635,7 +633,7 @@ function init(renderer) {
     const snout = flat(own(new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.13, 0.34, 14), darkMat)));
     snout.rotation.x = Math.PI / 2; snout.position.z = 0.55; src.add(snout);
     rayGroup.add(src);
-    /* detector box, upper right, face tilted toward the viewer */
+    /* detector box, upper right, face square to the outgoing rays */
     const det = new THREE.Group();
     det.position.copy(V3(geo.detC));
     det.quaternion.copy(basisQuat(geo.n, [0, 1, 0]));
@@ -752,26 +750,33 @@ function init(renderer) {
   const K0 = { pos: new THREE.Vector3(), tgt: new THREE.Vector3() };
   const K1 = { pos: new THREE.Vector3(1.7, CY + 1.15, 3.1), tgt: new THREE.Vector3(0, CY, 0) };
   const K2 = { pos: new THREE.Vector3(), tgt: new THREE.Vector3() }; // set from the hero grain at dive start
-  const K3 = { pos: new THREE.Vector3(8.5, -76.0, 10.5), tgt: new THREE.Vector3(0, -80, 0) };
+  const K3 = { pos: new THREE.Vector3(-8.5, -76.0, 10.5), tgt: new THREE.Vector3(0, -80, 0) };
   /* The landed frame is Q1's world, not just the lattice: it is pulled
      back and centred between the ray diagram's source (upper left)
      and detector (upper right) so the whole picture — boxes, rays,
-     lattice — lands in one view. The camera sits swung toward the
-     detector side (azimuth ~54 deg). K4 sits on the same ray as LAND,
-     1.12x farther out, so the dive's last segment is a straight
-     push-in. The framing is a three-way balance, verified numerically
+     lattice — lands in one view. The camera sits on the SOURCE side
+     (x < 0, azimuth ~-52 deg), because the detector face now stands
+     exactly perpendicular to the rays (n = -dirOut in
+     rayDiagramGeometry, facing the pulses it catches): from the
+     detector side only the box's dark back would read, while from
+     the source side the lit face is visible across the lattice at a
+     readable angle, and the source -> lattice -> detector order
+     still reads left to right. K3 is mirrored to the source side as
+     well, so the whole micro-world approach (K3 -> K4 -> LAND) stays
+     on one side instead of sweeping across the front of the scene.
+     K4 sits on the same ray as LAND, 1.12x farther out, so the
+     dive's last segment is a straight push-in. Verified numerically
      (framing harness: every sample x 2theta {12, 22.21, 45} x stage
-     aspect {1.05, 1.17, 1.33, 1.6}): the detector face is tipped
-     toward the camera only as far as it stays readable (camTip x0.97
-     in rayDiagramGeometry; face normal vs the camera's horizontal
-     direction >= 0.27, against a 0.25 floor), the detector margin is
-     2.4 — at 2theta 45 the tilted box otherwise grazes the top atom
-     beside the ray plane — and the camera stands 1.49x farther out
-     than the first framing, which keeps the detector body's real
-     centre and all eight corners within |NDC| <= 0.91 and the source
-     box within |NDC| <= 0.60. */
-  const K4 = { pos: new THREE.Vector3(11.4, -73.4, 8.2), tgt: new THREE.Vector3(0.2, -79.1, 0) };
-  const LAND = { pos: new THREE.Vector3(10.2, -74.0, 7.3), tgt: new THREE.Vector3(0.2, -79.1, 0) };
+     aspect {1.05, 1.17, 1.33, 1.6}): face normal vs the detC ->
+     camera direction >= 0.68 (floor 0.4), the detector body's real
+     centre and all eight corners within |NDC| <= 0.69, the source
+     box (snout included) within |NDC| <= 0.88, the lattice within
+     |NDC| <= 0.68, and the detector box clears every atom sphere by
+     >= 1.45 — standing square, the box no longer leans toward the
+     atom field the way the camera-tipped face did (clearance was
+     0.22 then), so the 2.4 detector margin now has room to spare. */
+  const K4 = { pos: new THREE.Vector3(-10.4, -73.1, 8.4), tgt: new THREE.Vector3(0.2, -79.1, 0) };
+  const LAND = { pos: new THREE.Vector3(-9.3, -73.7, 7.5), tgt: new THREE.Vector3(0.2, -79.1, 0) };
   const DEVICE_LIMITS = { minD: 6, maxD: 18, minP: 0.35, maxP: 1.52, minA: -1.05, maxA: 1.05 };
   function smooth(t) { return t * t * (3 - 2 * t); }
   function segT(p, a, b) { return smooth(Math.max(0, Math.min(1, (p - a) / (b - a)))); }

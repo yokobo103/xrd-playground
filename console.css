@@ -11,10 +11,19 @@
      = ~254px above the monitors, leaving ~646px for them.
    The stage height and the sub monitor's max-height are derived
    from that remainder (see below), so the whole console loop —
-   including Q0's full chart and its primary button — fits. */
+   including Q0's full chart and its primary button — fits.
+   Short wide screens (<=1000px tall, >=901px wide) compress the
+   header further (~172px above the monitors) and hand the freed
+   height to the sub monitor, so Q0's panel — measured at ~700px
+   with the compaction below — still fits without internal scroll.
+
+   Width: the page column is widened to min(97vw, 1680px) and the
+   sub monitor is fixed at 412px, so on wide screens the main
+   monitor (the stage) takes essentially all of the extra width:
+   at 1920px the stage column is ~1186px (was ~659px at 1180px). */
 
 /* ---- compact page header (the console is the top of the page) ---- */
-main{padding-top:12px}
+main{padding-top:12px;max-width:min(97vw,1680px)}
 .intro{margin:10px 0 2px}
 .intro h1{font-size:clamp(24px,2.4vw,32px);line-height:1.3}
 .pc-note{font-size:12.5px;color:var(--muted);line-height:1.6;margin:4px 0 0}
@@ -39,7 +48,7 @@ main{padding-top:12px}
 .qdot.done{border-color:rgba(255,198,107,.7);color:var(--gold)}
 .qdot[aria-pressed="true"]{background:var(--cyan);color:#09262b;border-color:var(--cyan);font-weight:700}
 
-.console-monitors{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;align-items:start}
+.console-monitors{display:grid;grid-template-columns:minmax(0,1fr) 412px;gap:14px;align-items:start}
 #console-main{position:sticky;top:8px;min-width:0}
 /* Stage height from the one-screen budget: 646px for the monitors,
    minus the Q0 view's label (~28px) and its button row (<=54px). */
@@ -48,27 +57,29 @@ main{padding-top:12px}
 #console-main .button-row{margin-top:10px}
 #console-q0view .section-label{margin-bottom:8px}
 #console-fallback{border:1px solid var(--line);border-radius:10px;padding:14px 16px;font-size:13.5px;color:var(--muted);line-height:1.7;background:rgba(17,31,48,.55)}
-#console-sub{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:2px 16px 10px;max-height:calc(100vh - 256px);overflow-y:auto}
-#console-sub .qsection{border-top:0;margin-top:0;padding:8px 0 2px;scroll-margin-top:0}
-#console-sub .task{margin:0 0 8px}
+#console-sub{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:2px 16px 6px;max-height:calc(100vh - 256px);overflow-y:auto}
+#console-sub .qsection{border-top:0;margin-top:0;padding:5px 0 0;scroll-margin-top:0}
+#console-sub .task{margin:0 0 6px}
+#console-sub .task h2{margin-top:2px}
 #console-sub h2{font-size:19px}
 #console-sub .workspace{grid-template-columns:1fr;border:0;background:transparent;border-radius:0;overflow:visible}
-#console-sub .real,#console-sub .reciprocal{padding:10px 0;border:0}
+#console-sub .real,#console-sub .reciprocal{padding:8px 0;border:0}
+#console-sub .button-row{margin-top:7px}
 #console-sub .answer{margin-top:10px}
 /* Slightly shorter plots inside the sub monitor, so each question's
    chart fits the first screenful (Q0's chart is the binding case). */
 #console-sub #q0-plot{height:230px}
 #console-sub #q3-plot{height:250px}
 #console-sub #q5-plot{height:250px}
-.answer-toggle{margin:8px 0 0;font-size:13.5px}
+.answer-toggle{margin:5px 0 0;font-size:13.5px;min-height:38px;padding:7px 14px}
 /* Guided flow: numbered steps for Q0, and exactly one glowing primary
    action at a time — the next-question CTA (.nextq) stays hidden until
    its question is done, then takes the primary-button look. Both CTAs
    are sticky at the sub monitor's bottom edge, so the one next action
    is visible even when a long panel scrolls internally. */
-.q0-steps{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:8px 0 0;padding:0;counter-reset:q0step}
-.q0-steps li{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 10px 4px 5px}
-.q0-steps li::before{counter-increment:q0step;content:counter(q0step);display:flex;align-items:center;justify-content:center;width:19px;height:19px;border-radius:50%;border:1px solid var(--line);font-size:11px;flex-shrink:0}
+.q0-steps{display:flex;flex-wrap:wrap;gap:4px;list-style:none;margin:4px 0 0;padding:0;counter-reset:q0step}
+.q0-steps li{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 8px 3px 4px}
+.q0-steps li::before{counter-increment:q0step;content:counter(q0step);display:flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;border:1px solid var(--line);font-size:10.5px;flex-shrink:0}
 .q0-steps li.current{color:var(--text);border-color:var(--cyan)}
 .q0-steps li.current::before{background:var(--cyan);color:#09262b;border-color:var(--cyan);font-weight:700}
 .q0-steps li.done{border-color:rgba(98,230,224,.35)}
@@ -77,10 +88,44 @@ main{padding-top:12px}
 #console-sub .nextq.show{display:block}
 #console-sub .nextq a{display:block;text-align:center;background:var(--cyan);color:#09262b;border:1px solid var(--cyan);border-radius:10px;padding:13px 16px;font-size:15px;font-weight:650;text-decoration:none;box-shadow:0 0 18px rgba(98,230,224,.35)}
 #console-sub .nextq a:hover{background:#93f4ee}
-.q0-flowcta{margin-top:12px}
-.q0-flowcta:has(.primary:not([hidden])){position:sticky;bottom:0;z-index:2;padding-top:12px;background:linear-gradient(180deg,transparent,var(--panel) 45%)}
-.q0-flowcta .primary{width:100%;font-size:15px;padding:13px 16px;min-height:50px}
+.q0-flowcta{margin-top:8px}
+.q0-flowcta:has(.primary[hidden]){margin-top:0}
+.q0-flowcta:has(.primary:not([hidden])){position:sticky;bottom:0;z-index:2;padding-top:8px;background:linear-gradient(180deg,transparent,var(--panel) 45%)}
+.q0-flowcta .primary{width:100%;font-size:15px;padding:11px 16px;min-height:46px}
 .q0-flowcta button[hidden]{display:none}
+/* ---- Q0 panel compaction: the whole panel (steps, sample picker,
+   start, short lead + details, chart down to its axis, status) fits
+   the sub monitor without internal scroll. At the fixed 412px sub
+   width the inner measure is 380px, which is what makes the sample
+   notes (<=27 chars) one line and the sample buttons one row. ---- */
+/* The "pick a sample" label duplicates step 1's chip in console mode;
+   the authored layout (no console.js) keeps it. */
+#console-sub #q0 .controls>span{display:none}
+/* Sample buttons size to their labels (flex-basis auto) instead of
+   equal thirds, so the long labels stay on one line. */
+#console-sub #q0 .controls .button-row:has(>button[data-q0-sample]){gap:6px}
+#console-sub #q0 .controls .button-row:has(>button[data-q0-sample]) button{flex:1 1 auto;font-size:12px;padding:7px 8px}
+#console-sub #q0-sample-note{margin:4px 0;line-height:1.6}
+#console-sub #q0 .q0-lead{font-size:12.5px;line-height:1.6;margin:5px 0 0}
+#console-sub #q0 .q0-more{margin:2px 0 0;font-size:12.5px}
+#console-sub #q0 .q0-more summary{min-height:0;padding:3px 0}
+#console-sub #q0 .q0-more p{margin:4px 0 0;line-height:1.6}
+#console-sub #q0-status{font-size:13.5px;line-height:1.6;margin-top:7px}
+
+/* ---- short wide screens: compress the page header and hand the
+   freed height (~80px) to the sub monitor, so the one-screen budget
+   holds at 900px-tall viewports too. Desktop console only — the
+   single-column layout (<=900px wide) keeps its header. ---- */
+@media(min-width:901px) and (max-height:1000px){
+ .pc-note{display:none}
+ .intro{margin:6px 0 0}
+ .intro h1{font-size:24px}
+ .intro p{font-size:12.5px;line-height:1.6}
+ #console .verify-head{padding-top:6px;margin-top:6px}
+ #console .verify-head .controls-note{display:none}
+ #qrail{margin:6px 0 8px;padding:5px 12px}
+ #console-sub{max-height:calc(100vh - 176px)}
+}
 @media(max-width:900px){
  .console-monitors{grid-template-columns:1fr}
  #console-main{position:static}
