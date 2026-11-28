@@ -609,9 +609,13 @@ function init(renderer) {
     const detMat = new THREE.MeshStandardMaterial({ color: 0x1c2733, emissive: 0xffc66b, emissiveIntensity: 2.4 * rayGlow, metalness: 0.3, roughness: 0.5 });
     rayDisposables.push(bodyMat, darkMat, accentMat, detMat);
     rayDetMat = detMat;
-    function basisQuat(zAxis, up) {
+    function basisOf(zAxis, up) {
       const z = v3.norm(zAxis), x = v3.norm(v3.cross(up, z)), y = v3.cross(z, x);
-      const m = new THREE.Matrix4().makeBasis(V3(x), V3(y), V3(z));
+      return { x, y, z };
+    }
+    function basisQuat(zAxis, up) {
+      const b = basisOf(zAxis, up);
+      const m = new THREE.Matrix4().makeBasis(V3(b.x), V3(b.y), V3(b.z));
       return new THREE.Quaternion().setFromRotationMatrix(m);
     }
     function flat(m) { m.castShadow = false; m.receiveShadow = false; return m; }
@@ -630,8 +634,20 @@ function init(renderer) {
     det.position.copy(V3(geo.detC));
     det.quaternion.copy(basisQuat(geo.n, [0, 1, 0]));
     rayGroup.add(det);
-    det.updateWorldMatrix(true, false);
-    const lA = det.worldToLocal(V3(geo.endA)), lB = det.worldToLocal(V3(geo.endB));
+    /* Local coords of the two ray ends on the face, by pure projection
+       onto the same basis the detector's quaternion was built from.
+       geo.endA / endB are micro-local (same space as geo.detC), while
+       det hangs under micro (y = -80): det.worldToLocal would read the
+       ends as world coords and shift them by that offset, which threw
+       the body and face ~78 units up off-stage (the detector vanished
+       while the source, rays and rings — placed without worldToLocal —
+       drew fine). */
+    const detBasis = basisOf(geo.n, [0, 1, 0]);
+    const toDetLocal = p => {
+      const d = v3.sub(p, geo.detC);
+      return { x: v3.dot(d, detBasis.x), y: v3.dot(d, detBasis.y), z: v3.dot(d, detBasis.z) };
+    };
+    const lA = toDetLocal(geo.endA), lB = toDetLocal(geo.endB);
     const midX = (lA.x + lB.x) / 2, midY = (lA.y + lB.y) / 2;
     const spanX = Math.abs(lA.x - lB.x), spanY = Math.abs(lA.y - lB.y);
     const detBody = flat(own(new THREE.Mesh(new THREE.BoxGeometry(spanX + 0.85, spanY + 0.85, 0.7), darkMat)));
