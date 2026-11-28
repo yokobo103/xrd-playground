@@ -822,6 +822,18 @@ function init(renderer) {
     fadeEl.style.opacity = '0';
     applyLandedView();
     buildMicroRays();
+    /* Guarantee the snap is actually drawn: selecting Q1 makes
+       console.js fire a window resize, whose renderer.setSize clears
+       the drawing buffer, and the loop's observer callback is only
+       delivered on the next rendering update — so render one frame
+       synchronously here (and make sure the loop is running) instead
+       of depending on that ordering. The stage-size guard keeps this
+       a no-op while the view is display:none. */
+    if (stage.clientWidth && stage.clientHeight) {
+      resize();
+      renderer.render(scene, camera);
+      startLoop();
+    }
   }
   diveBtn.addEventListener('click', () => {
     if (viewState !== 'device' || scanBusy) return;
@@ -865,6 +877,13 @@ function init(renderer) {
     if (statusEl) statusEl.textContent = '装置ビューに戻りました';
     controls.enabled = true;
     refreshRayVisibility();
+    /* Same guarantee as enterQ1: the restored device view is drawn
+       synchronously, not left to the loop's next observer tick. */
+    if (stage.clientWidth && stage.clientHeight) {
+      resize();
+      renderer.render(scene, camera);
+      startLoop();
+    }
     window.dispatchEvent(new CustomEvent('q0-returned'));
   }
   function exitQ1() {
@@ -922,7 +941,7 @@ function init(renderer) {
   }
   window.Q0Three = { setScan, setSample, setScanBusy, isDiving, q1, enterQ1, exitQ1 };
 
-  /* ---------------- Resize + render loop (paused while Q0 is off-screen) ---------------- */
+  /* ---------------- Resize + render loop (paused while the Q0 view is off-screen) ---------------- */
   function resize() {
     const w = stage.clientWidth, h = stage.clientHeight;
     if (!w || !h) return;
@@ -959,11 +978,20 @@ function init(renderer) {
   function startLoop() { if (rafId === null) { lastTick = 0; rafId = requestAnimationFrame(loop); } }
   function stopLoop() { if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; } }
   if ('IntersectionObserver' in window) {
+    /* Watch the stage itself, never the #q0 section: console.js keeps
+       that section as a sub-monitor panel and hides it whenever Q1..Q5
+       is selected, so observing it stopped the loop exactly when the
+       landed Q1 stage should be on screen (deep-linking to #q1 left a
+       never-rendered black canvas). The stage is the canvas's host in
+       the main monitor — displayed for Q0/Q1, display:none for Q2..Q5,
+       and scrolled away with the console — which is precisely when
+       this view is on screen. (stage3d.js observes its container the
+       same way.) */
     new IntersectionObserver(entries => {
       for (const e of entries) {
         if (e.isIntersecting) startLoop(); else stopLoop();
       }
-    }, { rootMargin: '120px' }).observe($('q0') || stage);
+    }, { rootMargin: '120px' }).observe(stage);
   } else {
     startLoop();
   }
