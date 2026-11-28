@@ -12,6 +12,7 @@ body{position:relative;
  background-attachment:fixed;
 }
 .intro h1{background:linear-gradient(180deg,#ffffff 20%,#cdeffd 58%,#8fdcec);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(98,230,224,.22))}
+.intro h1 .nb{white-space:nowrap}
 .brand{color:var(--cyan)}
 .workspace,.wave-source,.wave-receiver{
  background:linear-gradient(180deg,rgba(210,240,255,.055),rgba(210,240,255,0) 42%),linear-gradient(180deg,#152a44,#0c1a2b);

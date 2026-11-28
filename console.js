@@ -46,6 +46,7 @@
     done.add(q);
     const btn = document.querySelector(`#qrail [data-q="${q}"]`);
     if (btn) btn.classList.add('done');
+    refreshNext(q);
   }
   for (const q of QS) {
     const sec = panels[q];
@@ -69,6 +70,111 @@
   }
   /* Q0's main action: a finished measurement also clears the question. */
   window.addEventListener('q0-measured', () => markDone('q0'));
+
+  /* ---- next-question CTAs: the authored .nextq link at the end of each
+     panel becomes the one glowing primary button, but only once the
+     question is done. Q0 is stricter: its journey continues into the
+     sample, so its CTA waits until the dive has been completed. ---- */
+  const nextEls = {};
+  for (const q of QS) {
+    const sec = panels[q];
+    if (!sec) continue;
+    const nx = sec.querySelector('.nextq');
+    if (nx) nextEls[q] = nx;
+  }
+  function refreshNext(q) {
+    const nx = nextEls[q];
+    if (!nx) return;
+    let show = done.has(q);
+    if (show && q === 'q0') {
+      const st = q0State();
+      show = st === 'returned' || (st === 'measured' && !window.Q0Three);
+    }
+    nx.classList.toggle('show', show);
+  }
+
+  /* ---- Q0 guided flow: numbered steps + exactly one glowing action ----
+     States: pick → measuring → measured → diving → micro → returned.
+     chain.js owns the measurement (#q0-start, the q0-measured event) and
+     q0three.js owns the dive (#q0-dive / #q0-back, Q0Three.isDiving()).
+     This flow only reads their signals — the dive controls mutate their
+     disabled/style attributes at every transition, which a
+     MutationObserver turns into state syncs — and never reaches into
+     their internals. The one exception is forwarding: the sub-monitor
+     dive button clicks the real #q0-dive, so the dive handler itself
+     stays single-sourced in q0three.js. */
+  const startBtn = $('q0-start'), diveBtn = $('q0-dive'), backBtn = $('q0-back'),
+        landEl = $('q0-land'), wrap3dEl = $('q0-3d'), stepsEl = $('q0-steps');
+  let q0MeasuredFlag = false, q0Measuring = false,
+      q0NeedsDive = false, q0Dived = false, q0WasAway = false;
+  let diveCta = null;
+  if (panels.q0) {
+    const slot = document.createElement('div');
+    slot.className = 'q0-flowcta';
+    diveCta = document.createElement('button');
+    diveCta.type = 'button';
+    diveCta.className = 'primary';
+    diveCta.textContent = '試料の中をのぞく';
+    diveCta.hidden = true;
+    diveCta.addEventListener('click', () => { if (diveBtn && !diveBtn.disabled) diveBtn.click(); });
+    slot.appendChild(diveCta);
+    panels.q0.appendChild(slot);
+  }
+  const q0Away = () => !!(window.Q0Three && Q0Three.isDiving());
+  function q0State() {
+    if (q0Measuring) return 'measuring';
+    if (!q0MeasuredFlag) return 'pick';
+    if (q0Away()) return (landEl && landEl.style.display === 'block') ? 'micro' : 'diving';
+    if (q0NeedsDive) return 'measured';
+    return q0Dived ? 'returned' : 'measured';
+  }
+  function refreshQ0() {
+    const st = q0State();
+    /* 測る glows only before the first measurement; afterwards the
+       start button is a quiet もう一度測る and the flow CTA takes over. */
+    if (startBtn) startBtn.classList.toggle('primary', st === 'pick');
+    if (diveCta) diveCta.hidden = !(st === 'measured' && !!window.Q0Three);
+    if (stepsEl) {
+      const map = {
+        pick:      ['done', 'current', '', ''],
+        measuring: ['done', 'current', q0Dived ? 'done' : '', q0Dived ? 'done' : ''],
+        measured:  ['done', 'done', 'current', q0Dived ? 'done' : ''],
+        diving:    ['done', 'done', 'done', 'current'],
+        micro:     ['done', 'done', 'done', 'current'],
+        returned:  ['done', 'done', 'done', 'done']
+      }[st];
+      stepsEl.querySelectorAll('li').forEach((li, i) => { li.className = map[i] || ''; });
+    }
+    refreshNext('q0');
+  }
+  window.addEventListener('q0-measured', () => {
+    q0MeasuredFlag = true; q0Measuring = false; q0NeedsDive = true;
+    refreshQ0();
+  });
+  if (startBtn) startBtn.addEventListener('click', () => {
+    /* chain.js has already run its own handler by now: a real scan
+       leaves the button disabled, a refused/finished-instantly one
+       does not — so the disabled flag is the reliable "scanning" tell. */
+    if (startBtn.disabled) { q0Measuring = true; refreshQ0(); }
+  });
+  document.querySelectorAll('[data-q0-sample]').forEach(b =>
+    b.addEventListener('click', () => {
+      if (b.disabled) return; // mid-scan / mid-dive clicks never reach chain.js either
+      q0MeasuredFlag = false; q0Measuring = false; q0NeedsDive = false; q0Dived = false;
+      refreshQ0();
+    }));
+  function syncDive() {
+    const away = q0Away();
+    if (q0WasAway && !away) { q0Dived = true; q0NeedsDive = false; }
+    q0WasAway = away;
+    refreshQ0();
+  }
+  if ('MutationObserver' in window) {
+    const mo = new MutationObserver(syncDive);
+    const moOpts = { attributes: true, attributeFilter: ['style', 'disabled', 'hidden'] };
+    [diveBtn, backBtn, landEl, wrap3dEl].forEach(el => { if (el) mo.observe(el, moOpts); });
+  }
+  refreshQ0();
 
   /* ---- selection state machine ---- */
   let current = 'q0';

@@ -2,17 +2,8 @@
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>問いの鎖でたどるXRD｜XRD Playground</title><meta name="description" content="そもそもピークって何なのか、という問いから1つずつ。触れる玩具で答えを確かめながら、粉末XRDの読み方をたどる入門ページ。"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="origin.css"><link rel="stylesheet" href="chain.css"><link rel="stylesheet" href="stage3d.css"><link rel="stylesheet" href="console.css"><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script><script defer src="physics.js"></script><script defer src="toys.js"></script><script defer src="chain.js"></script><script defer src="app.js"></script><script defer src="origin.js"></script><script defer src="bg.js"></script><script defer src="console.js"></script></head>
 <body><main>
 <header><div class="brand">よこぼのAIラボ <span>/ XRD PLAYGROUND</span></div><span class="duration">問いを1つずつ潰していくXRD入門</span></header>
-<div class="intro"><h1>結晶をさわる、<br class="mobile">ピークが変わる。</h1><p>XRDは、X線が強く届く角度を測る方法。<br>「そもそもピークって何なのか」という問いから、1つずつ確かめていこう。</p></div>
+<div class="intro"><h1><span class="nb">結晶をさわる、</span><br class="mobile"><span class="nb">ピークが変わる。</span></h1><p>XRDは、X線が強く届く角度を測る方法。<br>「そもそもピークって何なのか」という問いから、1つずつ確かめていこう。</p></div>
 <p class="pc-note">この体験は、PCなど大きな画面がおすすめです</p>
-<nav class="chain-toc" aria-label="問いの鎖">
-<a href="#console" data-qselect="q0"><b>問い 0</b> まず測ってみる <span>装置を動かす → チャートが出る</span></a>
-<a href="#console" data-qselect="q1"><b>問い 1</b> ピークってそもそもなんなん？ <span>規則性がピークのもと</span></a>
-<a href="#console" data-qselect="q2"><b>問い 2</b> ある角度って、どう決まってるん？ <span>面同士の距離で決まる</span></a>
-<a href="#console" data-qselect="q3"><b>問い 3</b> なんで複数ピーク出るん？ <span>面の組の多さ</span></a>
-<a href="#console" data-qselect="q4"><b>問い 4</b> なんで高さが違うん？ 消えるやつもあるし <span>強さと、消えるピーク</span></a>
-<a href="#console" data-qselect="q5"><b>問い 5</b> もう少し複雑ならどうなるん？ <span>増える・消える・指紋</span></a>
-<a href="#deepdive"><b>深掘り</b> もっと触る・実務の話 <span>実験・面の名前・実務の話</span></a>
-</nav>
 <section id="console" aria-label="コンソール：問いを選んで確かめる">
  <div class="verify-head" id="verify">
   <span class="eyebrow">確かめる</span>
@@ -38,6 +29,12 @@
 </section>
 <section id="q0" class="qsection" aria-labelledby="q0-title">
  <div class="task"><div><span class="eyebrow">問い 0 / まず全体像</span><h2 id="q0-title">まず測ってみる</h2></div></div>
+ <ol class="q0-steps" id="q0-steps" aria-label="問い0の手順">
+  <li data-step="1">試料を選ぶ</li>
+  <li data-step="2">測る</li>
+  <li data-step="3">出てくるチャートを見る</li>
+  <li data-step="4">試料の中をのぞく</li>
+ </ol>
  <div class="workspace">
   <section class="real"><div class="section-label"><span id="q0-inst-label">装置の模式図（透過法・検出器が動くタイプ）</span><span id="q0-inst-sub">検出器の動きは右のグラフと連動</span></div><div id="q0-3d" hidden><div id="q0-stage"><div class="q0-chip">反射法 ・ θ-θゴニオメーター（アーム連動・模式）</div><div class="q0-hint">ドラッグで回転 ／ X線管をタップすると注記</div><div id="q0-scale"></div><div id="q0-land"><p id="q0-caption">ここが問い1の世界。面の積み重なりで、波がそろう</p><a id="q0-tonext" href="#q1">問い1へ進む →</a></div><div id="q0-tube-note" hidden><b>X線は、ここで作る</b><br>電子を金属（銅）のターゲットにぶつけると、飛び出した電子の穴へ外側の電子が落ちる時に、決まった波長のX線が出る（特性X線 Cu Kα）。このページの波長 λ = 1.5406 Å は、その値です。<button id="q0-tube-close" type="button">閉じる</button></div><div id="q0-fade"></div></div><div class="button-row"><button id="q0-dive">試料の中をのぞく</button><button id="q0-back" style="display:none">装置に戻る</button></div></div><svg id="q0-instrument" role="img" aria-label="透過法のX線回折装置の模式図。試料を通り抜けたX線を、弧の上を動く検出器が角度ごとに受ける"></svg>
    <div class="controls">
