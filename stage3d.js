@@ -407,23 +407,42 @@ function init(renderer) {
     setAtoms([], centerAtoms);
     const s = S[mode];
     if (mode === 'q1') {
-      /* stack of planes: sheets + a row of atoms per plane, jittered */
+      /* The same flat stack as Q2, built with Q2's exact recipe — Q1
+         and Q2 are one continuing picture; only the controls and the
+         focus change. The world spacing follows d at Q2's scale
+         (0.155 world units per Angstrom: 0.62 at d = 4, Q2's ls for
+         a = 4), atoms are Q2's r = 0.15 on Q2's 7 x 3 grid, sheets are
+         Q2's faint planes. Q1's own parameters stay live on top of
+         that base: the offsets carry the jitter, the rays follow the
+         detector angle, the detector face answers with sumWave's
+         intensity, and the layer count follows 面の数. Past five
+         layers the stack does NOT grow taller (that is what turned
+         it into a wall of fused atoms): it grows denser inside Q2's
+         five-layer frame, the spacing and the atom radius shrinking
+         together so the layers stay separate layers, and the sheets
+         thin out to the same rhythm. */
       const offs = TOYS ? TOYS.planeOffsets(s.planes, s.d, s.jitter, 1234)
                          : Array.from({ length: s.planes }, (_, j) => j * s.d);
-      let k = 0.155; // world units per Angstrom (0.62 at d = 4)
+      const kBase = 0.155; // world units per Angstrom — Q2's scale
       const span = offs.length > 1 ? offs[offs.length - 1] : 0;
-      if (span * k > 3.4) k = 3.4 / span;
+      const capWorld = 4 * s.d * kBase; // height of Q2's 5-layer stack at this d
+      let k = kBase;
+      if (span * k > capWorld) k = capWorld / span;
       const mid = span / 2;
+      const r = Math.max(0.02, 0.15 * (k / kBase));
+      const cols = offs.length * 21 > MAXATOMS ? [-2, -1, 0, 1, 2] : [-3, -2, -1, 0, 1, 2, 3];
+      const sheetEvery = Math.max(1, Math.round(0.31 / (s.d * k)));
       const list = [];
-      const zRows = s.planes > 16 ? [0] : [-0.62, 0, 0.62];
-      offs.forEach(off => {
+      offs.forEach((off, j) => {
         const y = (off - mid) * k;
-        for (let ix = -3; ix <= 3; ix++) for (const zz of zRows) list.push([ix * 0.62, y, zz, 0.15]);
-        const geo = new THREE.PlaneGeometry(4.5, 2.3);
-        const sh = new THREE.Mesh(geo, MAT.cyan);
-        sh.rotation.x = -Math.PI / 2;
-        sh.position.y = y;
-        sheetGroup.add(sh);
+        for (const ix of cols) for (const zz of [-0.62, 0, 0.62]) list.push([ix * 0.62, y, zz, r]);
+        if ((offs.length - 1 - j) % sheetEvery === 0) {
+          const geo = new THREE.PlaneGeometry(4.5, 2.3);
+          const sh = new THREE.Mesh(geo, MAT.faint);
+          sh.rotation.x = -Math.PI / 2;
+          sh.position.y = y;
+          sheetGroup.add(sh);
+        }
       });
       setAtoms(list, atoms);
       /* The canonical wave picture (buildRayDiagram): source/detector
@@ -433,8 +452,9 @@ function init(renderer) {
          panel prints as 検出される強さ (the sum of the two neighbouring
          planes' waves), so the stage and the panel always agree: full
          at the aligning angle, ~zero at the cancelling angle. The ray
-         geometry uses the nominal spacing d, like sumWave itself; with
-         jitter the drawn second hit plane is the idealised one. */
+         geometry uses the nominal drawn spacing d * k, like sumWave
+         uses d itself; with jitter the drawn second hit plane is the
+         idealised one. */
       const glow = TOYS ? TOYS.sumWave(s.d, s.twoTheta).intensity : 0;
       const yTop = (offs[offs.length - 1] - mid) * k;
       const detMat = buildRayDiagram({
