@@ -492,13 +492,15 @@ function init(renderer) {
   /* Box / ray-end geometry for the diagram. The detector centre sits
      along dirOut past BOTH reflection points (the deeper point is
      displaced along dirOut, so the panel sits that much farther out,
-     plus a clear margin), fully outside the atom field; its face is
-     tilted toward the landed camera — the face normal is -dirOut
-     tipped toward the camera's horizontal direction (a face exactly
-     perpendicular to the rays would show the stage only its back).
-     Both outgoing rays end on that face, solved by ray-plane
-     intersection. detour is the ideal path difference of the pair,
-     (P2-P1)·(dirIn-dirOut) = 2·spacing·sin(theta). */
+     plus a clear margin), fully outside the atom field. The face
+     normal points mostly toward the landed camera (which sits on the
+     detector side, azimuth ~54 deg), pulled back by -dirOut so the
+     rays still strike the face at a workable angle: a face kept
+     exactly perpendicular to the rays (-dirOut) would show that
+     camera only the box's dark back. Both outgoing rays end on that
+     face, solved by ray-plane intersection. detour is the ideal path
+     difference of the pair, (P2-P1)·(dirIn-dirOut) =
+     2·spacing·sin(theta). */
   function rayDiagramGeometry(pick, twoTheta) {
     const th = twoTheta * Math.PI / 360;
     const c = Math.cos(th), s = Math.sin(th);
@@ -512,7 +514,11 @@ function init(renderer) {
     const detC = v3.add(P1, v3.scale(dirOut, needed + 2.0));
     const camTip = [0.807, 0, 0.590]; // horizontal dir, LAND target -> LAND camera
     let n = v3.norm(v3.sub(v3.scale(camTip, 1.6), dirOut));
-    if (v3.dot(dirOut, n) > -0.18) n = v3.scale(dirOut, -1);
+    /* Keep the camera-tipped normal so the lit face is what the
+       landed camera sees. Fall back to -dirOut only if the rays would
+       run nearly parallel to the face plane, where the ray-plane
+       intersection below gets unstable. */
+    if (Math.abs(v3.dot(dirOut, n)) < 0.05) n = v3.scale(dirOut, -1);
     const Fc = v3.add(detC, v3.scale(n, 0.37));
     const denom = v3.dot(dirOut, n);
     const endA = v3.add(P1, v3.scale(dirOut, v3.dot(v3.sub(Fc, P1), n) / denom));
