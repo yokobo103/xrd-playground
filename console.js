@@ -1,13 +1,15 @@
-/* Console: the question rail + main monitor + sub monitor at the top of
-   the page. The Q0..Q5 sections (authored below the console in the HTML)
-   are moved into the sub monitor and shown one at a time; the main
-   monitor permanently hosts the Q0 instrument (q0three.js) and the
-   persistent 3D stage (stage3d.js, in its [data-stage-slot="main"]).
-   Selecting a question reconfigures both monitors — progression is by
-   choosing questions, never by scrolling. A question counts as done
-   when its answer is opened, or (Q0) when a measurement completes.
-   Without this script the sections simply stay in their authored
-   scroll layout and the page remains fully usable. */
+/* Console: a slim progress bar (current question + dots) + main monitor
+   + sub monitor at the top of the page. The Q0..Q5 sections (authored
+   below the console in the HTML) are moved into the sub monitor and
+   shown one at a time; the main monitor permanently hosts the Q0
+   instrument (q0three.js) and the persistent 3D stage (stage3d.js, in
+   its [data-stage-slot="main"]). Questions are not presented as a menu:
+   the next one appears as a primary button once the current question
+   is done, and the progress dots are the quiet way back to questions
+   already reached. A question counts as done when its answer is
+   opened, or (Q0) when a measurement completes. Without this script
+   the sections simply stay in their authored scroll layout and the
+   page remains fully usable. */
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -45,7 +47,11 @@
     if (done.has(q)) return;
     done.add(q);
     const btn = document.querySelector(`#qrail [data-q="${q}"]`);
-    if (btn) btn.classList.add('done');
+    if (btn) {
+      btn.classList.add('done');
+      const label = btn.getAttribute('aria-label');
+      if (label && !label.includes('完了')) btn.setAttribute('aria-label', label + '（完了）');
+    }
     refreshNext(q);
   }
   for (const q of QS) {
@@ -88,6 +94,8 @@
     let show = done.has(q);
     if (show && q === 'q0') {
       const st = q0State();
+      /* While landed ('micro') the console has auto-selected Q1, so
+         Q0's own CTA stays hidden; it appears once back ('returned'). */
       show = st === 'returned' || (st === 'measured' && !window.Q0Three);
     }
     nx.classList.toggle('show', show);
@@ -105,6 +113,12 @@
      stays single-sourced in q0three.js. */
   const startBtn = $('q0-start'), diveBtn = $('q0-dive'), backBtn = $('q0-back'),
         landEl = $('q0-land'), wrap3dEl = $('q0-3d'), stepsEl = $('q0-steps');
+  /* The dive has exactly one visible entry point in console mode: the
+     sub monitor's flow CTA, which forwards its clicks to this real
+     button. The main-monitor copy is hidden so the same action never
+     appears twice (and never lingers, disabled, while landed). The
+     return path stays single too: #q0-back in the main monitor. */
+  if (diveBtn) diveBtn.style.display = 'none';
   let q0MeasuredFlag = false, q0Measuring = false,
       q0NeedsDive = false, q0Dived = false, q0WasAway = false;
   let diveCta = null;
@@ -177,6 +191,15 @@
   refreshQ0();
 
   /* ---- selection state machine ---- */
+  const TITLES = {
+    q0: 'まず測ってみる',
+    q1: 'ピークってそもそもなんなん？',
+    q2: 'ある角度って、どう決まってるん？',
+    q3: 'なんで複数ピーク出るん？',
+    q4: 'なんで高さが違うん？ 消えるやつもあるし',
+    q5: 'もう少し複雑ならどうなるん？'
+  };
+  const nowNum = $('qnow-num'), nowTitle = $('qnow-title'), countEl = $('qcount');
   let current = 'q0';
   const stageFailed = () => document.body.classList.contains('console-3d-failed');
   function select(q, opts) {
@@ -184,11 +207,21 @@
     current = q;
     document.querySelectorAll('#qrail [data-q]').forEach(b =>
       b.setAttribute('aria-pressed', String(b.dataset.q === q)));
+    if (nowNum) nowNum.textContent = '問い ' + QS.indexOf(q);
+    if (nowTitle) nowTitle.textContent = TITLES[q];
+    if (countEl) countEl.textContent = (QS.indexOf(q) + 1) + ' / ' + QS.length;
     for (const id of QS) if (panels[id]) panels[id].hidden = id !== q;
-    if (q0view) q0view.style.display = q === 'q0' ? '' : 'none';
-    if (mainSlot) mainSlot.style.display = (q !== 'q0' && !stageFailed()) ? '' : 'none';
-    if (fallbackEl) fallbackEl.hidden = !(q !== 'q0' && stageFailed());
-    if (q !== 'q0' && window.Stage3D && Stage3D.show) Stage3D.show(q);
+    /* Q1's stage is the Q0 instrument view itself, landed in the
+       micro world (the dive's destination carries Q1's ray diagram);
+       the persistent stage3d monitor serves Q2..Q5 only. */
+    const usesQ0View = q === 'q0' || q === 'q1';
+    if (q0view) q0view.style.display = usesQ0View ? '' : 'none';
+    if (mainSlot) mainSlot.style.display = (!usesQ0View && !stageFailed()) ? '' : 'none';
+    if (fallbackEl) fallbackEl.hidden = !((!usesQ0View && stageFailed()) ||
+      (q === 'q1' && document.body.classList.contains('console-q0-failed')));
+    if (!usesQ0View && window.Stage3D && Stage3D.show) Stage3D.show(q);
+    if (q === 'q1' && window.Q0Three && Q0Three.enterQ1) Q0Three.enterQ1();
+    if (q === 'q0' && window.Q0Three && Q0Three.exitQ1) Q0Three.exitQ1();
     if (opts && opts.scroll) consoleEl.scrollIntoView({ block: 'start' });
     /* the newly shown panel's SVGs were drawn at zero size while hidden;
        a resize nudge makes chain.js / origin.js re-render them for real */
@@ -197,14 +230,13 @@
   document.querySelectorAll('#qrail [data-q]').forEach(b =>
     b.addEventListener('click', () => select(b.dataset.q)));
 
-  /* TOC links, per-question "next" links and the Q0 landing link all
-     select a question instead of scrolling to a section. */
+  /* Per-question "next" links select a question instead of
+     scrolling to a section. (The old landing-overlay link into Q1
+     is gone: landing in the sample now selects Q1 by itself.) */
   document.querySelectorAll('.nextq a[href^="#q"]').forEach(a => {
     a.dataset.qselect = a.getAttribute('href').slice(1);
     a.setAttribute('href', '#console');
   });
-  const tonext = $('q0-tonext');
-  if (tonext) { tonext.dataset.qselect = 'q1'; tonext.setAttribute('href', '#console'); }
   document.addEventListener('click', e => {
     const a = e.target && e.target.closest ? e.target.closest('[data-qselect]') : null;
     if (!a) return;
@@ -218,11 +250,24 @@
     document.body.classList.remove('console-3d-failed');
     select(current);
   });
+  /* The dive's landing selects Q1 by itself — the landed lattice IS
+     Q1's stage — and returning to the device view selects Q0 back.
+     If Q1 was already selected when the instrument module arrived,
+     re-selecting snaps the view to the landed stage. */
+  window.addEventListener('q0-landed', () => select('q1'));
+  window.addEventListener('q0-returned', () => { if (current !== 'q0') select('q0'); });
+  window.addEventListener('q0three-ready', () => select(current));
   setTimeout(() => {
+    let dirty = false;
     if (!document.body.classList.contains('stage3d-on')) {
       document.body.classList.add('console-3d-failed');
-      select(current);
+      dirty = true;
     }
+    if (!window.Q0Three) {
+      document.body.classList.add('console-q0-failed');
+      dirty = true;
+    }
+    if (dirty) select(current);
   }, 8000);
 
   /* Deep links: #q3 etc. open the console at that question. */

@@ -262,6 +262,7 @@ function init(renderer) {
     const g = new THREE.Group();
     const disposables = [];
     const dummy = new THREE.Object3D();
+    const setMeshes = [];
     for (const set of build.sets) {
       const geo = new THREE.SphereGeometry(set.r, 20, 14);
       const mat = new THREE.MeshStandardMaterial({ color: set.color, metalness: set.metalness, roughness: set.roughness });
@@ -273,6 +274,7 @@ function init(renderer) {
       });
       inst.count = set.positions.length;
       g.add(inst);
+      setMeshes.push({ mesh: inst, positions: set.positions, r: set.r, mat });
       disposables.push(geo, mat);
     }
     const sheetMat = new THREE.MeshStandardMaterial({ color: 0x8fdcec, transparent: true, opacity: 0.11, roughness: 0.4, metalness: 0, side: THREE.DoubleSide, depthWrite: false });
@@ -300,10 +302,20 @@ function init(renderer) {
       const tube = new THREE.Mesh(geo, mat);
       g.add(tube);
       disposables.push(geo);
+      return tube;
     }
-    waveTube(0.2 - 4.1 * GC, topY + 4.1 * GS, GC, -GS, 4.1, waveInMat);
-    waveTube(0.2, topY, GC, GS, 4.1, waveOutMat);
+    const waveTubes = [
+      waveTube(0.2 - 4.1 * GC, topY + 4.1 * GS, GC, -GS, 4.1, waveInMat),
+      waveTube(0.2, topY, GC, GS, 4.1, waveOutMat)
+    ];
     g.userData.disposables = disposables;
+    /* The ray diagram (below) reads the build back: the actual atom
+       positions per instanced set, and the grazing wave hint tubes —
+       the hint belongs to the dive approach; once landed, the full
+       source/detector/rays picture replaces it. */
+    g.userData.build = build;
+    g.userData.sets = setMeshes;
+    g.userData.waveTubes = waveTubes;
     return g;
   }
 
@@ -372,6 +384,319 @@ function init(renderer) {
     }
     lattice = LATTICES[s.lattice]();
     micro.add(lattice);
+    rayPick = null;
+    highlighted = [];
+    if (viewState === 'micro') buildMicroRays();
+  }
+
+  /* ---------------- Q1's world, on the landed lattice ----------------
+     Landing in the micro world IS arriving in Q1: the canonical wave
+     picture (the same drawing rules as stage3d.js's buildRayDiagram)
+     is drawn onto the very lattice the dive landed in — source box
+     upper left, detector box upper right with its receiving face
+     tilted toward the viewer, both fully outside the atom field, and
+     two wavy ray lines: gold reflects off an atom of the top plane,
+     red dives exactly one plane deeper and reflects off an atom
+     there. The hit atoms are the lattice's own instances, tinted to
+     their path colour and modestly enlarged in place — no floating
+     marker balls. The geometry core below is pure array math (no
+     THREE) so it can be verified numerically outside the page. */
+  /*__PURE_RAY__*/
+  const v3 = {
+    add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
+    sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+    scale: (a, s) => [a[0] * s, a[1] * s, a[2] * s],
+    dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+    cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+    norm: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
+  };
+  /* Choose the two atoms the rays hit, from the landed lattice's own
+     build data: P1 on the top atom layer, P2 exactly one layer below
+     it, both in one vertical plane that actually contains atoms of
+     both layers (an axis plane when the lattice has one, else a
+     diagonal). "Layer" means a level that carries atoms — the sheet
+     levels in the build can include empty ones (the BCC build draws
+     sheets at half levels where no atom sits). P1 is the plane's
+     left-hand top atom, P2 its right-hand atom below. */
+  function pickRayAtoms(build) {
+    const flat = [];
+    build.sets.forEach((s, si) => s.positions.forEach((p, ii) => flat.push({ set: si, index: ii, pos: p })));
+    const levelKeys = [...new Set(flat.map(a => Math.round(a.pos[1] * 10000)))].sort((a, b) => a - b);
+    const topY = levelKeys[levelKeys.length - 1] / 10000;
+    const belowY = levelKeys[levelKeys.length - 2] / 10000;
+    const spacing = topY - belowY;
+    const onLayer = (p, y) => Math.abs(p[1] - y) < 1e-3;
+    const S = Math.SQRT1_2;
+    const candidates = [
+      { u: [1, 0, 0], n: [0, 0, 1] },
+      { u: [0, 0, 1], n: [1, 0, 0] },
+      { u: [S, 0, -S], n: [S, 0, S] },
+      { u: [S, 0, S], n: [-S, 0, S] }
+    ];
+    for (const cand of candidates) {
+      const cs = new Map();
+      for (const a of flat) {
+        if (!onLayer(a.pos, topY)) continue;
+        const key = Math.round(v3.dot(a.pos, cand.n) * 1000);
+        if (!cs.has(key)) cs.set(key, []);
+        cs.get(key).push(a);
+      }
+      const keys = [...cs.keys()].sort((a, b) => Math.abs(a) - Math.abs(b) || b - a);
+      for (const key of keys) {
+        const c = key / 1000;
+        const inPlane = a => Math.abs(v3.dot(a.pos, cand.n) - c) < 2e-3;
+        const tops = flat.filter(a => onLayer(a.pos, topY) && inPlane(a));
+        const belows = flat.filter(a => onLayer(a.pos, belowY) && inPlane(a));
+        if (!tops.length || !belows.length) continue;
+        const uOf = a => v3.dot(a.pos, cand.u);
+        tops.sort((a, b) => uOf(a) - uOf(b));
+        belows.sort((a, b) => uOf(a) - uOf(b));
+        return { p1: tops[0], p2: belows[belows.length - 1], spacing, uHat: cand.u, nHat: cand.n };
+      }
+    }
+    return null;
+  }
+  /* Sample one ray path S -> P (reflection) -> E as a wavy line: sine
+     offset perpendicular to travel (inside the ray plane), phase
+     continuous with arclength, amplitude tapered to zero at S, P and
+     E so the line starts at the source mouth, touches the atom's
+     centre, and lands on the detector face. */
+  function rayPathPoints(S, P, E, lamDisp, nHat) {
+    const seg1 = v3.norm(v3.sub(P, S)), len1 = v3.dot(v3.sub(P, S), seg1);
+    const seg2 = v3.norm(v3.sub(E, P)), len2 = v3.dot(v3.sub(E, P), seg2);
+    const perp1 = v3.cross(nHat, seg1), perp2 = v3.cross(nHat, seg2);
+    const total = len1 + len2, pts = [], cum = [0];
+    const step = 0.055, amp = 0.05;
+    let prev = null;
+    for (let dist = 0; dist <= total + 1e-6; dist += step) {
+      const d = Math.min(dist, total);
+      let base, perp;
+      if (d <= len1) { base = v3.add(S, v3.scale(seg1, d)); perp = perp1; }
+      else { base = v3.add(P, v3.scale(seg2, d - len1)); perp = perp2; }
+      const taper = Math.min(1, d / 0.16, Math.abs(d - len1) / 0.16, (total - d) / 0.16);
+      base = v3.add(base, v3.scale(perp, amp * taper * Math.sin(2 * Math.PI * d / lamDisp)));
+      if (prev) cum.push(cum[cum.length - 1] + Math.hypot(base[0] - prev[0], base[1] - prev[1], base[2] - prev[2]));
+      pts.push(base); prev = base;
+    }
+    return { pts, cum, total: cum[cum.length - 1] };
+  }
+  function samplePathPts(path, dist) {
+    const { pts, cum } = path;
+    let lo = 0, hi = cum.length - 1;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (cum[mid] < dist) lo = mid + 1; else hi = mid; }
+    const i = Math.max(1, lo), d0 = cum[i - 1], d1 = cum[i];
+    const f = d1 > d0 ? (dist - d0) / (d1 - d0) : 0;
+    const a = pts[i - 1], b = pts[i];
+    return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+  }
+  /* Box / ray-end geometry for the diagram. The detector centre sits
+     along dirOut past BOTH reflection points (the deeper point is
+     displaced along dirOut, so the panel sits that much farther out,
+     plus a clear margin), fully outside the atom field; its face is
+     tilted toward the landed camera — the face normal is -dirOut
+     tipped toward the camera's horizontal direction (a face exactly
+     perpendicular to the rays would show the stage only its back).
+     Both outgoing rays end on that face, solved by ray-plane
+     intersection. detour is the ideal path difference of the pair,
+     (P2-P1)·(dirIn-dirOut) = 2·spacing·sin(theta). */
+  function rayDiagramGeometry(pick, twoTheta) {
+    const th = twoTheta * Math.PI / 360;
+    const c = Math.cos(th), s = Math.sin(th);
+    const u = pick.uHat;
+    const dirIn = [u[0] * c, -s, u[2] * c];
+    const dirOut = [u[0] * c, s, u[2] * c];
+    const P1 = pick.p1.pos, P2 = pick.p2.pos;
+    const srcC = v3.add(P1, v3.scale(dirIn, -2.9));
+    const S = v3.add(P1, v3.scale(dirIn, -2.3));
+    const needed = Math.max(0, v3.dot(v3.sub(P2, P1), dirOut));
+    const detC = v3.add(P1, v3.scale(dirOut, needed + 2.0));
+    const camTip = [0.654, 0, 0.757]; // horizontal dir, lattice centre -> LAND camera
+    let n = v3.norm(v3.sub(v3.scale(camTip, 1.6), dirOut));
+    if (v3.dot(dirOut, n) > -0.18) n = v3.scale(dirOut, -1);
+    const Fc = v3.add(detC, v3.scale(n, 0.37));
+    const denom = v3.dot(dirOut, n);
+    const endA = v3.add(P1, v3.scale(dirOut, v3.dot(v3.sub(Fc, P1), n) / denom));
+    const endB = v3.add(P2, v3.scale(dirOut, v3.dot(v3.sub(Fc, P2), n) / denom));
+    const detour = Math.abs(v3.dot(v3.sub(P2, P1), v3.sub(dirIn, dirOut)));
+    return { dirIn, dirOut, S, srcC, detC, n, Fc, endA, endB, detour };
+  }
+  /*__END_PURE_RAY__*/
+
+  const rayGroup = new THREE.Group();
+  rayGroup.visible = false;
+  micro.add(rayGroup);
+  let rayDisposables = [], rayFx = null, rayDetMat = null, rayGlow = 0, rayPick = null;
+  let highlighted = [];
+  const q1State = { d: 4, twoTheta: (window.TOYS && window.TOYS.alignedAngle) ? window.TOYS.alignedAngle(4, 1) : 22.21 };
+  const HIT_TINTS = [0xffc66b, 0xff6b57];
+  const _white = new THREE.Color(0xffffff), _tint = new THREE.Color(), _dummy = new THREE.Object3D();
+
+  function clearHighlights() {
+    if (!lattice) { highlighted = []; return; }
+    for (const h of highlighted) {
+      const set = lattice.userData.sets[h.set];
+      if (!set) continue;
+      const p = set.positions[h.index];
+      set.mesh.setColorAt(h.index, _white);
+      _dummy.position.set(p[0], p[1], p[2]);
+      _dummy.scale.setScalar(1);
+      _dummy.rotation.set(0, 0, 0);
+      _dummy.updateMatrix();
+      set.mesh.setMatrixAt(h.index, _dummy.matrix);
+      if (set.mesh.instanceColor) set.mesh.instanceColor.needsUpdate = true;
+      set.mesh.instanceMatrix.needsUpdate = true;
+    }
+    highlighted = [];
+  }
+  function applyHighlights(pick) {
+    clearHighlights();
+    if (!lattice) return;
+    lattice.userData.sets.forEach(set => {
+      if (!set.mesh.instanceColor) {
+        for (let i = 0; i < set.positions.length; i++) set.mesh.setColorAt(i, _white);
+        set.mesh.instanceColor.needsUpdate = true;
+      }
+    });
+    [pick.p1, pick.p2].forEach((hit, k) => {
+      const set = lattice.userData.sets[hit.set];
+      if (!set) return;
+      const p = set.positions[hit.index], m = set.mat.color;
+      _tint.set(HIT_TINTS[k]);
+      _tint.setRGB(_tint.r / m.r, _tint.g / m.g, _tint.b / m.b); // instance colour multiplies the material colour
+      set.mesh.setColorAt(hit.index, _tint);
+      if (set.mesh.instanceColor) set.mesh.instanceColor.needsUpdate = true;
+      _dummy.position.set(p[0], p[1], p[2]);
+      _dummy.scale.setScalar(1.3);
+      _dummy.rotation.set(0, 0, 0);
+      _dummy.updateMatrix();
+      set.mesh.setMatrixAt(hit.index, _dummy.matrix);
+      set.mesh.instanceMatrix.needsUpdate = true;
+      highlighted.push({ set: hit.set, index: hit.index });
+    });
+  }
+  function clearRayGroup() {
+    while (rayGroup.children.length) {
+      const ch = rayGroup.children.pop();
+      rayGroup.remove(ch);
+    }
+    rayDisposables.forEach(d => d.dispose && d.dispose());
+    rayDisposables = [];
+    rayFx = null;
+    rayDetMat = null;
+  }
+  function refreshRayVisibility() {
+    const on = viewState === 'micro';
+    rayGroup.visible = on && !!rayPick;
+    if (lattice) lattice.userData.waveTubes.forEach(t => { t.visible = !on; });
+  }
+  function buildMicroRays() {
+    clearRayGroup();
+    clearHighlights();
+    rayPick = null;
+    if (!lattice) { refreshRayVisibility(); return; }
+    const pick = pickRayAtoms(lattice.userData.build);
+    if (!pick) { refreshRayVisibility(); return; }
+    rayPick = pick;
+    applyHighlights(pick);
+    const geo = rayDiagramGeometry(pick, q1State.twoTheta);
+    rayGlow = (window.TOYS && window.TOYS.sumWave) ? window.TOYS.sumWave(q1State.d, q1State.twoTheta).intensity : 0;
+    const P1 = pick.p1.pos, P2 = pick.p2.pos;
+    const V3 = a => new THREE.Vector3(a[0], a[1], a[2]);
+    const own = m => { rayDisposables.push(m.geometry, m.material); return m; };
+    const bodyMat = new THREE.MeshStandardMaterial({ color: 0xb9c1c9, metalness: 0.3, roughness: 0.45 });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x2a3440, metalness: 0.4, roughness: 0.5 });
+    const accentMat = new THREE.MeshStandardMaterial({ color: 0xff7a1a, metalness: 0.1, roughness: 0.5 });
+    const detMat = new THREE.MeshStandardMaterial({ color: 0x1c2733, emissive: 0xffc66b, emissiveIntensity: 2.4 * rayGlow, metalness: 0.3, roughness: 0.5 });
+    rayDisposables.push(bodyMat, darkMat, accentMat, detMat);
+    rayDetMat = detMat;
+    function basisQuat(zAxis, up) {
+      const z = v3.norm(zAxis), x = v3.norm(v3.cross(up, z)), y = v3.cross(z, x);
+      const m = new THREE.Matrix4().makeBasis(V3(x), V3(y), V3(z));
+      return new THREE.Quaternion().setFromRotationMatrix(m);
+    }
+    function flat(m) { m.castShadow = false; m.receiveShadow = false; return m; }
+    /* source box, upper left, fully outside the atom field */
+    const src = new THREE.Group();
+    src.position.copy(V3(geo.srcC));
+    src.quaternion.copy(basisQuat(v3.sub(P1, geo.srcC), [0, 1, 0]));
+    src.add(flat(own(new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.75, 0.8), bodyMat))));
+    const stripe = flat(own(new THREE.Mesh(new THREE.BoxGeometry(0.97, 0.1, 0.82), accentMat)));
+    stripe.position.y = -0.3; src.add(stripe);
+    const snout = flat(own(new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.13, 0.34, 14), darkMat)));
+    snout.rotation.x = Math.PI / 2; snout.position.z = 0.55; src.add(snout);
+    rayGroup.add(src);
+    /* detector box, upper right, face tilted toward the viewer */
+    const det = new THREE.Group();
+    det.position.copy(V3(geo.detC));
+    det.quaternion.copy(basisQuat(geo.n, [0, 1, 0]));
+    rayGroup.add(det);
+    det.updateWorldMatrix(true, false);
+    const lA = det.worldToLocal(V3(geo.endA)), lB = det.worldToLocal(V3(geo.endB));
+    const midX = (lA.x + lB.x) / 2, midY = (lA.y + lB.y) / 2;
+    const spanX = Math.abs(lA.x - lB.x), spanY = Math.abs(lA.y - lB.y);
+    const detBody = flat(own(new THREE.Mesh(new THREE.BoxGeometry(spanX + 0.85, spanY + 0.85, 0.7), darkMat)));
+    detBody.position.set(midX, midY, 0);
+    det.add(detBody);
+    const face = flat(own(new THREE.Mesh(new THREE.BoxGeometry(spanX + 0.65, spanY + 0.65, 0.05), detMat)));
+    face.position.set(midX, midY, 0.37);
+    det.add(face);
+    /* the two wavy ray paths */
+    const pathA = rayPathPoints(geo.S, P1, geo.endA, 0.46, pick.nHat);
+    const pathB = rayPathPoints(geo.S, P2, geo.endB, 0.46, pick.nHat);
+    function tube(path, color) {
+      const curve = new THREE.CatmullRomCurve3(path.pts.map(V3));
+      const g = new THREE.TubeGeometry(curve, 240, 0.021, 6, false);
+      const m = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95 });
+      rayGroup.add(flat(own(new THREE.Mesh(g, m))));
+    }
+    tube(pathA, 0xffc66b);
+    tube(pathB, 0xff6b57);
+    /* thin rings around the two hit atoms, in the ray plane */
+    function hitRing(P, color) {
+      const m = flat(own(new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.016, 8, 40),
+        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9 }))));
+      m.position.copy(V3(P));
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), V3(pick.nHat));
+      rayGroup.add(m);
+    }
+    hitRing(P1, 0xffc66b);
+    hitRing(P2, 0xff6b57);
+    /* spacing bracket between the two hit planes */
+    const off = v3.scale(pick.uHat, 0.55), tick = v3.scale(pick.uHat, 0.09);
+    const bPts = [
+      v3.add(P1, off), v3.add(P2, off),
+      v3.sub(v3.add(P1, off), tick), v3.add(v3.add(P1, off), tick),
+      v3.sub(v3.add(P2, off), tick), v3.add(v3.add(P2, off), tick)
+    ];
+    const bGeo = new THREE.BufferGeometry().setFromPoints(bPts.map(V3));
+    const bMat = new THREE.LineBasicMaterial({ color: 0x8fa3b8, transparent: true, opacity: 0.85 });
+    rayDisposables.push(bGeo, bMat);
+    rayGroup.add(new THREE.LineSegments(bGeo, bMat));
+    /* optional layer: pulses travelling the two paths */
+    if (!reduceMotion) {
+      const pGeo = new THREE.SphereGeometry(0.05, 10, 8);
+      rayDisposables.push(pGeo);
+      const mk = (path, color) => {
+        const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
+        rayDisposables.push(mat);
+        const meshes = [];
+        for (let i = 0; i < 3; i++) { const mm = new THREE.Mesh(pGeo, mat); mm.castShadow = false; rayGroup.add(mm); meshes.push(mm); }
+        return { path, meshes };
+      };
+      const runners = [mk(pathA, 0xffe1a0), mk(pathB, 0xffa08f)];
+      rayFx = { update(t) {
+        const speed = 1.6;
+        for (const r of runners) {
+          r.meshes.forEach((mm, i) => {
+            const d = (t * speed + i * r.path.total / 3) % r.path.total;
+            const p = samplePathPts(r.path, d);
+            mm.position.set(p[0], p[1], p[2]);
+          });
+        }
+      } };
+      rayFx.update(0);
+    }
+    refreshRayVisibility();
   }
 
   /* Enlarged grains on the powder surface; the dive aims at the hero grain. */
@@ -406,8 +731,12 @@ function init(renderer) {
   const K1 = { pos: new THREE.Vector3(1.7, CY + 1.15, 3.1), tgt: new THREE.Vector3(0, CY, 0) };
   const K2 = { pos: new THREE.Vector3(), tgt: new THREE.Vector3() }; // set from the hero grain at dive start
   const K3 = { pos: new THREE.Vector3(8.5, -76.0, 10.5), tgt: new THREE.Vector3(0, -80, 0) };
-  const K4 = { pos: new THREE.Vector3(4.2, -78.1, 5.2), tgt: new THREE.Vector3(0, -80, 0) };
-  const LAND = { pos: new THREE.Vector3(3.1, -78.35, 3.6), tgt: new THREE.Vector3(0, -80, 0) };
+  /* The landed frame is Q1's world, not just the lattice: it is pulled
+     back and centred between the ray diagram's source (upper left)
+     and detector (upper right) so the whole picture — boxes, rays,
+     lattice — lands in one view. */
+  const K4 = { pos: new THREE.Vector3(5.6, -77.3, 6.9), tgt: new THREE.Vector3(-0.35, -79.35, 0) };
+  const LAND = { pos: new THREE.Vector3(4.7, -76.65, 5.85), tgt: new THREE.Vector3(-0.35, -79.35, 0) };
   const DEVICE_LIMITS = { minD: 6, maxD: 18, minP: 0.35, maxP: 1.52, minA: -1.05, maxA: 1.05 };
   function smooth(t) { return t * t * (3 - 2 * t); }
   function segT(p, a, b) { return smooth(Math.max(0, Math.min(1, (p - a) / (b - a)))); }
@@ -454,22 +783,45 @@ function init(renderer) {
     camera.lookAt(_dt);
     if (p >= 1) landMicro();
   }
-  function landMicro() {
-    viewState = 'micro';
-    fadeEl.style.opacity = '0';
+  /* The landed view's full state — shared by the dive's landing and
+     by the console's snap (rail-selecting Q1 without diving). The
+     landed lattice carries the Q1 ray diagram (buildMicroRays). */
+  function applyLandedView() {
     landEl.style.display = 'block';
+    scaleChip.style.display = 'block';
     scaleChip.textContent = 'いまの深さ：面の間隔 ― Å';
-    if (statusEl) statusEl.textContent = '原子レベルに着地 — 格子をドラッグで少し回せます';
     backBtn.style.display = '';
+    setMeasureEnabled(false);
+    diveBtn.disabled = true;
     controls.target.copy(LAND.tgt);
     camera.position.copy(LAND.pos);
-    controls.minDistance = 3.2; controls.maxDistance = 7.5;
+    controls.minDistance = 3.2; controls.maxDistance = 12;
     const az = Math.atan2(LAND.pos.x - LAND.tgt.x, LAND.pos.z - LAND.tgt.z);
     controls.minAzimuthAngle = az - 0.55; controls.maxAzimuthAngle = az + 0.55;
     const pol = Math.acos((LAND.pos.y - LAND.tgt.y) / LAND.pos.distanceTo(LAND.tgt));
     controls.minPolarAngle = Math.max(0.15, pol - 0.3);
     controls.maxPolarAngle = Math.min(1.5, pol + 0.3);
     controls.enabled = true;
+  }
+  function landMicro() {
+    viewState = 'micro';
+    fadeEl.style.opacity = '0';
+    applyLandedView();
+    if (statusEl) statusEl.textContent = '原子レベルに着地 — 格子をドラッグで少し回せます';
+    buildMicroRays();
+    /* Landing IS arriving in Q1: the console follows. */
+    window.dispatchEvent(new CustomEvent('q0-landed'));
+  }
+  /* Snap straight to the landed Q1 stage without the dive animation
+     (the console calls this when Q1 is rail-selected before diving). */
+  function enterQ1() {
+    if (viewState !== 'device') return;
+    deviceChildren.forEach(o => { o.visible = false; });
+    micro.visible = true;
+    viewState = 'micro';
+    fadeEl.style.opacity = '0';
+    applyLandedView();
+    buildMicroRays();
   }
   diveBtn.addEventListener('click', () => {
     if (viewState !== 'device' || scanBusy) return;
@@ -492,6 +844,34 @@ function init(renderer) {
     diveStart = performance.now();
     if (statusEl) statusEl.textContent = '潜行中… 試料面に近づいています';
   });
+  /* Restore the device view — shared by the back button (after its
+     fade) and by the console's instant exit (rail-selecting Q0). */
+  function finishReturn() {
+    micro.visible = false;
+    deviceChildren.forEach(o => { o.visible = true; });
+    camera.position.copy(camHome.pos);
+    controls.target.copy(camHome.tgt);
+    controls.minDistance = DEVICE_LIMITS.minD; controls.maxDistance = DEVICE_LIMITS.maxD;
+    controls.minPolarAngle = DEVICE_LIMITS.minP; controls.maxPolarAngle = DEVICE_LIMITS.maxP;
+    controls.minAzimuthAngle = DEVICE_LIMITS.minA; controls.maxAzimuthAngle = DEVICE_LIMITS.maxA;
+    landEl.style.display = 'none';
+    scaleChip.style.display = 'none';
+    fadeEl.style.opacity = '0';
+    viewState = 'device';
+    backBtn.style.display = 'none';
+    backBtn.disabled = false;
+    setMeasureEnabled(true);
+    diveBtn.disabled = scanBusy;
+    if (statusEl) statusEl.textContent = '装置ビューに戻りました';
+    controls.enabled = true;
+    refreshRayVisibility();
+    window.dispatchEvent(new CustomEvent('q0-returned'));
+  }
+  function exitQ1() {
+    if (viewState !== 'micro') return;
+    controls.enabled = false;
+    finishReturn();
+  }
   backBtn.addEventListener('click', () => {
     if (viewState !== 'micro') return;
     viewState = 'returning';
@@ -500,23 +880,7 @@ function init(renderer) {
     fadeEl.style.transition = 'opacity .45s ease';
     fadeEl.style.opacity = '1';
     setTimeout(() => {
-      micro.visible = false;
-      deviceChildren.forEach(o => { o.visible = true; });
-      camera.position.copy(camHome.pos);
-      controls.target.copy(camHome.tgt);
-      controls.minDistance = DEVICE_LIMITS.minD; controls.maxDistance = DEVICE_LIMITS.maxD;
-      controls.minPolarAngle = DEVICE_LIMITS.minP; controls.maxPolarAngle = DEVICE_LIMITS.maxP;
-      controls.minAzimuthAngle = DEVICE_LIMITS.minA; controls.maxAzimuthAngle = DEVICE_LIMITS.maxA;
-      landEl.style.display = 'none';
-      scaleChip.style.display = 'none';
-      fadeEl.style.opacity = '0';
-      viewState = 'device';
-      backBtn.style.display = 'none';
-      backBtn.disabled = false;
-      setMeasureEnabled(true);
-      diveBtn.disabled = scanBusy;
-      if (statusEl) statusEl.textContent = '装置ビューに戻りました';
-      controls.enabled = true;
+      finishReturn();
       setTimeout(() => { fadeEl.style.transition = 'none'; }, 500);
     }, 480);
   });
@@ -539,13 +903,24 @@ function init(renderer) {
     if (tubeClose) tubeClose.addEventListener('click', () => { tubeNote.hidden = true; });
   }
 
-  /* ---------------- Public API for chain.js ---------------- */
+  /* ---------------- Public API for chain.js / console.js ---------------- */
   function setScanBusy(b) {
     scanBusy = !!b;
     if (viewState === 'device') diveBtn.disabled = scanBusy;
   }
   function isDiving() { return viewState !== 'device'; }
-  window.Q0Three = { setScan, setSample, setScanBusy, isDiving };
+  /* Q1's state, pushed by chain.js on every Q1 render: the angle
+     drives the landed view's rays and detector position, and the
+     detector face lights with TOYS.sumWave(d, twoTheta) — the same
+     intensity the 2D detector panel prints. While the view is not
+     landed the state is only stored; it applies at landing. */
+  function q1(st) {
+    if (!st) return;
+    if (st.d != null) q1State.d = st.d;
+    if (st.twoTheta != null) q1State.twoTheta = st.twoTheta;
+    if (viewState === 'micro') buildMicroRays();
+  }
+  window.Q0Three = { setScan, setSample, setScanBusy, isDiving, q1, enterQ1, exitQ1 };
 
   /* ---------------- Resize + render loop (paused while Q0 is off-screen) ---------------- */
   function resize() {
@@ -568,6 +943,11 @@ function init(renderer) {
       const pu = 0.3 + 0.07 * Math.sin(now * 0.0022);
       waveInMat.opacity = pu;
       waveOutMat.opacity = pu * 0.75;
+    }
+    if (rayGroup.visible) {
+      if (rayFx) rayFx.update(now * 0.001);
+      if (rayDetMat) rayDetMat.emissiveIntensity = reduceMotion ? 2.4 * rayGlow
+        : 2.4 * rayGlow * (0.6 + 0.4 * Math.cos(now * 0.001 * 2.4));
     }
     if (viewState !== 'diving' && viewState !== 'returning') controls.update();
     renderer.render(scene, camera);
@@ -602,4 +982,7 @@ function init(renderer) {
   setSample(pressed ? pressed.dataset.q0Sample : 'salt');
   setScan(currentScan);
   resize();
+  /* chain.js pushes the current Q1 state in reply; console.js snaps
+     the view to the landed Q1 stage if Q1 is already selected. */
+  window.dispatchEvent(new CustomEvent('q0three-ready'));
 }

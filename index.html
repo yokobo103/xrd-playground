@@ -7,17 +7,13 @@
 <section id="console" aria-label="コンソール：問いを選んで確かめる">
  <div class="verify-head" id="verify">
   <span class="eyebrow">確かめる</span>
-  <h2>問いを選んで、1つずつ潰していく</h2>
-  <p class="controls-note">大きな画面（メインモニター）が舞台。レールで問いを選ぶと、舞台とサブモニターの道具がその問いに切り替わる。試料や条件を変えて、同じ舞台でもう一度確かめられる。</p>
+  <h2>問いを1つずつ潰していく</h2>
+  <p class="controls-note">大きな画面（メインモニター）が舞台。問いが解けると、次の問いが姿を見せる。済んだ問いには、進み具合の点からいつでも戻れる。</p>
  </div>
- <nav id="qrail" aria-label="問いを選ぶ">
-  <button type="button" data-q="q0" aria-pressed="true"><b>問い 0</b><span class="rail-title">まず測ってみる</span><span class="rail-check" aria-hidden="true">✓</span></button>
-  <button type="button" data-q="q1" aria-pressed="false"><b>問い 1</b><span class="rail-title">ピークってそもそもなんなん？</span><span class="rail-check" aria-hidden="true">✓</span></button>
-  <button type="button" data-q="q2" aria-pressed="false"><b>問い 2</b><span class="rail-title">ある角度って、どう決まってるん？</span><span class="rail-check" aria-hidden="true">✓</span></button>
-  <button type="button" data-q="q3" aria-pressed="false"><b>問い 3</b><span class="rail-title">なんで複数ピーク出るん？</span><span class="rail-check" aria-hidden="true">✓</span></button>
-  <button type="button" data-q="q4" aria-pressed="false"><b>問い 4</b><span class="rail-title">なんで高さが違うん？ 消えるやつもあるし</span><span class="rail-check" aria-hidden="true">✓</span></button>
-  <button type="button" data-q="q5" aria-pressed="false"><b>問い 5</b><span class="rail-title">もう少し複雑ならどうなるん？</span><span class="rail-check" aria-hidden="true">✓</span></button>
- </nav>
+ <div id="qrail" aria-label="進み具合">
+  <span class="qnow"><b id="qnow-num">問い 0</b><span id="qnow-title">まず測ってみる</span></span>
+  <span class="qprog"><span id="qcount">1 / 6</span><span class="qdots"><button type="button" class="qdot" data-q="q0" aria-pressed="true" aria-label="問い0：まず測ってみる">0</button><button type="button" class="qdot" data-q="q1" aria-pressed="false" aria-label="問い1：ピークってそもそもなんなん？">1</button><button type="button" class="qdot" data-q="q2" aria-pressed="false" aria-label="問い2：ある角度って、どう決まってるん？">2</button><button type="button" class="qdot" data-q="q3" aria-pressed="false" aria-label="問い3：なんで複数ピーク出るん？">3</button><button type="button" class="qdot" data-q="q4" aria-pressed="false" aria-label="問い4：なんで高さが違うん？ 消えるやつもあるし">4</button><button type="button" class="qdot" data-q="q5" aria-pressed="false" aria-label="問い5：もう少し複雑ならどうなるん？">5</button></span></span>
+ </div>
  <div class="console-monitors">
   <div id="console-main" aria-label="メインモニター">
    <div id="console-q0view"></div>
@@ -36,7 +32,7 @@
   <li data-step="4">試料の中をのぞく</li>
  </ol>
  <div class="workspace">
-  <section class="real"><div class="section-label"><span id="q0-inst-label">装置の模式図（透過法・検出器が動くタイプ）</span><span id="q0-inst-sub">検出器の動きは右のグラフと連動</span></div><div id="q0-3d" hidden><div id="q0-stage"><div class="q0-chip">反射法 ・ θ-θゴニオメーター（アーム連動・模式）</div><div class="q0-hint">ドラッグで回転 ／ X線管をタップすると注記</div><div id="q0-scale"></div><div id="q0-land"><p id="q0-caption">ここが問い1の世界。面の積み重なりで、波がそろう</p><a id="q0-tonext" href="#q1">問い1へ進む →</a></div><div id="q0-tube-note" hidden><b>X線は、ここで作る</b><br>電子を金属（銅）のターゲットにぶつけると、飛び出した電子の穴へ外側の電子が落ちる時に、決まった波長のX線が出る（特性X線 Cu Kα）。このページの波長 λ = 1.5406 Å は、その値です。<button id="q0-tube-close" type="button">閉じる</button></div><div id="q0-fade"></div></div><div class="button-row"><button id="q0-dive">試料の中をのぞく</button><button id="q0-back" style="display:none">装置に戻る</button></div></div><svg id="q0-instrument" role="img" aria-label="透過法のX線回折装置の模式図。試料を通り抜けたX線を、弧の上を動く検出器が角度ごとに受ける"></svg>
+  <section class="real"><div class="section-label"><span id="q0-inst-label">装置の模式図（透過法・検出器が動くタイプ）</span><span id="q0-inst-sub">検出器の動きは右のグラフと連動</span></div><div id="q0-3d" hidden><div id="q0-stage"><div class="q0-chip">反射法 ・ θ-θゴニオメーター（アーム連動・模式）</div><div class="q0-hint">ドラッグで回転 ／ X線管をタップすると注記</div><div id="q0-scale"></div><div id="q0-land"><p id="q0-caption">ここが問い1の世界。面の積み重なりで、波がそろう</p></div><div id="q0-tube-note" hidden><b>X線は、ここで作る</b><br>電子を金属（銅）のターゲットにぶつけると、飛び出した電子の穴へ外側の電子が落ちる時に、決まった波長のX線が出る（特性X線 Cu Kα）。このページの波長 λ = 1.5406 Å は、その値です。<button id="q0-tube-close" type="button">閉じる</button></div><div id="q0-fade"></div></div><div class="button-row"><button id="q0-dive">試料の中をのぞく</button><button id="q0-back" style="display:none">装置に戻る</button></div></div><svg id="q0-instrument" role="img" aria-label="透過法のX線回折装置の模式図。試料を通り抜けたX線を、弧の上を動く検出器が角度ごとに受ける"></svg>
    <div class="controls">
     <span style="font-size:14px">試料を選ぶ</span>
     <div class="button-row"><button data-q0-sample="salt" aria-pressed="true">塩（NaCl）</button><button data-q0-sample="metal" aria-pressed="false">金属（体心の並び）</button><button data-q0-sample="big" aria-pressed="false">大きな結晶（大きいセル）</button></div>

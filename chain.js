@@ -208,7 +208,11 @@
     ? `面 ${q1.planes} 枚・乱れなし：そろう角度（金色の破線）にだけ、鋭いピークが立つ。`
     : `面 ${q1.planes} 枚・乱れ ${Math.round(q1.jitter*100)}%：いちばん高い所でも ${Math.round(mx*100)}%。そろう角度が定まらず、ピークがなだらかになる。`;
  }
- function q1Stage(){ if(window.Stage3D) Stage3D.q1({d:q1.d, planes:q1.planes, jitter:q1.jitter, twoTheta:q1.twoTheta}); }
+ function q1Stage(){ if(window.Stage3D) Stage3D.q1({d:q1.d, planes:q1.planes, jitter:q1.jitter, twoTheta:q1.twoTheta});
+  /* The landed Q0 view is Q1's stage now: its rays, detector angle
+     and detector glow follow the same state (d for the sumWave glow,
+     twoTheta for the geometry). */
+  if(window.Q0Three&&Q0Three.q1) Q0Three.q1({d:q1.d, twoTheta:q1.twoTheta}); }
  function q1Render(){ q1Scene(); q1Detector(); q1Stack(); q1Stage();
   $('q1-d-value').textContent=q1.d.toFixed(2)+' Å';
   $('q1-ang-value').textContent=q1.twoTheta.toFixed(2)+'°';
@@ -401,6 +405,11 @@
   q4Render();
  }
 
+ /* When the Q0 3D instrument finishes loading, push Q1's current
+    state into its landed ray diagram. */
+ window.addEventListener('q0three-ready', ()=>{
+  if($('q1-d')) q1Stage();
+ });
  /* When the 3D stage finishes loading, push every current state into it. */
  window.addEventListener('stage3d-ready', ()=>{
   if($('q1-d')) q1Render();
