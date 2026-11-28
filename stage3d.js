@@ -123,8 +123,10 @@ function init(renderer) {
   function clearGroup(g) {
     while (g.children.length) {
       const c = g.children.pop();
-      if (c.geometry) c.geometry.dispose();
-      if (c.userData.ownMat && c.material) c.material.dispose();
+      c.traverse(n => {
+        if (n.geometry) n.geometry.dispose();
+        if (n.userData.ownMat && n.material) n.material.dispose();
+      });
       g.remove(c);
     }
   }
@@ -181,12 +183,171 @@ function init(renderer) {
     return { ls, corners, centres };
   }
 
-  /* Q1 wave representation: NO drawn wavefronts. A geometric wave
-     surface reads as a board skewering the lattice, so the wave is
-     expressed ONLY as light: the phase front sweeps the stack as a
-     travelling pulse of atom brightness (below), one thin beam line
-     marks the incident direction, and the detector plate built in
-     rebuild() lights with the measured intensity. */
+  /* ---- The canonical wave picture: the user's hand-drawn reference,
+     shared by Q1 and Q2. Source and detector are BOXES in the upper
+     corners of the stage. The wave is never a plane or a surface (a
+     geometric wavefront reads as a board skewering the lattice): it is
+     a wavy line drawn along each ray path. Two paths leave the source:
+       path A (gold) reflects off an atom on the top plane;
+       path B (red)  dives one plane deeper, reflects off an atom there,
+                     and comes back out parallel to A.
+     The extra jog of path B IS the detour 2 d sin(theta) — readable in
+     the static picture, before anything moves. On top of that base,
+     two optional layers may add motion: pulses travelling the paths
+     (here) and, in Q1, the atoms' phase pulse (updateQ1Fx below).
+     In extreme corners (very shallow angle x wide spacing) the drawn
+     horizontal jog is capped so the deeper hit point stays over the
+     stack — a schematic licence, the same one the 2D toys take; the
+     dive depth (exactly one plane spacing) is never faked. ---- */
+  const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  let rayFx = null;
+
+  /* Sample one ray path S -> P (reflection) -> E as a wavy line: sine
+     offset perpendicular to travel, phase continuous with arclength,
+     amplitude tapered to zero at S, P and E so the line truly starts
+     at the source mouth, touches the atom, and lands on the detector
+     face. Returns the points plus cumulative arclengths for pulses. */
+  function rayPath(S, P, E, lamDisp) {
+    const seg1 = P.clone().sub(S), len1 = seg1.length(); seg1.normalize();
+    const seg2 = E.clone().sub(P), len2 = seg2.length(); seg2.normalize();
+    const perp1 = new THREE.Vector3(-seg1.y, seg1.x, 0);
+    const perp2 = new THREE.Vector3(-seg2.y, seg2.x, 0);
+    const total = len1 + len2, pts = [], cum = [0];
+    const step = 0.055, amp = 0.05;
+    let prev = null;
+    for (let dist = 0; dist <= total + 1e-6; dist += step) {
+      const d = Math.min(dist, total);
+      let base, perp;
+      if (d <= len1) { base = S.clone().addScaledVector(seg1, d); perp = perp1; }
+      else { base = P.clone().addScaledVector(seg2, d - len1); perp = perp2; }
+      const taper = Math.min(1, d / 0.16, Math.abs(d - len1) / 0.16, (total - d) / 0.16);
+      base.addScaledVector(perp, amp * taper * Math.sin(2 * Math.PI * d / lamDisp));
+      if (prev) cum.push(cum[cum.length - 1] + base.distanceTo(prev));
+      pts.push(base); prev = base;
+    }
+    return { pts, cum, total: cum[cum.length - 1] };
+  }
+  function samplePath(path, dist) {
+    const { pts, cum } = path;
+    let lo = 0, hi = cum.length - 1;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (cum[mid] < dist) lo = mid + 1; else hi = mid; }
+    const i = Math.max(1, lo), d0 = cum[i - 1], d1 = cum[i];
+    const f = d1 > d0 ? (dist - d0) / (d1 - d0) : 0;
+    return pts[i - 1].clone().lerp(pts[i], f);
+  }
+
+  /* Build the diagram into waveGroup. o = { P1 (top-plane reflection
+     point; its x is re-centred), dWorld (plane spacing in world units),
+     twoTheta, glow (detector face intensity 0..1) }.
+     Returns the detector face material (Q1 pulses it via updateQ1Fx). */
+  function buildRayDiagram(o) {
+    const th = o.twoTheta * Math.PI / 360;
+    const dirIn = new THREE.Vector3(Math.cos(th), -Math.sin(th), 0);
+    const dirOut = new THREE.Vector3(Math.cos(th), Math.sin(th), 0);
+    const L = o.dWorld / Math.sin(th);
+    const jog = Math.min(L * Math.cos(th), 3.6);
+    const P1 = o.P1.clone(); P1.x = 0.35 - jog / 2;
+    const P2 = P1.clone(); P2.x += jog; P2.y -= o.dWorld;
+    const g = waveGroup;
+    const own = m => { m.userData.ownMat = true; return m; };
+    const bodyMat = new THREE.MeshStandardMaterial({ color: 0xb9c1c9, metalness: 0.3, roughness: 0.45 });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x2a3440, metalness: 0.4, roughness: 0.5 });
+    const accentMat = new THREE.MeshStandardMaterial({ color: 0xff7a1a, metalness: 0.1, roughness: 0.5 });
+    const detMat = new THREE.MeshStandardMaterial({ color: 0x1c2733, emissive: 0xffc66b, emissiveIntensity: 2.4 * o.glow, metalness: 0.3, roughness: 0.5 });
+    /* source box, upper left: body + accent stripe + snout toward P1 */
+    const src = new THREE.Group();
+    src.add(own(new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.75, 0.8), bodyMat)));
+    const stripe = own(new THREE.Mesh(new THREE.BoxGeometry(0.97, 0.1, 0.82), accentMat));
+    stripe.position.y = -0.3; src.add(stripe);
+    const snout = own(new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.13, 0.34, 14), darkMat));
+    snout.rotation.x = Math.PI / 2; snout.position.z = 0.55; src.add(snout);
+    src.position.copy(P1).addScaledVector(dirIn, -3.05);
+    src.lookAt(P1);
+    g.add(src);
+    const S = P1.clone().addScaledVector(dirIn, -2.42); // ray origin, at the snout tip
+    /* detector box, upper right: a panel wide enough to catch BOTH
+       parallel outgoing rays. Its distance adapts to the geometry:
+       the deeper reflection point is displaced along dirOut by
+       (P2-P1).dirOut, so the panel sits that much farther out and both
+       rays keep a positive run to its face (a fixed close distance
+       would leave the deeper point already past the panel — the
+       textbook picture works because its detector is far away). The
+       face is centred between the two landing points. */
+    const needed = Math.max(0, P2.clone().sub(P1).dot(dirOut));
+    const detC = P1.clone().addScaledVector(dirOut, needed + 1.2);
+    const F = detC.clone().addScaledVector(dirOut, -0.40); // path A's landing point
+    const endA = F.clone();
+    const endB = P2.clone().addScaledVector(dirOut, F.clone().sub(P2).dot(dirOut));
+    const det = new THREE.Group();
+    det.position.copy(detC);
+    det.lookAt(P1);
+    g.add(det);
+    det.updateMatrixWorld(true);
+    const fcLocal = det.worldToLocal(endA.clone().add(endB).multiplyScalar(0.5));
+    const span = endA.distanceTo(endB);
+    const detBody = own(new THREE.Mesh(new THREE.BoxGeometry(0.8, span + 0.7, 0.7), darkMat));
+    detBody.position.set(0, fcLocal.y, 0);
+    det.add(detBody);
+    const face = own(new THREE.Mesh(new THREE.BoxGeometry(0.62, span + 0.5, 0.05), detMat));
+    face.position.set(0, fcLocal.y, 0.37);
+    det.add(face);
+    /* the two wavy ray paths */
+    const pathA = rayPath(S, P1, endA, 0.46);
+    const pathB = rayPath(S, P2, endB, 0.46);
+    function tube(path, color) {
+      const curve = new THREE.CatmullRomCurve3(path.pts);
+      const geo = new THREE.TubeGeometry(curve, 240, 0.021, 6, false);
+      const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95 });
+      g.add(own(new THREE.Mesh(geo, mat)));
+    }
+    tube(pathA, 0xffc66b);
+    tube(pathB, 0xff6b57);
+    /* the two atoms that are hit, tinted to their path */
+    function hitAtom(P, color) {
+      const m = own(new THREE.Mesh(new THREE.SphereGeometry(0.185, 16, 12),
+        new THREE.MeshBasicMaterial({ color })));
+      m.position.copy(P);
+      g.add(m);
+    }
+    hitAtom(P1, 0xffc66b);
+    hitAtom(P2, 0xff6b57);
+    /* spacing bracket between the two hit planes, just right of P2 */
+    const bx = P2.x + 0.55;
+    const bGeo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(bx, P1.y, 0), new THREE.Vector3(bx, P2.y, 0),
+      new THREE.Vector3(bx - 0.09, P1.y, 0), new THREE.Vector3(bx + 0.09, P1.y, 0),
+      new THREE.Vector3(bx - 0.09, P2.y, 0), new THREE.Vector3(bx + 0.09, P2.y, 0)
+    ]);
+    g.add(own(new THREE.LineSegments(bGeo,
+      new THREE.LineBasicMaterial({ color: 0x8fa3b8, transparent: true, opacity: 0.85 }))));
+    /* optional layer: pulses travelling the two paths */
+    rayFx = null;
+    if (!reduceMotion) {
+      const pGeo = new THREE.SphereGeometry(0.05, 10, 8);
+      const mk = (path, color) => {
+        const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
+        const meshes = [];
+        for (let i = 0; i < 3; i++) { const m = own(new THREE.Mesh(pGeo, mat)); g.add(m); meshes.push(m); }
+        return { path, meshes };
+      };
+      const runners = [mk(pathA, 0xffe1a0), mk(pathB, 0xffa08f)];
+      rayFx = { update(t) {
+        const speed = 1.6;
+        for (const r of runners) {
+          r.meshes.forEach((m, i) => {
+            const d = (t * speed + i * r.path.total / 3) % r.path.total;
+            m.position.copy(samplePath(r.path, d));
+          });
+        }
+      } };
+      rayFx.update(0);
+    }
+    return detMat;
+  }
+
+  /* Q1's optional layer on top of the canonical picture: every atom's
+     colour follows the total (incident - scattered) phase at its own
+     height, and the detector face answers in the same rhythm (below). */
   let q1fx = null;
   function updateQ1Fx(t) {
     if (!q1fx) return;
@@ -219,8 +380,8 @@ function init(renderer) {
     q5: { a: 4, center: 0 }
   };
   const CHIP = {
-    q1: '舞台：面の積み重なり',
-    q2: '舞台：結晶格子（1組の面）',
+    q1: '舞台：面の積み重なりと波の経路',
+    q2: '舞台：波の経路と面の間隔',
     q3: '舞台：面の組が増えていく',
     q4: '舞台：結晶格子と、中央の原子',
     origin: '舞台：結晶格子と面の組',
@@ -232,6 +393,7 @@ function init(renderer) {
 
   function rebuild() {
     q1fx = null;
+    rayFx = null;
     clearGroup(sheetGroup);
     clearGroup(waveGroup);
     centerMat.opacity = 0;
@@ -257,45 +419,57 @@ function init(renderer) {
         sheetGroup.add(sh);
       });
       setAtoms(list, atoms);
-      /* No wavefront surfaces. One thin beam line marks the incident
-         direction from the source side; the wave itself is the atoms'
-         phase pulse (updateQ1Fx). The detector plate sits along the
-         detector angle and lights with TOYS.sumWave's intensity — the
-         exact number the 2D detector panel prints as 検出される強さ
-         (the sum of the two neighbouring planes' waves), so the stage
-         and the panel always agree: full at the aligning angle, ~zero
-         at the cancelling angle. */
-      const th = s.twoTheta * Math.PI / 360;
-      const dirIn = new THREE.Vector3(Math.cos(th), -Math.sin(th), 0);
-      const dirOut = new THREE.Vector3(Math.cos(th), Math.sin(th), 0);
-      const topY = span * k / 2 + 0.1;
-      const P = new THREE.Vector3(0.1, topY, 0);
+      /* The canonical wave picture (buildRayDiagram): source/detector
+         boxes in the upper corners, two wavy ray paths — reflect on the
+         top plane, or dive one plane deeper. The detector face lights
+         with TOYS.sumWave's intensity — the exact number the 2D detector
+         panel prints as 検出される強さ (the sum of the two neighbouring
+         planes' waves), so the stage and the panel always agree: full
+         at the aligning angle, ~zero at the cancelling angle. The ray
+         geometry uses the nominal spacing d, like sumWave itself; with
+         jitter the drawn second hit plane is the idealised one. */
       const glow = TOYS ? TOYS.sumWave(s.d, s.twoTheta).intensity : 0;
-      const beamGeo = new THREE.BufferGeometry().setFromPoints([
-        P.clone().addScaledVector(dirIn, -3.4), P.clone()
-      ]);
-      const beam = new THREE.Line(beamGeo, new THREE.LineBasicMaterial({ color: 0xffdf8a, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
-      beam.userData.ownMat = true;
-      waveGroup.add(beam);
-      const detMat = new THREE.MeshStandardMaterial({ color: 0x2a3440, emissive: 0xffc66b, emissiveIntensity: 2.4 * glow, metalness: 0.4, roughness: 0.5 });
-      const det = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.1, 0.1), detMat);
-      det.userData.ownMat = true;
-      det.position.copy(P).addScaledVector(dirOut, 2.4);
-      det.lookAt(P);
-      waveGroup.add(det);
-      q1fx = { P, dirIn, dirOut, ys: list.map(p => p[1]), k, twoTheta: s.twoTheta, detMat, glow };
+      const yTop = (offs[offs.length - 1] - mid) * k;
+      const detMat = buildRayDiagram({
+        P1: new THREE.Vector3(0.1, yTop, 0),
+        dWorld: s.d * k, twoTheta: s.twoTheta, glow
+      });
+      q1fx = { ys: list.map(p => p[1]), k, twoTheta: s.twoTheta, detMat, glow };
+    } else if (mode === 'q2') {
+      /* Q2's main monitor IS the canonical picture itself: a stack of
+         planes whose spacing follows a, the source/detector boxes in
+         the upper corners, and the two wavy ray paths at the angle that
+         spacing selects — XRD.angle(a, 1), the same angle the 2D plot
+         draws. Widen the spacing and the whole picture, boxes included,
+         shallows with it. The detector is at the aligning angle by
+         construction, so its face is fully lit. */
+      const a = s.a != null ? s.a : 4;
+      const ls = 0.62 * (a / 4);
+      const layers = 5, list = [];
+      for (let j = 0; j < layers; j++) {
+        const y = (j - (layers - 1) / 2) * ls;
+        for (let ix = -3; ix <= 3; ix++) for (const zz of [-0.62, 0, 0.62]) list.push([ix * 0.62, y, zz, 0.15]);
+        const geo = new THREE.PlaneGeometry(4.5, 2.3);
+        const sh = new THREE.Mesh(geo, MAT.faint);
+        sh.rotation.x = -Math.PI / 2;
+        sh.position.y = y;
+        sheetGroup.add(sh);
+      }
+      setAtoms(list, atoms);
+      buildRayDiagram({
+        P1: new THREE.Vector3(0.1, ((layers - 1) / 2) * ls, 0),
+        dWorld: ls, twoTheta: XRD.angle(a, 1), glow: 1
+      });
     } else {
-      /* cubic modes q2/q3/q4/origin/q5 */
+      /* cubic modes q3/q4/origin/q5 */
       const a = mode === 'q3' ? (s.mode === 'nacl' ? 5.64 : 4) : (s.a != null ? s.a : 4);
-      const center = (mode === 'q2' || mode === 'q3') ? 0 : (s.center || 0);
+      const center = mode === 'q3' ? 0 : (s.center || 0);
       const checker = mode === 'q3' && s.mode === 'nacl';
       const r = mode === 'q4' ? 0.16 * Math.min(1.2, Math.max(0.7, Math.sqrt(s.escale || 1))) : 0.16;
       const { ls, corners, centres } = cubicAtoms(a, { checker, r });
       setAtoms(corners, atoms);
       if (center > 0.001) { centerMat.opacity = center; setAtoms(centres, centerAtoms); }
-      if (mode === 'q2') {
-        addSheets([1, 0, 0], ls, MAT.gold);
-      } else if (mode === 'q3') {
+      if (mode === 'q3') {
         const groups = s.groups || [];
         const inc = groups.slice(0, s.count);
         const q0 = groups.length ? groups[0].q : 0;
@@ -368,6 +542,7 @@ function init(renderer) {
   function loop(ts) {
     rafId = requestAnimationFrame(loop);
     if (mode === 'q1') updateQ1Fx((ts || 0) * 0.001);
+    if (rayFx) rayFx.update((ts || 0) * 0.001);
     controls.update();
     renderer.render(scene, camera);
   }
