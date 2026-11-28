@@ -511,9 +511,9 @@ function init(renderer) {
     const srcC = v3.add(P1, v3.scale(dirIn, -2.9));
     const S = v3.add(P1, v3.scale(dirIn, -2.3));
     const needed = Math.max(0, v3.dot(v3.sub(P2, P1), dirOut));
-    const detC = v3.add(P1, v3.scale(dirOut, needed + 2.0));
+    const detC = v3.add(P1, v3.scale(dirOut, needed + 2.4));
     const camTip = [0.807, 0, 0.590]; // horizontal dir, LAND target -> LAND camera
-    let n = v3.norm(v3.sub(v3.scale(camTip, 1.6), dirOut));
+    let n = v3.norm(v3.sub(v3.scale(camTip, 0.97), dirOut));
     /* Keep the camera-tipped normal so the lit face is what the
        landed camera sees. Fall back to -dirOut only if the rays would
        run nearly parallel to the face plane, where the ray-plane
@@ -757,16 +757,21 @@ function init(renderer) {
      back and centred between the ray diagram's source (upper left)
      and detector (upper right) so the whole picture — boxes, rays,
      lattice — lands in one view. The camera sits swung toward the
-     detector side (azimuth ~54 deg) and a little higher than the
-     first framing: at the console stage's near-square aspect the
-     detector box used to fall off the right edge (its centre
-     projected past the frame). K4 sits on the same ray as LAND,
-     slightly farther out, so the dive's last segment is a straight
-     push-in. Verified numerically (framing harness): both boxes'
-     bounding corners stay within |NDC| <= 0.92 for every sample,
-     2theta 12..45 deg and stage aspect >= 1.05. */
-  const K4 = { pos: new THREE.Vector3(7.7, -75.3, 5.5), tgt: new THREE.Vector3(0.2, -79.1, 0) };
-  const LAND = { pos: new THREE.Vector3(6.9, -75.7, 4.9), tgt: new THREE.Vector3(0.2, -79.1, 0) };
+     detector side (azimuth ~54 deg). K4 sits on the same ray as LAND,
+     1.12x farther out, so the dive's last segment is a straight
+     push-in. The framing is a three-way balance, verified numerically
+     (framing harness: every sample x 2theta {12, 22.21, 45} x stage
+     aspect {1.05, 1.17, 1.33, 1.6}): the detector face is tipped
+     toward the camera only as far as it stays readable (camTip x0.97
+     in rayDiagramGeometry; face normal vs the camera's horizontal
+     direction >= 0.27, against a 0.25 floor), the detector margin is
+     2.4 — at 2theta 45 the tilted box otherwise grazes the top atom
+     beside the ray plane — and the camera stands 1.49x farther out
+     than the first framing, which keeps the detector body's real
+     centre and all eight corners within |NDC| <= 0.91 and the source
+     box within |NDC| <= 0.60. */
+  const K4 = { pos: new THREE.Vector3(11.4, -73.4, 8.2), tgt: new THREE.Vector3(0.2, -79.1, 0) };
+  const LAND = { pos: new THREE.Vector3(10.2, -74.0, 7.3), tgt: new THREE.Vector3(0.2, -79.1, 0) };
   const DEVICE_LIMITS = { minD: 6, maxD: 18, minP: 0.35, maxP: 1.52, minA: -1.05, maxA: 1.05 };
   function smooth(t) { return t * t * (3 - 2 * t); }
   function segT(p, a, b) { return smooth(Math.max(0, Math.min(1, (p - a) / (b - a)))); }
@@ -825,7 +830,7 @@ function init(renderer) {
     diveBtn.disabled = true;
     controls.target.copy(LAND.tgt);
     camera.position.copy(LAND.pos);
-    controls.minDistance = 3.2; controls.maxDistance = 12;
+    controls.minDistance = 3.2; controls.maxDistance = 17;
     const az = Math.atan2(LAND.pos.x - LAND.tgt.x, LAND.pos.z - LAND.tgt.z);
     controls.minAzimuthAngle = az - 0.55; controls.maxAzimuthAngle = az + 0.55;
     const pol = Math.acos((LAND.pos.y - LAND.tgt.y) / LAND.pos.distanceTo(LAND.tgt));
