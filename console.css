@@ -1,0 +1,28 @@
+/* Console: question rail + main monitor + sub monitor. The main monitor
+   (the persistent 3D stage / the Q0 instrument) is the base; each
+   question is worked through with the tools in the sub monitor.
+   Progression is by selecting questions — never by scrolling. */
+#console{margin-top:6px}
+#console .verify-head{border-top:1px solid var(--line);padding:26px 0 4px;margin-top:26px}
+#qrail{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 14px}
+#qrail button{display:flex;align-items:center;gap:9px;font-size:14px;padding:10px 14px;min-height:44px;text-align:left}
+#qrail button b{color:var(--cyan);font-size:12px;letter-spacing:.08em;flex-shrink:0}
+#qrail .rail-title{line-height:1.35}
+#qrail .rail-check{display:none;color:var(--gold);font-weight:700;font-size:15px}
+#qrail button.done{border-color:rgba(255,198,107,.55)}
+#qrail button.done .rail-check{display:inline}
+.console-monitors{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;align-items:start}
+#console-main{position:sticky;top:10px;min-width:0}
+#console-q0view .section-label{margin-bottom:8px}
+#console-fallback{border:1px solid var(--line);border-radius:10px;padding:14px 16px;font-size:13.5px;color:var(--muted);line-height:1.7;background:rgba(17,31,48,.55)}
+#console-sub{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px 20px 14px;max-height:84vh;overflow-y:auto}
+#console-sub .qsection{border-top:0;margin-top:0;padding:14px 0 4px;scroll-margin-top:0}
+#console-sub .workspace{grid-template-columns:1fr;border:0;background:transparent;border-radius:0;overflow:visible}
+#console-sub .real,#console-sub .reciprocal{padding:10px 0;border:0}
+#console-sub .answer{margin-top:10px}
+.answer-toggle{margin:14px 0 0;font-size:13.5px}
+@media(max-width:900px){
+ .console-monitors{grid-template-columns:1fr}
+ #console-main{position:static}
+ #console-sub{max-height:none;overflow:visible}
+}

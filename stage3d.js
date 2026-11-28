@@ -1,13 +1,19 @@
 /* Persistent 3D stage for Q1..Q5 (+ the planes section in the deep dive).
-   ONE three.js scene/canvas lives in a container that is re-parented into
-   the slot of whichever question section is currently centred in the
-   viewport, so the crystal the learner dived into in Q0 stays on stage and
-   morphs from question to question instead of being swapped for a new
-   figure each time. The 2D toys in chain.js / origin.js remain as the
-   supplements (charts, wave sums, ghosts) and as the fallback: if this
-   module fails to load or WebGL is unavailable, nothing here activates and
-   the 2D figures stay visible.
+   ONE three.js scene/canvas lives in a permanent host: the main monitor
+   of the console at the top of the page ([data-stage-slot="main"]). The
+   console rail selects the question and the stage morphs in place — it is
+   never re-parented between question sections (the old travelling-slot
+   scheme could strand the stage in a collapsed empty slot). The only
+   excursion is the deep-dive origin slot: while that section is centred
+   the stage visits it in 'origin' mode, and returns to the console,
+   restoring the selected question, when the console is centred again.
+   The crystal the learner dived into in Q0 stays on stage throughout.
+   The 2D toys in chain.js / origin.js remain as the supplements (charts,
+   wave sums, ghosts) and as the fallback: if this module fails to load
+   or WebGL is unavailable, nothing here activates and the 2D figures
+   stay visible.
    Coordination:
+     console.js -> Stage3D.show('q1'..'q5')   rail selection
      chain.js  -> Stage3D.q1({d, planes, jitter, twoTheta})
                -> Stage3D.q2({a})
                -> Stage3D.q3({groups, count, higher, mode})
@@ -42,7 +48,8 @@ function init(renderer) {
   const chip = container.querySelector('#stage3d-chip');
   const slots = {};
   document.querySelectorAll('[data-stage-slot]').forEach(s => { slots[s.dataset.stageSlot] = s; });
-  (slots.q1 || document.body).appendChild(container);
+  (slots.main || slots.origin || document.body).appendChild(container);
+  if (slots.main && container.parentElement === slots.main) slots.main.classList.add('has-stage');
   container.appendChild(renderer.domElement);
 
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -489,36 +496,50 @@ function init(renderer) {
     chip.textContent = CHIP[mode] || '結晶の舞台';
   }
 
-  /* ---- host tracking: the stage follows the centred section ---- */
-  let host = 'q1';
-  const ratios = {};
-  function pickHost() {
-    let best = null, bestR = 0.18;
-    for (const id of Object.keys(slots)) {
-      const r = ratios[id] || 0;
-      if (r > bestR) { bestR = r; best = id; }
-    }
-    if (best && best !== host) {
-      host = best;
-      slots[best].appendChild(container);
-      mode = best;
-      resize();
-      rebuild();
-    }
+  /* ---- host tracking: the console's main monitor is the permanent
+     home. The stage visits the deep-dive origin slot only while that
+     section is centred, and returns (restoring the selected question)
+     when the console is centred again. The console rail drives the
+     mode via Stage3D.show(). ---- */
+  let host = 'main';   // 'main' | 'origin'
+  let selected = 'q1'; // the console-selected question for the stage
+  function occupy(slotEl, name) {
+    if (!slotEl) return;
+    if (container.parentElement !== slotEl) slotEl.appendChild(container);
+    Object.values(slots).forEach(s => s.classList.toggle('has-stage', s === slotEl));
+    host = name;
+  }
+  function toMain(q) {
+    if (q && S[q] && q !== 'origin') selected = q;
+    mode = selected;
+    occupy(slots.main, 'main');
+    resize();
+    rebuild();
+  }
+  function toOrigin() {
+    if (!slots.origin) return;
+    mode = 'origin';
+    occupy(slots.origin, 'origin');
+    resize();
+    rebuild();
   }
   if ('IntersectionObserver' in window) {
     const io = new IntersectionObserver(entries => {
       for (const e of entries) {
-        const sec = e.target.closest('section');
-        if (sec && slots[sec.id]) ratios[sec.id] = e.intersectionRatio;
+        if (!e.isIntersecting) continue;
+        if (e.target.id === 'origin' && host !== 'origin') toOrigin();
+        else if (e.target.id === 'console' && host !== 'main') toMain();
       }
-      pickHost();
-    }, { rootMargin: '-40% 0px -40% 0px', threshold: [0, 0.25, 0.5, 0.75, 1] });
-    Object.values(slots).forEach(slot => { const sec = slot.closest('section'); if (sec) io.observe(sec); });
+    }, { rootMargin: '-40% 0px -40% 0px', threshold: 0 });
+    const org = document.getElementById('origin');
+    if (org) io.observe(org);
+    const con = document.getElementById('console');
+    if (con) io.observe(con);
   }
 
   /* ---- public API ---- */
   window.Stage3D = {
+    show(q) { toMain(q); },
     q1(st) { Object.assign(S.q1, st); if (mode === 'q1') rebuild(); },
     q2(st) { Object.assign(S.q2, st); if (mode === 'q2') rebuild(); },
     q3(st) { Object.assign(S.q3, st); if (mode === 'q3') rebuild(); },

@@ -87,6 +87,7 @@
   if(window.Q0Three)Q0Three.setScanBusy(false);
   $('q0-status').innerHTML=`測り終わった。<strong>${q0samples[q0.sample].label}</strong> のピークは <strong>${n} 本</strong>。この図が、このページでほどいていく題材です。`;
   q0Render();
+  window.dispatchEvent(new CustomEvent('q0-measured'));
  }
  function q0Start(){
   if(q0.phase==='scanning') return;

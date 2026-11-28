@@ -1,47 +1,41 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>問いの鎖でたどるXRD｜XRD Playground</title><meta name="description" content="そもそもピークって何なのか、という問いから1つずつ。触れる玩具で答えを確かめながら、粉末XRDの読み方をたどる入門ページ。"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="origin.css"><link rel="stylesheet" href="chain.css"><link rel="stylesheet" href="stage3d.css"><link rel="stylesheet" href="flow.css"><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script><script defer src="physics.js"></script><script defer src="toys.js"></script><script defer src="flowmath.js"></script><script defer src="chain.js"></script><script defer src="app.js"></script><script defer src="origin.js"></script><script defer src="bg.js"></script></head>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>問いの鎖でたどるXRD｜XRD Playground</title><meta name="description" content="そもそもピークって何なのか、という問いから1つずつ。触れる玩具で答えを確かめながら、粉末XRDの読み方をたどる入門ページ。"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="origin.css"><link rel="stylesheet" href="chain.css"><link rel="stylesheet" href="stage3d.css"><link rel="stylesheet" href="console.css"><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script><script defer src="physics.js"></script><script defer src="toys.js"></script><script defer src="chain.js"></script><script defer src="app.js"></script><script defer src="origin.js"></script><script defer src="bg.js"></script><script defer src="console.js"></script></head>
 <body><main>
 <header><div class="brand">よこぼのAIラボ <span>/ XRD PLAYGROUND</span></div><span class="duration">問いを1つずつ潰していくXRD入門</span></header>
 <div class="intro"><h1>結晶をさわる、<br class="mobile">ピークが変わる。</h1><p>XRDは、X線が強く届く角度を測る方法。<br>「そもそもピークって何なのか」という問いから、1つずつ確かめていこう。</p></div>
 <p class="pc-note">この体験は、PCなど大きな画面がおすすめです</p>
 <nav class="chain-toc" aria-label="問いの鎖">
-<a href="#flow" class="toc-flow"><b>流れ</b> まず体感する <span>測る → 潜る → ピークが見える</span></a>
-<a href="#q0"><b>問い 0</b> まず測ってみる <span>装置を動かす → チャートが出る</span></a>
-<a href="#q1"><b>問い 1</b> ピークってそもそもなんなん？ <span>規則性がピークのもと</span></a>
-<a href="#q2"><b>問い 2</b> ある角度って、どう決まってるん？ <span>面同士の距離で決まる</span></a>
-<a href="#q3"><b>問い 3</b> なんで複数ピーク出るん？ <span>面の組の多さ</span></a>
-<a href="#q4"><b>問い 4</b> なんで高さが違うん？ 消えるやつもあるし <span>強さと、消えるピーク</span></a>
-<a href="#q5"><b>問い 5</b> もう少し複雑ならどうなるん？ <span>増える・消える・指紋</span></a>
+<a href="#console" data-qselect="q0"><b>問い 0</b> まず測ってみる <span>装置を動かす → チャートが出る</span></a>
+<a href="#console" data-qselect="q1"><b>問い 1</b> ピークってそもそもなんなん？ <span>規則性がピークのもと</span></a>
+<a href="#console" data-qselect="q2"><b>問い 2</b> ある角度って、どう決まってるん？ <span>面同士の距離で決まる</span></a>
+<a href="#console" data-qselect="q3"><b>問い 3</b> なんで複数ピーク出るん？ <span>面の組の多さ</span></a>
+<a href="#console" data-qselect="q4"><b>問い 4</b> なんで高さが違うん？ 消えるやつもあるし <span>強さと、消えるピーク</span></a>
+<a href="#console" data-qselect="q5"><b>問い 5</b> もう少し複雑ならどうなるん？ <span>増える・消える・指紋</span></a>
 <a href="#deepdive"><b>深掘り</b> もっと触る・実務の話 <span>実験・面の名前・実務の話</span></a>
 </nav>
-<section id="flow" aria-label="流れ：測って、潜って、ピークの正体を見る">
- <div class="flow-sticky">
-  <div id="flow-stage">
-   <div class="flow-chip">流れ：測る → 潜る → ピークの正体</div>
-   <div id="flow-scale"></div>
-   <div id="flow-hint">スクロールで進む</div>
-   <svg id="flow-chart" viewBox="0 0 440 200" role="img" aria-label="流れに連動して育つ粉末XRDパターン（塩 NaCl）"></svg>
-   <div id="flow-caption" aria-live="polite"></div>
-   <div id="flow-tube-note" hidden><b>X線は、ここで作る</b><br>電子を金属（銅）のターゲットにぶつけると、飛び出した電子の穴へ外側の電子が落ちる時に、決まった波長のX線が出る（特性X線 Cu Kα）。このページの波長 λ = 1.5406 Å は、その値です。<button id="flow-tube-close" type="button">閉じる</button></div>
-   <div id="flow-fade"></div>
+<section id="console" aria-label="コンソール：問いを選んで確かめる">
+ <div class="verify-head" id="verify">
+  <span class="eyebrow">確かめる</span>
+  <h2>問いを選んで、1つずつ潰していく</h2>
+  <p class="controls-note">大きな画面（メインモニター）が舞台。レールで問いを選ぶと、舞台とサブモニターの道具がその問いに切り替わる。試料や条件を変えて、同じ舞台でもう一度確かめられる。</p>
+ </div>
+ <nav id="qrail" aria-label="問いを選ぶ">
+  <button type="button" data-q="q0" aria-pressed="true"><b>問い 0</b><span class="rail-title">まず測ってみる</span><span class="rail-check" aria-hidden="true">✓</span></button>
+  <button type="button" data-q="q1" aria-pressed="false"><b>問い 1</b><span class="rail-title">ピークってそもそもなんなん？</span><span class="rail-check" aria-hidden="true">✓</span></button>
+  <button type="button" data-q="q2" aria-pressed="false"><b>問い 2</b><span class="rail-title">ある角度って、どう決まってるん？</span><span class="rail-check" aria-hidden="true">✓</span></button>
+  <button type="button" data-q="q3" aria-pressed="false"><b>問い 3</b><span class="rail-title">なんで複数ピーク出るん？</span><span class="rail-check" aria-hidden="true">✓</span></button>
+  <button type="button" data-q="q4" aria-pressed="false"><b>問い 4</b><span class="rail-title">なんで高さが違うん？ 消えるやつもあるし</span><span class="rail-check" aria-hidden="true">✓</span></button>
+  <button type="button" data-q="q5" aria-pressed="false"><b>問い 5</b><span class="rail-title">もう少し複雑ならどうなるん？</span><span class="rail-check" aria-hidden="true">✓</span></button>
+ </nav>
+ <div class="console-monitors">
+  <div id="console-main" aria-label="メインモニター">
+   <div id="console-q0view"></div>
+   <div class="stage-slot" data-stage-slot="main"></div>
+   <div id="console-fallback" hidden>この環境では3Dを表示できませんでした。サブモニターの2Dの道具で、すべての問いを操作できます。</div>
   </div>
+  <div id="console-sub" aria-label="サブモニター"></div>
  </div>
- <div class="flow-beats" aria-hidden="true">
-  <div class="flow-beat"></div>
-  <div class="flow-beat"></div>
-  <div class="flow-beat"></div>
-  <div class="flow-beat"></div>
-  <div class="flow-beat"></div>
-  <div class="flow-beat"></div>
-  <div class="flow-beat"></div>
- </div>
- <p class="flow-close">流れはここまで。ピークの正体は、面の積み重なりと「そろう角度」だった。<br>この先は<strong>確かめる</strong>場所：試料や条件を変えて、同じ舞台でもう一度確かめられる。</p>
 </section>
-<div class="verify-head" id="verify">
- <span class="eyebrow">確かめる</span>
- <h2>ここからは、自由に触って確かめる</h2>
- <p class="controls-note">流れの中で見たことを、試料や条件を変えて確かめる場所。選択肢は、ここから先にだけある。</p>
-</div>
 <section id="q0" class="qsection" aria-labelledby="q0-title">
  <div class="task"><div><span class="eyebrow">問い 0 / まず全体像</span><h2 id="q0-title">まず測ってみる</h2></div></div>
  <div class="workspace">
@@ -204,90 +198,34 @@
 <footer>教育用PoC / 理想結晶のシミュレーション <span>結晶を見る。波を重ねる。ピークを読む。</span></footer>
 </main>
 <script>
-/* Q0 3D (q0three.js) is loaded lazily, only when Q0 approaches the viewport.
-   If the load fails (CDN / WebGL), the 2D Q0 stays as the fallback. */
+/* 3D modules for the console: q0three.js (the Q0 instrument for the main
+   monitor) and stage3d.js (the persistent stage for Q1..Q5 + origin).
+   Loaded as soon as the console nears the viewport — the console sits at
+   the top of the page, so this is effectively immediate. The stage lives
+   in a permanent host inside the main monitor; nothing here depends on
+   empty slots in scrolled-to sections. Any failure (CDN / WebGL) leaves
+   the 2D tools as the fallback, and console.js shows a small note in
+   the main monitor. */
 (function(){
-  var sec=document.getElementById('q0');
-  if(!sec||!('IntersectionObserver' in window))return;
+  var target=document.getElementById('console');
+  if(!target)return;
   var done=false;
+  function load(){
+    if(done)return; done=true;
+    ['q0three.js','stage3d.js'].forEach(function(src){
+      var s=document.createElement('script');
+      s.type='module'; s.src=src;
+      s.onerror=function(){};
+      document.head.appendChild(s);
+    });
+  }
+  if(!('IntersectionObserver' in window)){ load(); return; }
   var io=new IntersectionObserver(function(entries){
-    if(done)return;
     for(var i=0;i<entries.length;i++){
-      if(entries[i].isIntersecting){
-        done=true;io.disconnect();
-        var s=document.createElement('script');
-        s.type='module';s.src='q0three.js';
-        s.onerror=function(){};
-        document.head.appendChild(s);
-        break;
-      }
-    }
-  },{rootMargin:'240px'});
-  io.observe(sec);
-})();
-</script>
-<script>
-/* Persistent 3D stage (stage3d.js) for Q1..Q5: loaded lazily when any
-   question section nears the viewport. On failure the 2D toys remain. */
-(function(){
-  var secs=['q1','q2','q3','q4','origin','q5'].map(function(id){return document.getElementById(id);}).filter(Boolean);
-  if(!secs.length||!('IntersectionObserver' in window))return;
-  var done=false;
-  var io=new IntersectionObserver(function(entries){
-    if(done)return;
-    for(var i=0;i<entries.length;i++){
-      if(entries[i].isIntersecting){
-        done=true;io.disconnect();
-        var s=document.createElement('script');
-        s.type='module';s.src='stage3d.js';
-        s.onerror=function(){};
-        document.head.appendChild(s);
-        break;
-      }
+      if(entries[i].isIntersecting){ io.disconnect(); load(); break; }
     }
   },{rootMargin:'300px'});
-  secs.forEach(function(sec){io.observe(sec);});
-})();
-</script>
-<script>
-/* Flow (flow3d.js): the one-stage scroll experience, the page's main
-   act. Loaded IMMEDIATELY on DOMContentLoaded — never via
-   IntersectionObserver: #flow is display:none until the module itself
-   activates it (body.flow-on), so an intersection trigger on #flow can
-   never fire and the flow would deadlock, never appearing at all.
-   Fallback semantics are unchanged: if the module fails to load (CDN /
-   import failure), throws, or WebGL is missing, body.flow-on is never
-   added, #flow stays hidden and the section version below (the verify
-   zone) remains the page. Load failures are detected three ways —
-   the script element's error event, a capturing window error listener
-   (module-graph import failures surface there), and an activation
-   watchdog — and recorded on window.__flowLoadFailed for diagnosis;
-   detection changes nothing visually, the fallback is the default. */
-(function(){
-  var failed=false;
-  function markFailed(why){
-    if(failed||document.body.classList.contains('flow-on'))return;
-    failed=true;
-    window.__flowLoadFailed=why;
-    if(window.console&&console.warn)console.warn('[flow] not activated: '+why);
-  }
-  window.addEventListener('error',function(e){
-    var t=e&&e.target;
-    if(t&&t.tagName==='SCRIPT'&&/flow3d|three/.test(t.src||''))markFailed('script-error');
-  },true);
-  function load(){
-    var s=document.createElement('script');
-    s.type='module';s.src='flow3d.js';
-    s.onerror=function(){markFailed('module-load-error');};
-    document.head.appendChild(s);
-    var tries=0;
-    var iv=setInterval(function(){
-      if(document.body.classList.contains('flow-on')){clearInterval(iv);return;}
-      if(++tries>=40){clearInterval(iv);markFailed('activation-timeout');}
-    },500);
-  }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',load);
-  else load();
+  io.observe(target);
 })();
 </script>
 </body></html>
