@@ -67,6 +67,13 @@ main{padding-top:12px;max-width:min(97vw,1680px)}
 #console-fallback{border:1px solid var(--line);border-radius:10px;padding:14px 16px;font-size:13.5px;color:var(--muted);line-height:1.7;background:rgba(17,31,48,.55)}
 #console-sub{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:2px 16px 6px;max-height:calc(100vh - 354px);overflow-y:auto}
 #console-sub .qsection{border-top:0;margin-top:0;padding:5px 0 0;scroll-margin-top:0}
+/* Resident mini chart at the top of the output monitor (Q1..Q5):
+   compact — one label line and a 64px strip — so it reads as a
+   reference axis, not another panel. */
+#console-sub #qchart-wrap{border-bottom:1px solid var(--line);padding:7px 0 5px}
+#console-sub #qchart-wrap .section-label{margin-bottom:2px}
+#console-sub #qchart-mini{width:100%;height:64px;display:block}
+#qchart-wrap[hidden]{display:none}
 #console-sub .task{margin:0 0 6px}
 #console-sub .task h2{margin-top:2px}
 #console-sub h2{font-size:19px}
@@ -196,6 +203,14 @@ main{padding-top:12px;max-width:min(97vw,1680px)}
  #console .verify-head .controls-note{display:none}
  #qrail{margin:6px 0 8px;padding:5px 12px}
  #console-sub{max-height:calc(100vh - 272px)}
+ /* Q0's last ~41px of internal scroll at this height came from the
+    post-measurement panel (longer status text + the answer toggle
+    arriving under the chart). Shrink the chart and tighten the
+    status spacing inside Q0's panel only — the monitors' shared
+    budget above is untouched. */
+ #console-sub #q0-plot{height:184px}
+ #console-sub #q0-status{margin-top:4px}
+ #console-sub #q0 .answer-toggle{margin-top:2px}
 }
 @media(max-width:900px){
  .console-monitors{grid-template-columns:1fr}

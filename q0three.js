@@ -323,51 +323,67 @@ function init(renderer) {
     return g;
   }
 
-  function gridPositions(n, ls, offset) {
-    const half = (n - 1) * ls / 2, out = [];
-    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) for (let k = 0; k < n; k++)
-      out.push([i * ls - half + offset[0], j * ls - half + offset[1], k * ls - half + offset[2]]);
-    return out;
-  }
-  function layersOf(n, ls) {
-    const half = (n - 1) * ls / 2, out = [];
-    for (let j = 0; j < n; j++) out.push(j * ls - half);
-    return out;
-  }
-
+  /* The builders take Q1's layer count: the stack keeps the height it
+     has always had (the framing the cameras were tuned against), and
+     the layer spacing inside it thins as layers are stacked — the
+     in-plane grid never changes. At the default count (6) the salt
+     build is atom-for-atom the one the dive has always landed in
+     (6 levels at 0.55), and so is the metal build (cells = 3 gives
+     its usual 7 sheet levels at 0.4); the big cell, formerly a fixed
+     4 levels, now stacks the requested count into the same span. */
+  let layerCount = 6;
   const LATTICES = {
-    /* Salt: rock-salt-like alternation of two atom kinds (6x6x6 = 216). */
-    rocksalt() {
-      const n = 6, ls = 0.55, A = [], B = [];
-      const half = (n - 1) * ls / 2;
-      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) for (let k = 0; k < n; k++)
-        ((i + j + k) % 2 === 0 ? A : B).push([i * ls - half, j * ls - half, k * ls - half]);
+    /* Salt: rock-salt-like alternation of two atom kinds. */
+    rocksalt(nL) {
+      const nx = 6, nz = 6, lsXZ = 0.55, spanY = 5 * 0.55, A = [], B = [];
+      const lsY = nL > 1 ? spanY / (nL - 1) : lsXZ;
+      const hx = (nx - 1) * lsXZ / 2, hz = (nz - 1) * lsXZ / 2, hy = spanY / 2;
+      for (let i = 0; i < nx; i++) for (let j = 0; j < nL; j++) for (let k = 0; k < nz; k++)
+        ((i + j + k) % 2 === 0 ? A : B).push([i * lsXZ - hx, j * lsY - hy, k * lsXZ - hz]);
+      const layers = [];
+      for (let j = 0; j < nL; j++) layers.push(j * lsY - hy);
       return latticeGroup({
         sets: [
           { positions: A, r: 0.16, color: 0x9a86f0, metalness: 0.05, roughness: 0.32 },
           { positions: B, r: 0.16, color: 0x86d68a, metalness: 0.05, roughness: 0.38 }
         ],
-        layers: layersOf(n, ls), sheetSize: 4.6, topR: 0.16
+        layers, sheetSize: 4.6, topR: 0.16
       });
     },
-    /* Metal: body-centred — corner atoms plus one at each cell centre (91). */
-    bcc() {
-      const cells = 3, ls = 0.8;
-      const corners = gridPositions(cells + 1, ls, [0, 0, 0]);
-      const centres = gridPositions(cells, ls, [ls / 2, ls / 2, ls / 2]);
+    /* Metal: body-centred — corner atoms plus one at each cell centre.
+       The stacking follows the original build's exact pattern (the
+       centre atoms sit on the corner levels above the first, and
+       sheets also mark the empty half levels), rescaled so the span
+       stays 2.4 at any layer count: cells = round((n-1)/2) makes the
+       sheet count the odd number nearest the request, and at the
+       default 6 (cells = 3) the build is atom-for-atom the original. */
+    bcc(nL) {
+      const cellsXZ = 3, lsXZ = 0.8, spanY = 2.4;
+      const cy = Math.max(1, Math.round((nL - 1) / 2)), u = spanY / cy;
+      const hx = cellsXZ * lsXZ / 2, hy = spanY / 2, corners = [], centres = [];
+      for (let i = 0; i <= cellsXZ; i++) for (let j = 0; j <= cy; j++) for (let k = 0; k <= cellsXZ; k++)
+        corners.push([i * lsXZ - hx, j * u - hy, k * lsXZ - hx]);
+      for (let i = 0; i < cellsXZ; i++) for (let j = 0; j < cy; j++) for (let k = 0; k < cellsXZ; k++)
+        centres.push([(i - (cellsXZ - 1) / 2) * lsXZ + lsXZ / 2, (j + 1) * u - hy, (k - (cellsXZ - 1) / 2) * lsXZ + lsXZ / 2]);
       const layers = [];
-      for (let j = 0; j <= cells * 2; j++) layers.push(j * ls / 2 - cells * ls / 2);
+      for (let j = 0; j <= 2 * cy; j++) layers.push(j * (u / 2) - hy);
       return latticeGroup({
         sets: [{ positions: corners.concat(centres), r: 0.17, color: 0x8fb4d8, metalness: 0.35, roughness: 0.3 }],
         layers, sheetSize: 3.6, topR: 0.17
       });
     },
-    /* Big cell: simple lattice with wide spacing (4x4x4 = 64). */
-    simple() {
-      const n = 4, ls = 0.95;
+    /* Big cell: simple lattice with wide spacing. */
+    simple(nL) {
+      const nx = 4, nz = 4, lsXZ = 0.95, spanY = 3 * 0.95;
+      const lsY = nL > 1 ? spanY / (nL - 1) : lsXZ;
+      const hx = (nx - 1) * lsXZ / 2, hz = (nz - 1) * lsXZ / 2, hy = spanY / 2, pos = [];
+      for (let i = 0; i < nx; i++) for (let j = 0; j < nL; j++) for (let k = 0; k < nz; k++)
+        pos.push([i * lsXZ - hx, j * lsY - hy, k * lsXZ - hz]);
+      const layers = [];
+      for (let j = 0; j < nL; j++) layers.push(j * lsY - hy);
       return latticeGroup({
-        sets: [{ positions: gridPositions(n, ls, [0, 0, 0]), r: 0.19, color: 0xf2c979, metalness: 0.1, roughness: 0.38 }],
-        layers: layersOf(n, ls), sheetSize: 4.4, topR: 0.19
+        sets: [{ positions: pos, r: 0.19, color: 0xf2c979, metalness: 0.1, roughness: 0.38 }],
+        layers, sheetSize: 4.4, topR: 0.19
       });
     }
   };
@@ -377,20 +393,33 @@ function init(renderer) {
     big:   { lattice: 'simple',   powder: 0xf2e7cf }
   };
   let lattice = null, currentSample = null;
+  function buildLattice() {
+    if (!currentSample) return;
+    if (lattice) {
+      micro.remove(lattice);
+      lattice.userData.disposables.forEach(d => d.dispose && d.dispose());
+    }
+    lattice = LATTICES[SAMPLES[currentSample].lattice](layerCount);
+    micro.add(lattice);
+    rayPick = null;
+    highlighted = [];
+    if (viewState === 'micro') buildMicroRays();
+  }
   function setSample(keyName) {
     const s = SAMPLES[keyName];
     if (!s || keyName === currentSample) return;
     currentSample = keyName;
     M.powder.color.set(s.powder);
-    if (lattice) {
-      micro.remove(lattice);
-      lattice.userData.disposables.forEach(d => d.dispose && d.dispose());
-    }
-    lattice = LATTICES[s.lattice]();
-    micro.add(lattice);
-    rayPick = null;
-    highlighted = [];
-    if (viewState === 'micro') buildMicroRays();
+    buildLattice();
+  }
+  /* Q1's layer count: rebuild the landed lattice with that many
+     stacked layers. Returns true when a rebuild happened. */
+  function setLayers(n) {
+    n = Math.max(2, Math.round(n));
+    if (n === layerCount) return false;
+    layerCount = n;
+    buildLattice();
+    return true;
   }
 
   /* ---------------- Q1's world, on the landed lattice ----------------
@@ -1033,15 +1062,20 @@ function init(renderer) {
   /* Q1's state, pushed by chain.js on every Q1 render: the angle
      drives the landed view's rays and detector position, the spacing
      d stretches the landed lattice's layers about its top layer (so
-     the deeper ray's drawn path difference follows d), and the
-     detector face lights with TOYS.sumWave(d, twoTheta) — the same
-     intensity the 2D detector panel prints. While the view is not
-     landed the state is only stored; it applies at landing. */
+     the deeper ray's drawn path difference follows d), the layer
+     count rebuilds the lattice with that many stacked layers, and
+     the detector face lights with TOYS.sumWave(d, twoTheta) — the
+     same intensity the 2D detector panel prints. While the view is
+     not landed the state is only stored; it applies at landing. */
   function q1(st) {
     if (!st) return;
     if (st.d != null) q1State.d = st.d;
     if (st.twoTheta != null) q1State.twoTheta = st.twoTheta;
-    if (viewState === 'micro') buildMicroRays();
+    /* A changed layer count rebuilds the lattice (which re-runs the
+       ray build itself when landed); otherwise just refresh the rays
+       for the new d / angle. */
+    const rebuilt = st.layers != null && setLayers(st.layers);
+    if (viewState === 'micro' && !rebuilt) buildMicroRays();
   }
   window.Q0Three = { setScan, setSample, setScanBusy, isDiving, q1, enterQ1, exitQ1 };
 

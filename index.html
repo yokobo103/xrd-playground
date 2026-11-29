@@ -24,6 +24,10 @@
  </div>
  <div id="console-deck" aria-label="入力デッキ"></div>
 </section>
+<div id="qchart-wrap" hidden>
+ <div class="section-label"><span>問0で測ったチャート</span><span id="qchart-note">いま触っている所が光ります</span></div>
+ <svg id="qchart-mini" role="img" aria-label="問0で測ったチャートの常駐表示。今の問いで触っている角度やピークが金色に光る"></svg>
+</div>
 <section id="q0" class="qsection" aria-labelledby="q0-title">
  <div class="task"><div><span class="eyebrow">問い 0 / まず全体像</span><h2 id="q0-title">まず測ってみる</h2></div></div>
  <ol class="q0-steps" id="q0-steps" aria-label="問い0の手順">
@@ -57,7 +61,7 @@
    <div class="controls">
     <label for="q1-d">面の間隔 d <output id="q1-d-value"></output></label><input id="q1-d" type="range" min="2.5" max="6" step=".01" value="4"><div class="ends"><span>狭い 2.5 Å</span><span>広い 6 Å</span></div>
     <label for="q1-ang">検出器の角度 2θ <output id="q1-ang-value"></output></label><input id="q1-ang" type="range" min="12" max="45" step=".01" value="22.21"><div class="ends"><span>12°</span><span>45°</span></div>
-    <div class="button-row"><button id="q1-align">波がそろう角度へ</button><button id="q1-cancel">打ち消す角度へ</button></div>
+    <div class="button-row"><button id="q1-align" class="primary">波がそろう角度へ</button><button id="q1-cancel">打ち消す角度へ</button></div>
    </div>
   </section>
   <section class="reciprocal q1-receiver"><div class="section-label"><span>検出器に届いた波</span><span>2つの波と、その合計</span></div><svg id="q1-detector" role="img" aria-label="検出器に届いた2つの波と、足し合わせた合計の波"></svg>
@@ -66,12 +70,11 @@
   </section>
  </div>
  <div class="answer"><b>答え：</b>ピークは、規則正しい積み重なりの「そろう角度」にだけ立つ。面が等間隔に積み重なっているからこそ、遠回りが全ペアで同じになり、強め合う角度が1つに定まる。</div>
- <h3>では、面が何枚もあったら？ 並びが乱れたら？</h3>
+ <h3>では、層が何枚も重なったら？ 並びが乱れたら？</h3>
  <div class="workspace">
-  <section class="real"><div class="section-label"><span>積み重なる面の数と、並びの乱れ</span><span></span></div>
+  <section class="real"><div class="section-label"><span>重ねた層の数と、並びの乱れ</span><span></span></div>
    <div class="controls">
-    <span style="font-size:14px">並べる面の数</span>
-    <div class="button-row"><button data-q1-planes="2" aria-pressed="false">2枚</button><button data-q1-planes="8" aria-pressed="false">8枚</button><button data-q1-planes="16" aria-pressed="true">16枚</button><button data-q1-planes="32" aria-pressed="false">32枚</button></div>
+    <label for="q1-layers">層の数（重ねる層） <output id="q1-layers-value"></output></label><input id="q1-layers" type="range" min="2" max="12" step="1" value="6"><div class="ends"><span>少ない 2枚</span><span>多い 12枚</span></div>
     <label for="q1-jitter" style="margin-top:14px">並びの乱れ <output id="q1-jitter-value"></output></label><input id="q1-jitter" type="range" min="0" max="0.4" step="0.01" value="0"><div class="ends"><span>等間隔</span><span>バラバラ</span></div>
     <p class="controls-note">乱れを上げると、面と面の間隔が1枚ごとにランダムにずれる。原子そのものは同じでも、「規則正しさ」が崩れる。</p>
    </div>
@@ -87,7 +90,7 @@
   <section class="real"><div class="section-label"><span>結晶の中（舞台）</span><span>1組の面と、そろう角度</span></div><div class="stage-slot" data-stage-slot="q2"></div><svg id="q2-planes" role="img" aria-label="面間隔を変えられる結晶断面と、波がそろう角度の模式図"></svg>
    <div class="controls">
     <label for="q2-a">結晶全体の間隔 a <output id="q2-a-value"></output></label><input id="q2-a" type="range" min="3.2" max="5" step=".01" value="4"><div class="ends"><span>狭い</span><span>広い</span></div>
-    <div class="button-row"><button id="q2-commit">この位置を基準にする</button></div>
+    <div class="button-row"><button id="q2-commit" class="primary">この位置を基準にする</button></div>
     <p class="controls-note">つまみを動かして離すと、動かす前のピークが灰色で残る（基準）。位置の「移動」は、基準と並べて初めて見える。</p>
    </div>
   </section>

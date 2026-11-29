@@ -35,6 +35,12 @@
     sub.appendChild(sec);
     panels[q] = sec;
   }
+  /* The resident mini chart (Q0's measured pattern, marked with the
+     current question's angle/peaks by chain.js) sits at the top of
+     the output monitor, above whichever panel is showing. */
+  const miniWrap = $('qchart-wrap');
+  if (miniWrap) sub.insertBefore(miniWrap, sub.firstChild);
+
   /* Q0's instrument view (label + 3D wrap + 2D fallback figure) belongs
      to the main monitor; its controls and chart stay in the sub panel. */
   const q0sec = panels.q0;
@@ -109,7 +115,7 @@
       put('q1', sliderCtl('q1-d'));
       put('q1', sliderCtl('q1-ang'));
       put('q1', rowOf($('q1-align')));
-      put('q1', grouped(rowOf(panels.q1.querySelector('[data-q1-planes]'))));
+      put('q1', sliderCtl('q1-layers'));
       put('q1', sliderCtl('q1-jitter'));
       put('q1', $('q1-reset'));
     }
@@ -143,6 +149,13 @@
   function markDone(q) {
     if (done.has(q)) return;
     done.add(q);
+    /* Once a question is done, the deck's one glowing action becomes
+       the next-question CTA: any primary styling on the question's
+       own input buttons (Q1's align, Q3's add, ...) stands down.
+       Q0's start button is state-driven (refreshQ0) and its dive CTA
+       lives in the ctas, so neither is touched here. */
+    if (deckPanels[q]) deckPanels[q].inputs.querySelectorAll('.primary')
+      .forEach(b => b.classList.remove('primary'));
     const btn = document.querySelector(`#qrail [data-q="${q}"]`);
     if (btn) {
       btn.classList.add('done');
@@ -310,6 +323,9 @@
     if (countEl) countEl.textContent = (QS.indexOf(q) + 1) + ' / ' + QS.length;
     for (const id of QS) if (panels[id]) panels[id].hidden = id !== q;
     for (const id of QS) if (deckPanels[id]) deckPanels[id].root.hidden = id !== q;
+    /* The mini chart is resident for Q1..Q5; during Q0 the full
+       chart is already in the panel, so the mini copy hides. */
+    if (miniWrap) miniWrap.hidden = q === 'q0';
     /* Q1's stage is the Q0 instrument view itself, landed in the
        micro world (the dive's destination carries Q1's ray diagram);
        the persistent stage3d monitor serves Q2..Q5 only. */
