@@ -1,20 +1,23 @@
-/* Console: a slim progress bar (current question + dots) + main monitor
-   + output monitor + input deck at the top of the page. The Q0..Q5
-   sections (authored below the console in the HTML) are moved into
-   the output monitor and shown one at a time, and each panel is then
-   split by role: what you watch (headings, step chips, charts,
-   readouts, status, explanations) stays in the output monitor, what
-   you touch (sliders, sample/preset buttons, the start button, the
-   main CTAs) moves into the deck band under the monitors. The main
-   monitor permanently hosts the Q0 instrument (q0three.js) and the
+/* Console: a slim progress bar (the current question + the record of
+   questions that have arisen) + main monitor + output monitor +
+   input deck at the top of the page. The Q0..Q5 sections (authored
+   below the console in the HTML) are moved into the output monitor
+   and shown one at a time, and each panel is then split by role:
+   what you watch (headings, step chips, charts, readouts, status,
+   explanations) stays in the output monitor, what you touch
+   (sliders, sample/preset buttons, the start button, the main CTAs)
+   moves into the deck band under the monitors. The main monitor
+   permanently hosts the Q0 instrument (q0three.js) and the
    persistent 3D stage (stage3d.js, in its [data-stage-slot="main"]).
-   Questions are not presented as a menu: the next one appears as a
-   primary button in the deck once the current question is done, and
-   the progress dots are the quiet way back to questions already
-   reached. A question counts as done when its answer is opened, or
-   (Q0) when a measurement completes. Without this script the sections
-   simply stay in their authored scroll layout and the page remains
-   fully usable. */
+   Questions are not presented as a menu, and there is no n/6 gate:
+   a question ARISES when the previous one is done — its dot joins
+   the rail (the record of arisen questions, and the quiet way back
+   to them) and a banner stages the birth under the resident chart.
+   Q1 is not gated at all: it begins the moment the Q0 dive lands.
+   A question counts as done when its answer is opened, or (Q0) when
+   a measurement completes. Without this script the sections simply
+   stay in their authored scroll layout and the page remains fully
+   usable. */
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -162,6 +165,16 @@
       const label = btn.getAttribute('aria-label');
       if (label && !label.includes('完了')) btn.setAttribute('aria-label', label + '（完了）');
     }
+    /* Finishing a question gives birth to the next one: its dot
+       joins the rail. (NEXT / born are declared with the arising
+       machinery below; markDone only runs on clicks, after the whole
+       script has been evaluated.) Q0 finishes into the dive instead,
+       so it has no NEXT entry — Q1 is born at the landing. */
+    const nx = NEXT[q];
+    if (nx && nx !== 'deepdive' && !born.has(nx)) {
+      born.add(nx);
+      paintDots();
+    }
     refreshNext(q);
   }
   for (const q of QS) {
@@ -187,30 +200,77 @@
   /* Q0's main action: a finished measurement also clears the question. */
   window.addEventListener('q0-measured', () => markDone('q0'));
 
-  /* ---- next-question CTAs: the authored .nextq link at the end of each
-     panel becomes the one glowing primary button, but only once the
-     question is done. Q0 is stricter: its journey continues into the
-     sample, so its CTA waits until the dive has been completed. ---- */
-  const nextEls = {};
-  for (const q of QS) {
-    const sec = panels[q];
-    if (!sec) continue;
-    const nx = sec.querySelector('.nextq') ||
-      (deckPanels[q] ? deckPanels[q].ctas.querySelector('.nextq') : null);
-    if (nx) nextEls[q] = nx;
+  /* ---- the next question ARISES; it is never a menu item. When a
+     question is done, its successor is born: its dot joins the rail
+     (paintDots — the rail is the record of questions that have
+     arisen, not a gate) and a banner stages the birth directly under
+     the resident chart, because the chart is where the finished
+     question's result lives — the result itself poses the next
+     question. The banner is the one glowing "next thing to press";
+     the authored .nextq links retire inside the console (they still
+     serve the no-JS authored layout). Q0 has no successor banner:
+     its continuation is the dive, staged by the flow CTA and by the
+     landing itself, which selects Q1 directly. ---- */
+  const NEXT = { q1: 'q2', q2: 'q3', q3: 'q4', q4: 'q5', q5: 'deepdive' };
+  const ARISE = {
+    q2: 'このピークの角度って、どう決まってる？',
+    q3: 'ピークは1本だけじゃない。なんで複数出るん？',
+    q4: '高さがバラバラで、消えるやつもある。なんで？',
+    q5: 'もう少し複雑な結晶なら、どうなるん？',
+    deepdive: '深掘り：もっと触る・実務の話'
+  };
+  const born = new Set(['q0']);    /* questions that have arisen */
+  const visited = new Set(['q0']); /* questions actually entered */
+  let current = 'q0';
+  let deepAriseUsed = false;
+  const ariseEl = document.createElement('button');
+  ariseEl.type = 'button';
+  ariseEl.id = 'arise';
+  ariseEl.hidden = true;
+  if (miniWrap && miniWrap.parentNode === sub) sub.insertBefore(ariseEl, miniWrap.nextSibling);
+  else sub.insertBefore(ariseEl, sub.firstChild);
+  let ariseTarget = null;
+  function paintDots() {
+    document.querySelectorAll('#qrail [data-q]').forEach(b =>
+      b.classList.toggle('unborn', !born.has(b.dataset.q)));
   }
-  function refreshNext(q) {
-    const nx = nextEls[q];
-    if (!nx) return;
-    let show = done.has(q);
-    if (show && q === 'q0') {
-      const st = q0State();
-      /* While landed ('micro') the console has auto-selected Q1, so
-         Q0's own CTA stays hidden; it appears once back ('returned'). */
-      show = st === 'returned' || (st === 'measured' && !window.Q0Three);
+  function refreshArise() {
+    const nx = NEXT[current];
+    /* The birth banner shows once: while the learner is still on the
+       question that gave birth, and until the new question is entered
+       (by the banner, by its dot, or by a deep link). */
+    const show = !!nx && done.has(current) &&
+      (nx === 'deepdive' ? !deepAriseUsed : (born.has(nx) && !visited.has(nx)));
+    ariseTarget = show ? nx : null;
+    ariseEl.hidden = !show;
+    if (show) {
+      ariseEl.innerHTML = '';
+      const k = document.createElement('span');
+      k.className = 'arise-kicker';
+      k.textContent = nx === 'deepdive' ? '問いの鎖の先へ' : '新しい問いが生まれた';
+      const t = document.createElement('span');
+      t.className = 'arise-text';
+      t.textContent = ARISE[nx] + ' →';
+      ariseEl.appendChild(k);
+      ariseEl.appendChild(t);
     }
-    nx.classList.toggle('show', show);
   }
+  ariseEl.addEventListener('click', () => {
+    const t = ariseTarget;
+    if (!t) return;
+    if (t === 'deepdive') {
+      deepAriseUsed = true;
+      refreshArise();
+      const dd = document.getElementById('deepdive');
+      if (dd) dd.scrollIntoView({ block: 'start' });
+      return;
+    }
+    select(t, { scroll: true });
+  });
+  /* Kept as the single refresh entry point for markDone / refreshQ0:
+     the arising state is derived from done/born/visited/current. */
+  function refreshNext() { refreshArise(); }
+  paintDots();
 
   /* ---- Q0 guided flow: numbered steps + exactly one glowing action ----
      States: pick → measuring → measured → diving → micro → returned.
@@ -310,17 +370,20 @@
     q4: 'なんで高さが違うん？ 消えるやつもあるし',
     q5: 'もう少し複雑ならどうなるん？'
   };
-  const nowNum = $('qnow-num'), nowTitle = $('qnow-title'), countEl = $('qcount');
-  let current = 'q0';
+  const nowNum = $('qnow-num'), nowTitle = $('qnow-title');
   const stageFailed = () => document.body.classList.contains('console-3d-failed');
   function select(q, opts) {
     if (!QS.includes(q) || !panels[q]) q = 'q0';
     current = q;
+    /* Entering a question (rail dot, banner, deep link, the landing)
+       records it as arisen and visited; the rail is a record, never
+       a gate, so selection itself is never refused. */
+    if (!born.has(q)) { born.add(q); paintDots(); }
+    visited.add(q);
     document.querySelectorAll('#qrail [data-q]').forEach(b =>
       b.setAttribute('aria-pressed', String(b.dataset.q === q)));
     if (nowNum) nowNum.textContent = '問い ' + QS.indexOf(q);
     if (nowTitle) nowTitle.textContent = TITLES[q];
-    if (countEl) countEl.textContent = (QS.indexOf(q) + 1) + ' / ' + QS.length;
     for (const id of QS) if (panels[id]) panels[id].hidden = id !== q;
     for (const id of QS) if (deckPanels[id]) deckPanels[id].root.hidden = id !== q;
     /* The mini chart is resident for Q1..Q5; during Q0 the full
@@ -341,6 +404,7 @@
     /* the newly shown panel's SVGs were drawn at zero size while hidden;
        a resize nudge makes chain.js / origin.js re-render them for real */
     window.dispatchEvent(new Event('resize'));
+    refreshArise();
   }
   document.querySelectorAll('#qrail [data-q]').forEach(b =>
     b.addEventListener('click', () => select(b.dataset.q)));
@@ -366,10 +430,15 @@
     select(current);
   });
   /* The dive's landing selects Q1 by itself — the landed lattice IS
-     Q1's stage — and returning to the device view selects Q0 back.
-     If Q1 was already selected when the instrument module arrived,
-     re-selecting snaps the view to the landed stage. */
-  window.addEventListener('q0-landed', () => select('q1'));
+     Q1's stage, so Q1 is not entered through any gate: it is born
+     at the landing and is simply where the learner now is. Returning
+     to the device view selects Q0 back. If Q1 was already selected
+     when the instrument module arrived, re-selecting snaps the view
+     to the landed stage. */
+  window.addEventListener('q0-landed', () => {
+    if (!born.has('q1')) { born.add('q1'); paintDots(); }
+    select('q1');
+  });
   window.addEventListener('q0-returned', () => { if (current !== 'q0') select('q0'); });
   window.addEventListener('q0three-ready', () => select(current));
   setTimeout(() => {

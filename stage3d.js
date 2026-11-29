@@ -73,6 +73,27 @@ function init(renderer) {
   controls.maxPolarAngle = 1.52;
   controls.enablePan = false;
 
+  /* ---- staging transitions: when the question changes, the stage
+     itself marks the event — the camera flies home (a touch farther
+     out for Q5's big cells) and the stage chip pulses once. Any
+     learner drag cancels the flight immediately. flyHome reads
+     mode/S, which are declared further down; it is only ever called
+     after init has run to completion. ---- */
+  const HOME_POS = new THREE.Vector3(4.6, 3.1, 5.8);
+  let camAnim = null;
+  controls.addEventListener('start', () => { camAnim = null; });
+  function flyHome() {
+    const toPos = HOME_POS.clone();
+    if (mode === 'q5' && S.q5.a >= 8) toPos.multiplyScalar(1.18);
+    if (camera.position.distanceTo(toPos) < 0.02 && controls.target.length() < 0.02) { camAnim = null; return; }
+    camAnim = { t: 0, dur: 0.9, fromPos: camera.position.clone(), fromTgt: controls.target.clone(), toPos, toTgt: new THREE.Vector3(0, 0, 0) };
+  }
+  function pulseChip() {
+    chip.classList.remove('pulse');
+    void chip.offsetWidth;
+    chip.classList.add('pulse');
+  }
+
   const key = new THREE.DirectionalLight(0xfff2df, 2.2);
   key.position.set(5, 9, 4);
   scene.add(key);
@@ -223,6 +244,9 @@ function init(renderer) {
      (updateQ1Fx below). ---- */
   const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   let rayFx = null;
+  /* Q3's newest plane family fades in lit (see rebuild): entries
+     { mat, target, t } advanced by the render loop. */
+  let fadeIns = [];
 
   /* Sample one ray path S -> P (reflection) -> E as a wavy line: sine
      offset perpendicular to travel, phase continuous with arclength,
@@ -449,6 +473,7 @@ function init(renderer) {
   function rebuild() {
     q1fx = null;
     rayFx = null;
+    fadeIns = [];
     clearGroup(sheetGroup);
     clearGroup(waveGroup);
     centerMat.opacity = 0;
@@ -499,8 +524,26 @@ function init(renderer) {
         inc.forEach((g, i) => {
           const ratio = q0 ? g.q / q0 : 1, n = Math.round(Math.sqrt(ratio));
           const isHigher = s.higher && n >= 1 && n * n === ratio;
-          const mat = isHigher ? MAT.gold : (i === inc.length - 1 ? MAT.cyan : MAT.faint);
-          addSheets(hklOf(g.labels[0]), ls, mat);
+          if (i === inc.length - 1 && inc.length > 1) {
+            /* The family that just arrived is staged as an event on
+               the main monitor: its sheets fade in lit (on a cloned
+               material, so the shared MAT stays untouched; ownMat
+               lets clearGroup dispose the clone on the next rebuild)
+               instead of simply being there alongside a new peak on
+               the chart. */
+            const base = isHigher ? MAT.gold : MAT.cyan;
+            const mat = base.clone();
+            mat.opacity = 0;
+            familySheets(hklOf(g.labels[0]), ls, mat).forEach(m => {
+              m.userData.ownMat = true;
+              sheetGroup.add(m);
+            });
+            if (!reduceMotion) fadeIns.push({ mat, target: base.opacity, t: 0 });
+            else mat.opacity = base.opacity;
+          } else {
+            const mat = isHigher ? MAT.gold : (i === inc.length - 1 ? MAT.cyan : MAT.faint);
+            addSheets(hklOf(g.labels[0]), ls, mat);
+          }
         });
       } else if (mode === 'q4') {
         addSheets([1, 0, 0], ls, MAT.gold);
@@ -527,10 +570,15 @@ function init(renderer) {
   }
   function toMain(q) {
     if (q && S[q] && q !== 'origin') selected = q;
+    /* A change of question (or the return from the deep-dive visit)
+       is staged: camera home + one chip pulse. Re-selecting the
+       question already on stage changes nothing. */
+    const changed = mode !== selected || host !== 'main';
     mode = selected;
     occupy(slots.main, 'main');
     resize();
     rebuild();
+    if (changed && !reduceMotion) { flyHome(); pulseChip(); }
   }
   function toOrigin() {
     if (!slots.origin) return;
@@ -560,7 +608,8 @@ function init(renderer) {
     q2(st) { Object.assign(S.q2, st); if (mode === 'q2') rebuild(); },
     q3(st) { Object.assign(S.q3, st); if (mode === 'q3') rebuild(); },
     q4(st) { Object.assign(S.q4, st); if (mode === 'q4') rebuild(); },
-    q5(st) { Object.assign(S.q5, st); if (mode === 'q5') rebuild(); },
+    q5(st) { const wasBig = S.q5.a >= 8; Object.assign(S.q5, st);
+      if (mode === 'q5') { rebuild(); if (!reduceMotion && (S.q5.a >= 8) !== wasBig) flyHome(); } },
     origin(st) { Object.assign(S.origin, st); if (mode === 'origin') rebuild(); }
   };
 
@@ -575,9 +624,25 @@ function init(renderer) {
   if ('ResizeObserver' in window) new ResizeObserver(resize).observe(container);
   window.addEventListener('resize', resize);
 
-  let rafId = null;
+  let rafId = null, lastTs = 0;
   function loop(ts) {
     rafId = requestAnimationFrame(loop);
+    const dt = Math.min(0.05, Math.max(0, ((ts || 0) - lastTs) / 1000)) || 0.016;
+    lastTs = ts || 0;
+    if (camAnim) {
+      camAnim.t = Math.min(1, camAnim.t + dt / camAnim.dur);
+      const p = camAnim.t, e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+      camera.position.lerpVectors(camAnim.fromPos, camAnim.toPos, e);
+      controls.target.lerpVectors(camAnim.fromTgt, camAnim.toTgt, e);
+      if (p >= 1) camAnim = null;
+    }
+    if (fadeIns.length) {
+      for (const f of fadeIns) {
+        f.t = Math.min(1, f.t + dt / 0.8);
+        f.mat.opacity = f.target * (1 - Math.pow(1 - f.t, 3));
+      }
+      fadeIns = fadeIns.filter(f => f.t < 1);
+    }
     if (mode === 'q1') updateQ1Fx((ts || 0) * 0.001);
     if (rayFx) rayFx.update((ts || 0) * 0.001);
     controls.update();

@@ -9,6 +9,10 @@
 #stage3d{position:relative;width:100%;height:clamp(320px,64vh,620px);border-radius:10px;overflow:hidden;background:radial-gradient(90% 70% at 50% 38%,#1a3350 0%,#0c1a2b 58%,#05090f 100%);border:1px solid var(--line);touch-action:none;margin:6px 0 4px}
 #stage3d canvas{display:block}
 .stage-chip{position:absolute;left:10px;top:10px;font-size:12px;color:#dcebf5;background:rgba(6,12,20,.62);border:1px solid rgba(143,220,236,.25);padding:5px 10px;border-radius:8px;pointer-events:none;z-index:3}
+/* One pulse when the question on stage changes (stage3d.js adds
+   .pulse in toMain): the stage itself marks the event. */
+.stage-chip.pulse{animation:stage-chip-pulse .9s ease-out}
+@keyframes stage-chip-pulse{0%{box-shadow:0 0 0 rgba(255,198,107,0)}25%{box-shadow:0 0 18px rgba(255,198,107,.55);border-color:rgba(255,198,107,.85)}100%{box-shadow:0 0 0 rgba(255,198,107,0)}}
 .stage-hint{position:absolute;right:10px;bottom:10px;font-size:12px;color:#9fb6c9;background:rgba(6,12,20,.55);padding:5px 10px;border-radius:8px;pointer-events:none;z-index:3}
 .stage-panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:19px 22px;margin:12px 0}
 body.stage3d-on #q1-scene,

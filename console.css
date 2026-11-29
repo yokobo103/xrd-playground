@@ -40,20 +40,37 @@ main{padding-top:12px;max-width:min(97vw,1680px)}
 #console .verify-head h2{font-size:18px;margin:0}
 #console .verify-head .controls-note{flex:1 1 100%;margin:2px 0 0}
 
-/* ---- progress bar: current question heading + n/6 + dots ----
-   The dots keep the [data-q] contract (aria-pressed = current,
-   .done = completed) but read as progress, not as a question menu.
-   They are also the quiet way back to a question already reached. */
+/* ---- progress bar: the current question ("いまの問い") + the rail
+   of arisen questions. There is no n/6 count any more: the left side
+   names the question the learner is in, and the dots are the record
+   of questions that have ARISEN so far — a question's dot appears
+   only once the question is born (Q1 at the dive's landing, the
+   rest when the previous question is done). The dots keep the
+   [data-q] contract (aria-pressed = current, .done = completed)
+   and remain the quiet way back to a question already reached. */
 #qrail{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:10px 0 12px;padding:7px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(17,31,48,.55)}
 .qnow{display:flex;align-items:baseline;gap:10px;min-width:0}
 .qnow b{color:var(--cyan);font-size:12.5px;letter-spacing:.08em;flex-shrink:0}
 #qnow-title{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .qprog{display:flex;align-items:center;gap:10px;flex-shrink:0}
-#qcount{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+#qcount{display:none}
 .qdots{display:flex;gap:6px}
 .qdot{width:26px;height:26px;min-height:26px;padding:0;border-radius:50%;font-size:11.5px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.qdot.unborn{display:none}
 .qdot.done{border-color:rgba(255,198,107,.7);color:var(--gold)}
 .qdot[aria-pressed="true"]{background:var(--cyan);color:#09262b;border-color:var(--cyan);font-weight:700}
+
+/* ---- the birth of a question: a banner staged directly under the
+   resident chart (console.js inserts #arise as the mini chart's next
+   sibling). The chart holds the finished question's result, so the
+   new question is posed by the result itself; the banner is the one
+   glowing next action while it is on stage. ---- */
+#console-sub #arise{display:flex;flex-direction:column;gap:1px;width:100%;text-align:left;margin:8px 0 2px;padding:9px 12px;border:1px solid rgba(255,198,107,.65);border-radius:10px;background:rgba(255,198,107,.08);color:var(--text);cursor:pointer;box-shadow:0 0 16px rgba(255,198,107,.18);animation:arise-in .5s ease-out}
+#console-sub #arise[hidden]{display:none}
+#console-sub #arise:hover{background:rgba(255,198,107,.15)}
+.arise-kicker{font-size:11px;letter-spacing:.08em;color:var(--gold);font-weight:700}
+.arise-text{font-size:14px;font-weight:600;line-height:1.5}
+@keyframes arise-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 
 .console-monitors{display:grid;grid-template-columns:minmax(0,1fr) 412px;gap:14px;align-items:start}
 #console-main{position:sticky;top:8px;min-width:0}
@@ -90,12 +107,13 @@ main{padding-top:12px;max-width:min(97vw,1680px)}
 /* Guided flow: numbered steps for Q0 (in the output monitor), and
    exactly one glowing primary action at a time. The main CTAs live
    at the input deck's right end, which is always on screen, so they
-   no longer need the sticky bottom-edge treatment: the next-question
-   CTA (.nextq) stays hidden until its question is done, then takes
-   the primary-button look, and Q0's dive CTA (.q0-flowcta) appears
-   in the measured state. (The .q0-flowcta sticky rules below only
-   serve the no-deck fallback path, where the CTA stays at the end
-   of Q0's panel in the output monitor; the deck overrides them.) */
+   no longer need the sticky bottom-edge treatment: the authored
+   .nextq links stay hidden inside the console (the arising of the
+   next question is staged by the #arise banner under the resident
+   chart instead), and Q0's dive CTA (.q0-flowcta) appears in the
+   measured state. (The .q0-flowcta sticky rules below only serve
+   the no-deck fallback path, where the CTA stays at the end of
+   Q0's panel in the output monitor; the deck overrides them.) */
 .q0-steps{display:flex;flex-wrap:wrap;gap:4px;list-style:none;margin:4px 0 0;padding:0;counter-reset:q0step}
 .q0-steps li{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 8px 3px 4px}
 .q0-steps li::before{counter-increment:q0step;content:counter(q0step);display:flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;border:1px solid var(--line);font-size:10.5px;flex-shrink:0}
