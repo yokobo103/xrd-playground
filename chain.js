@@ -114,7 +114,7 @@
  }
 
  /* ================= Q1: Bragg two-plane toy + regularity strip ================= */
- const q1={ d:4, twoTheta:TOYS.alignedAngle(4,1), planes:16, jitter:0, time:0 };
+ let q1={ d:4, twoTheta:TOYS.alignedAngle(4,1), planes:16, jitter:0, time:0 }; /* let, not const: the reset handler reassigns the whole state object */
  function q1Scene(){
   const f=frame('q1-scene'); if(!f) return; const {el,w,h}=f;
   const th=q1.twoTheta*Math.PI/360, c=Math.cos(th), s=Math.sin(th);

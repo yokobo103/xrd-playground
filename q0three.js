@@ -280,11 +280,14 @@ function init(renderer) {
     const sheetMat = new THREE.MeshStandardMaterial({ color: 0x8fdcec, transparent: true, opacity: 0.11, roughness: 0.4, metalness: 0, side: THREE.DoubleSide, depthWrite: false });
     const sheetMatHi = new THREE.MeshStandardMaterial({ color: 0xaee6f5, transparent: true, opacity: 0.2, roughness: 0.4, metalness: 0, side: THREE.DoubleSide, depthWrite: false });
     disposables.push(sheetMat, sheetMatHi);
+    const sheetMeshes = [];
     build.layers.forEach((y, i) => {
       const geo = new THREE.PlaneGeometry(build.sheetSize, build.sheetSize);
       const sh = new THREE.Mesh(geo, i === build.layers.length - 1 ? sheetMatHi : sheetMat);
       sh.rotation.x = -Math.PI / 2;
       sh.position.y = y;
+      sh.userData.baseY = y; // Q1's d stretch moves the sheet with its layer
+      sheetMeshes.push(sh);
       g.add(sh);
       disposables.push(geo);
     });
@@ -315,6 +318,7 @@ function init(renderer) {
        source/detector/rays picture replaces it. */
     g.userData.build = build;
     g.userData.sets = setMeshes;
+    g.userData.sheets = sheetMeshes;
     g.userData.waveTubes = waveTubes;
     return g;
   }
@@ -456,6 +460,24 @@ function init(renderer) {
     }
     return null;
   }
+  /* Q1's d, drawn: the same lattice with its layer spacing scaled by
+     k = d / Q1_BASE_D about the TOP atom layer, which stays anchored
+     — the source, the top-plane reflection and the detector geometry
+     all hang off that layer and do not move with d. Every layer below
+     sits farther from (or nearer to) the top by the factor k, so the
+     deeper ray genuinely hits an atom one stretched plane down and
+     the drawn path difference tracks d as 2·spacing·sin(theta).
+     Pure: returns fresh position arrays; the per-sample build passed
+     in stays pristine and is never mutated. */
+  function stretchedBuild(build, k) {
+    let topY = -Infinity;
+    build.sets.forEach(s => s.positions.forEach(p => { if (p[1] > topY) topY = p[1]; }));
+    const sy = y => topY + (y - topY) * k;
+    return {
+      topY, sy,
+      sets: build.sets.map(s => ({ positions: s.positions.map(p => [p[0], sy(p[1]), p[2]]) }))
+    };
+  }
   /* Sample one ray path S -> P (reflection) -> E as a wavy line: sine
      offset perpendicular to travel (inside the ray plane), phase
      continuous with arclength, amplitude tapered to zero at S, P and
@@ -492,7 +514,12 @@ function init(renderer) {
   /* Box / ray-end geometry for the diagram. The detector centre sits
      along dirOut past BOTH reflection points (the deeper point is
      displaced along dirOut, so the panel sits that much farther out,
-     plus a clear margin), fully outside the atom field. The face
+     plus a clear margin), fully outside the atom field. The panel's
+     placement is gauged on pickBase — the UNSTRETCHED pick — so the
+     detector stays a function of the sample and 2theta only and never
+     moves with d; the margin absorbs the stretch swing (the deeper
+     point's projection along dirOut shifts by at most ~0.32 over the
+     whole d range, against a 2.4 margin). The face
      normal is exactly -dirOut: the receiving face stands
      perpendicular to the outgoing rays and looks back along them,
      toward the lattice the pulses arrive from — the physically
@@ -505,7 +532,7 @@ function init(renderer) {
      -1, so the solve is unconditionally stable. detour is the ideal
      path difference of the pair, (P2-P1)·(dirIn-dirOut) =
      2·spacing·sin(theta). */
-  function rayDiagramGeometry(pick, twoTheta) {
+  function rayDiagramGeometry(pick, twoTheta, pickBase) {
     const th = twoTheta * Math.PI / 360;
     const c = Math.cos(th), s = Math.sin(th);
     const u = pick.uHat;
@@ -514,7 +541,8 @@ function init(renderer) {
     const P1 = pick.p1.pos, P2 = pick.p2.pos;
     const srcC = v3.add(P1, v3.scale(dirIn, -2.9));
     const S = v3.add(P1, v3.scale(dirIn, -2.3));
-    const needed = Math.max(0, v3.dot(v3.sub(P2, P1), dirOut));
+    const ref = pickBase || pick;
+    const needed = Math.max(0, v3.dot(v3.sub(ref.p2.pos, ref.p1.pos), dirOut));
     const detC = v3.add(P1, v3.scale(dirOut, needed + 2.4));
     const n = v3.scale(dirOut, -1); // face perpendicular to the rays, facing the incoming pulses
     const Fc = v3.add(detC, v3.scale(n, 0.37));
@@ -531,6 +559,9 @@ function init(renderer) {
   micro.add(rayGroup);
   let rayDisposables = [], rayFx = null, rayDetMat = null, rayGlow = 0, rayPick = null;
   let highlighted = [];
+  /* The d (angstrom) the landed lattice is built at. The Q1 slider
+     stretches the lattice's layers by d / Q1_BASE_D (stretchedBuild). */
+  const Q1_BASE_D = 4;
   const q1State = { d: 4, twoTheta: (window.TOYS && window.TOYS.alignedAngle) ? window.TOYS.alignedAngle(4, 1) : 22.21 };
   const HIT_TINTS = [0xffc66b, 0xff6b57];
   const _white = new THREE.Color(0xffffff), _tint = new THREE.Color(), _dummy = new THREE.Object3D();
@@ -593,16 +624,41 @@ function init(renderer) {
     rayGroup.visible = on && !!rayPick;
     if (lattice) lattice.userData.waveTubes.forEach(t => { t.visible = !on; });
   }
+  /* Push the current d into the landed lattice itself: rewrite every
+     instance matrix from the pristine build at the stretched layer
+     positions, point userData.sets at those positions (the ray pick,
+     the highlights and the rings all read them), and move the plane
+     sheets to their stretched levels. At d = Q1_BASE_D the stretch is
+     the identity — the landed lattice is exactly the dive's lattice. */
+  function applyLayerStretch() {
+    const stretched = stretchedBuild(lattice.userData.build, q1State.d / Q1_BASE_D);
+    lattice.userData.sets.forEach((set, si) => {
+      const arr = stretched.sets[si].positions;
+      set.positions = arr;
+      arr.forEach((p, i) => {
+        _dummy.position.set(p[0], p[1], p[2]);
+        _dummy.scale.setScalar(1);
+        _dummy.rotation.set(0, 0, 0);
+        _dummy.updateMatrix();
+        set.mesh.setMatrixAt(i, _dummy.matrix);
+      });
+      set.mesh.instanceMatrix.needsUpdate = true;
+    });
+    if (lattice.userData.sheets) {
+      lattice.userData.sheets.forEach(sh => { sh.position.y = stretched.sy(sh.userData.baseY); });
+    }
+    return stretched;
+  }
   function buildMicroRays() {
     clearRayGroup();
     clearHighlights();
     rayPick = null;
     if (!lattice) { refreshRayVisibility(); return; }
-    const pick = pickRayAtoms(lattice.userData.build);
+    const pick = pickRayAtoms(applyLayerStretch());
     if (!pick) { refreshRayVisibility(); return; }
     rayPick = pick;
     applyHighlights(pick);
-    const geo = rayDiagramGeometry(pick, q1State.twoTheta);
+    const geo = rayDiagramGeometry(pick, q1State.twoTheta, pickRayAtoms(lattice.userData.build));
     rayGlow = (window.TOYS && window.TOYS.sumWave) ? window.TOYS.sumWave(q1State.d, q1State.twoTheta).intensity : 0;
     const P1 = pick.p1.pos, P2 = pick.p2.pos;
     const V3 = a => new THREE.Vector3(a[0], a[1], a[2]);
@@ -765,18 +821,24 @@ function init(renderer) {
      well, so the whole micro-world approach (K3 -> K4 -> LAND) stays
      on one side instead of sweeping across the front of the scene.
      K4 sits on the same ray as LAND, 1.12x farther out, so the
-     dive's last segment is a straight push-in. Verified numerically
-     (framing harness: every sample x 2theta {12, 22.21, 45} x stage
-     aspect {1.05, 1.17, 1.33, 1.6}): face normal vs the detC ->
-     camera direction >= 0.68 (floor 0.4), the detector body's real
-     centre and all eight corners within |NDC| <= 0.69, the source
-     box (snout included) within |NDC| <= 0.88, the lattice within
-     |NDC| <= 0.68, and the detector box clears every atom sphere by
-     >= 1.45 — standing square, the box no longer leans toward the
-     atom field the way the camera-tipped face did (clearance was
-     0.22 then), so the 2.4 detector margin now has room to spare. */
-  const K4 = { pos: new THREE.Vector3(-10.4, -73.1, 8.4), tgt: new THREE.Vector3(0.2, -79.1, 0) };
-  const LAND = { pos: new THREE.Vector3(-9.3, -73.7, 7.5), tgt: new THREE.Vector3(0.2, -79.1, 0) };
+     dive's last segment is a straight push-in. The pair stands 1.20x
+     farther out than the first framing of this view: Q1's d slider
+     now stretches the lattice's layers (see stretchedBuild), and at
+     d = 6 the stack grows downward until its lowest sheet corners
+     leave the frame at the old distance. Verified numerically
+     (framing harness: every sample x d {2.5, 4, 6} x 2theta
+     {12, 22.21, 45} x stage aspect {1.05, 1.17, 1.33, 1.6}): face
+     normal vs the detC -> camera direction >= 0.66 (floor 0.4), the
+     detector body's real centre and all eight corners within
+     |NDC| <= 0.58, the source box (snout included) within
+     |NDC| <= 0.69, the atoms (radius included) within |NDC| <= 0.80
+     and the stretched sheet corners within |NDC| <= 0.91, and the
+     detector box clears every atom sphere by >= 1.45 — standing
+     square, the box no longer leans toward the atom field the way
+     the camera-tipped face did (clearance was 0.22 then), so the
+     2.4 detector margin now has room to spare. */
+  const K4 = { pos: new THREE.Vector3(-12.5, -71.9, 10.1), tgt: new THREE.Vector3(0.2, -79.1, 0) };
+  const LAND = { pos: new THREE.Vector3(-11.2, -72.6, 9.0), tgt: new THREE.Vector3(0.2, -79.1, 0) };
   const DEVICE_LIMITS = { minD: 6, maxD: 18, minP: 0.35, maxP: 1.52, minA: -1.05, maxA: 1.05 };
   function smooth(t) { return t * t * (3 - 2 * t); }
   function segT(p, a, b) { return smooth(Math.max(0, Math.min(1, (p - a) / (b - a)))); }
@@ -969,7 +1031,9 @@ function init(renderer) {
   }
   function isDiving() { return viewState !== 'device'; }
   /* Q1's state, pushed by chain.js on every Q1 render: the angle
-     drives the landed view's rays and detector position, and the
+     drives the landed view's rays and detector position, the spacing
+     d stretches the landed lattice's layers about its top layer (so
+     the deeper ray's drawn path difference follows d), and the
      detector face lights with TOYS.sumWave(d, twoTheta) — the same
      intensity the 2D detector panel prints. While the view is not
      landed the state is only stored; it applies at landing. */

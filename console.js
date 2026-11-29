@@ -1,15 +1,20 @@
 /* Console: a slim progress bar (current question + dots) + main monitor
-   + sub monitor at the top of the page. The Q0..Q5 sections (authored
-   below the console in the HTML) are moved into the sub monitor and
-   shown one at a time; the main monitor permanently hosts the Q0
-   instrument (q0three.js) and the persistent 3D stage (stage3d.js, in
-   its [data-stage-slot="main"]). Questions are not presented as a menu:
-   the next one appears as a primary button once the current question
-   is done, and the progress dots are the quiet way back to questions
-   already reached. A question counts as done when its answer is
-   opened, or (Q0) when a measurement completes. Without this script
-   the sections simply stay in their authored scroll layout and the
-   page remains fully usable. */
+   + output monitor + input deck at the top of the page. The Q0..Q5
+   sections (authored below the console in the HTML) are moved into
+   the output monitor and shown one at a time, and each panel is then
+   split by role: what you watch (headings, step chips, charts,
+   readouts, status, explanations) stays in the output monitor, what
+   you touch (sliders, sample/preset buttons, the start button, the
+   main CTAs) moves into the deck band under the monitors. The main
+   monitor permanently hosts the Q0 instrument (q0three.js) and the
+   persistent 3D stage (stage3d.js, in its [data-stage-slot="main"]).
+   Questions are not presented as a menu: the next one appears as a
+   primary button in the deck once the current question is done, and
+   the progress dots are the quiet way back to questions already
+   reached. A question counts as done when its answer is opened, or
+   (Q0) when a measurement completes. Without this script the sections
+   simply stay in their authored scroll layout and the page remains
+   fully usable. */
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -39,6 +44,98 @@
     const wrap3d = $('q0-3d'), inst2d = $('q0-instrument');
     if (wrap3d) q0view.appendChild(wrap3d);
     if (inst2d) q0view.appendChild(inst2d);
+  }
+
+  /* ---- input deck: split each panel by role — "watch" stays in the
+     output monitor, "touch" moves to the deck band under the monitors.
+     Moves are plain appendChild reparenting. That is safe here because
+     every handler involved is bound to the element itself: chain.js
+     uses onclick/oninput properties, q0three.js addEventListener on
+     its own buttons, and all lookups are by id or document-wide
+     attribute selectors ([data-q0-sample] etc.). The one delegated
+     listener (this file's [data-qselect] click handler) is rooted at
+     document, not at any section, so it survives the move too. If the
+     deck element is absent the split is skipped and the panels stay
+     whole in the output monitor, exactly as before. ---- */
+  const deck = $('console-deck');
+  const deckPanels = {};
+  function ctlOf() {
+    const d = document.createElement('div');
+    d.className = 'ctl';
+    for (const n of arguments) if (n) d.appendChild(n);
+    return d;
+  }
+  function sliderCtl(id) {
+    const input = $(id);
+    if (!input) return null;
+    const label = document.querySelector(`label[for="${id}"]`);
+    const ends = (input.nextElementSibling && input.nextElementSibling.classList &&
+      input.nextElementSibling.classList.contains('ends')) ? input.nextElementSibling : null;
+    if (label) label.style.marginTop = ''; // authored spacing (Q1 jitter) makes no sense inside a deck unit
+    return ctlOf(label, input, ends);
+  }
+  function rowOf(el) { return el ? el.closest('.button-row') : null; }
+  /* A button row with a bare <span> group label right before it
+     (試料を選ぶ / 並べる面の数 / 原子の電子の多さ) travels as one unit. */
+  function grouped(rowEl) {
+    if (!rowEl) return null;
+    const prev = rowEl.previousElementSibling;
+    return (prev && prev.tagName === 'SPAN') ? ctlOf(prev, rowEl) : rowEl;
+  }
+  if (deck) {
+    for (const q of QS) {
+      const dp = document.createElement('div');
+      dp.className = 'deck-panel';
+      dp.id = 'deck-' + q;
+      dp.hidden = true;
+      const inputs = document.createElement('div');
+      inputs.className = 'deck-inputs';
+      const ctas = document.createElement('div');
+      ctas.className = 'deck-ctas';
+      dp.appendChild(inputs);
+      dp.appendChild(ctas);
+      deck.appendChild(dp);
+      deckPanels[q] = { root: dp, inputs, ctas };
+    }
+    const put = (q, node) => { if (node) deckPanels[q].inputs.appendChild(node); };
+    /* Q0: the sample picker (label + row) and the start button. The
+       sample note, the lead text and the details stay in the output
+       monitor as reading matter. */
+    if (panels.q0) {
+      put('q0', grouped(rowOf(panels.q0.querySelector('[data-q0-sample]'))));
+      put('q0', rowOf($('q0-start')));
+    }
+    if (panels.q1) {
+      put('q1', sliderCtl('q1-d'));
+      put('q1', sliderCtl('q1-ang'));
+      put('q1', rowOf($('q1-align')));
+      put('q1', grouped(rowOf(panels.q1.querySelector('[data-q1-planes]'))));
+      put('q1', sliderCtl('q1-jitter'));
+      put('q1', $('q1-reset'));
+    }
+    if (panels.q2) {
+      put('q2', sliderCtl('q2-a'));
+      put('q2', rowOf($('q2-commit')));
+      put('q2', $('q2-reset'));
+    }
+    if (panels.q3) {
+      put('q3', rowOf(panels.q3.querySelector('[data-q3-mode]')));
+      put('q3', rowOf($('q3-add')));
+      put('q3', rowOf($('q3-higher')));
+    }
+    if (panels.q4) {
+      put('q4', sliderCtl('q4-center'));
+      put('q4', grouped(rowOf(panels.q4.querySelector('[data-q4-atom]'))));
+      put('q4', $('q4-reset'));
+    }
+    if (panels.q5) put('q5', panels.q5.querySelector('.preset-row'));
+    /* The next-question CTA is a main action: it lives at the deck's
+       right end, next to Q0's dive CTA. */
+    for (const q of QS) {
+      const nx = panels[q] && panels[q].querySelector('.nextq');
+      if (nx) deckPanels[q].ctas.appendChild(nx);
+    }
+    deck.classList.add('ready');
   }
 
   /* ---- answers: hidden behind a toggle; opening one marks it done ---- */
@@ -85,7 +182,8 @@
   for (const q of QS) {
     const sec = panels[q];
     if (!sec) continue;
-    const nx = sec.querySelector('.nextq');
+    const nx = sec.querySelector('.nextq') ||
+      (deckPanels[q] ? deckPanels[q].ctas.querySelector('.nextq') : null);
     if (nx) nextEls[q] = nx;
   }
   function refreshNext(q) {
@@ -108,13 +206,13 @@
      This flow only reads their signals — the dive controls mutate their
      disabled/style attributes at every transition, which a
      MutationObserver turns into state syncs — and never reaches into
-     their internals. The one exception is forwarding: the sub-monitor
+     their internals. The one exception is forwarding: the deck's
      dive button clicks the real #q0-dive, so the dive handler itself
      stays single-sourced in q0three.js. */
   const startBtn = $('q0-start'), diveBtn = $('q0-dive'), backBtn = $('q0-back'),
         landEl = $('q0-land'), wrap3dEl = $('q0-3d'), stepsEl = $('q0-steps');
   /* The dive has exactly one visible entry point in console mode: the
-     sub monitor's flow CTA, which forwards its clicks to this real
+     deck's flow CTA, which forwards its clicks to this real
      button. The main-monitor copy is hidden so the same action never
      appears twice (and never lingers, disabled, while landed). The
      return path stays single too: #q0-back in the main monitor. */
@@ -132,7 +230,7 @@
     diveCta.hidden = true;
     diveCta.addEventListener('click', () => { if (diveBtn && !diveBtn.disabled) diveBtn.click(); });
     slot.appendChild(diveCta);
-    panels.q0.appendChild(slot);
+    (deckPanels.q0 ? deckPanels.q0.ctas : panels.q0).appendChild(slot);
   }
   const q0Away = () => !!(window.Q0Three && Q0Three.isDiving());
   function q0State() {
@@ -211,6 +309,7 @@
     if (nowTitle) nowTitle.textContent = TITLES[q];
     if (countEl) countEl.textContent = (QS.indexOf(q) + 1) + ' / ' + QS.length;
     for (const id of QS) if (panels[id]) panels[id].hidden = id !== q;
+    for (const id of QS) if (deckPanels[id]) deckPanels[id].root.hidden = id !== q;
     /* Q1's stage is the Q0 instrument view itself, landed in the
        micro world (the dive's destination carries Q1's ray diagram);
        the persistent stage3d monitor serves Q2..Q5 only. */
