@@ -261,7 +261,8 @@ body.stage3d-on #console-sub #q1 .real:has(> #q1-scene){display:none}
  #console-sub #q1-detector{height:152px}
  #console-sub #q1-stack{height:160px}
  #console-sub #q2-plot{height:180px}
- #console-sub #q3-plot{height:150px}
+ #console-sub #q3-plot{height:138px}
+ #console-sub #q3-count{margin-top:4px}
  #console-sub #q4-plot{height:120px}
  #console-sub #q5-plot{height:200px}
 }
