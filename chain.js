@@ -133,7 +133,20 @@
   if(q) miniQ=q;
   const f=frame('qchart-mini'); if(!f) return; const {el,w,h}=f;
   if(!w||!h) return;
-  const range=[15,90], left=30,right=w-8,top=8,bottom=h-16, ymax=1.15;
+  const range=[15,90], left=30,right=w-8,top=8,bottom=h-16;
+  /* Q1: the live stack curve for the current layer count / spacing
+     is drawn on these same axes, and its peak drives the y scale —
+     labelled with its max, so the rescaling itself stays visible.
+     (Peak height runs (layers/6)^2: 0.11 at 2 layers, 4 at 12, so a
+     fixed scale would either clip or flatten it.) Other questions
+     keep the measured pattern's fixed scale. */
+  let live=null, ymax=1.15;
+  if(miniQ==='q1'){
+   const rel=(q1.layers/6)**2;
+   live=TOYS.stackCurve(q1.layers, q1.d, q1.jitter, 1234, range[0], range[1], 600).map(p=>[p[0], p[1]*rel]);
+   let pk=0; for(const p of live) if(p[1]>pk) pk=p[1];
+   ymax=Math.max(1.15, pk*1.12);
+  }
   const xx=x=>left+(x-range[0])/(range[1]-range[0])*(right-left), yy=v=>bottom-v/ymax*(bottom-top);
   let svg='';
   svg+=seg([left,yy(0)],[right,yy(0)],lineC);
@@ -145,6 +158,11 @@
   } else {
    let d=''; for(let i=0;i<=300;i++){ const x=range[0]+(range[1]-range[0])*i/300; d+=(i?'L':'M')+xx(x).toFixed(1)+' '+yy(XRD.intensity(x,peaks)).toFixed(1); }
    svg+=path(d,grey,1.2,'stroke-dasharray="4 3" opacity=".7"');
+  }
+  if(live){
+   let d=''; for(const p of live){ d+=(d?'L':'M')+xx(p[0]).toFixed(1)+' '+yy(p[1]).toFixed(1); }
+   svg+=path(d,violet,1.8);
+   svg+=text(left+2,top+9,`縦軸 最大 ${ymax<2?ymax.toFixed(2):ymax.toFixed(1)}`,'style="font-size:9px;fill:#a8bbce"');
   }
   const mk=miniMarkers();
   for(const x of mk.lines){ if(x<range[0]||x>range[1]) continue;
@@ -241,6 +259,44 @@
   $('q1-read').innerHTML=`道のり差 <strong>${dw.toFixed(2)} 波長</strong> ／ 合成波の振幅 <strong>${Math.round(sum.amplitude*100)}%</strong> ／ 検出される強さ <strong>${Math.round(sum.intensity*100)}%</strong> ／ 層を <strong>${q1.layers} 枚</strong>重ねた結晶では、この角度の強さは <strong>${stackPct}%</strong>（6枚のピークを100%として）`;
   document.querySelector('.q1-receiver')?.classList.toggle('aligned', sum.intensity>0.94);
  }
+ /* The whole stack's waves at the current angle: one row per layer,
+    each phase-shifted by the detour its depth adds (the same plane
+    offsets the stack intensity is summed over), and below them the
+    literal sum of the rows. The sum's amplitude fraction is
+    |sum of phasors| / N = sqrt(TOYS.stackIntensity), so what the eye
+    sees cancelling or aligning is exactly what the readout's
+    percentage and the stack curve are computed from. */
+ function q1Waves(){
+  const el0=$('q1-waves'); if(!el0) return;
+  const N=q1.layers;
+  const offs=TOYS.planeOffsets(N, q1.d, q1.jitter, 1234);
+  const k=2*Math.sin(q1.twoTheta*Math.PI/360)/XRD.wavelength; /* detour per Å, in waves */
+  const phases=offs.map(x=>-2*Math.PI*k*x);
+  let re=0, im=0; for(const p of phases){ re+=Math.cos(p); im+=Math.sin(p); }
+  const frac=Math.hypot(re,im)/N;
+  const stackPct=Math.round(frac*frac*(N/6)**2*100);
+  const rowH=13, topPad=8, gap=10, sumHalf=24, statusH=18;
+  el0.style.height=(topPad+N*rowH+gap+sumHalf*2+statusH)+'px';
+  const f=frame('q1-waves'); if(!f) return; const {el,w,h}=f;
+  const left=58,right=w-12,span=right-left;
+  const wave=(cy,amp,ph)=>{ let d=''; for(let i=0;i<=120;i++){ const u=i/120; d+=(i?'L':'M')+(left+u*span).toFixed(1)+' '+(cy-amp*Math.sin(u*4*Math.PI+ph-q1.time)).toFixed(1); } return path(d,cyan,1.4); };
+  let svg='';
+  for(let j=0;j<N;j++){
+   const cy=topPad+j*rowH+rowH/2;
+   svg+=seg([left,cy],[right,cy],lineC);
+   svg+=wave(cy,4.2,phases[j]);
+   if(j===0) svg+=text(left-6,cy+3,'1枚目','text-anchor="end" style="font-size:10px;fill:#a8bbce"');
+   if(j===N-1&&N>1) svg+=text(left-6,cy+3,N+'枚目','text-anchor="end" style="font-size:10px;fill:#a8bbce"');
+  }
+  const cyS=topPad+N*rowH+gap+sumHalf;
+  svg+=seg([left,cyS],[right,cyS],lineC);
+  svg+=text(left-6,cyS+4,'合計','text-anchor="end" style="font-size:12px"');
+  let d=''; for(let i=0;i<=160;i++){ const u=i/160; let s=0; for(const p of phases) s+=Math.sin(u*4*Math.PI+p-q1.time); d+=(i?'L':'M')+(left+u*span).toFixed(1)+' '+(cyS-sumHalf*s/N).toFixed(1); }
+  svg+=path(d, frac>0.97?gold:violet, 2.4);
+  const state=frac>0.97?'山と山がそろった':frac<0.05?'山と谷で打ち消し合った':'山がずれている';
+  svg+=text(right,h-3,`${state} ／ 合計の強さ ${stackPct}%（6枚のピークを100%として）`,'text-anchor="end" style="font-size:11px;fill:#a8bbce"');
+  el.innerHTML=svg;
+ }
  function q1Stack(){
   const f=frame('q1-stack'); if(!f) return; const {el,w,h}=f;
   /* Height is the coherent stack intensity (peak = 1 per stack) scaled
@@ -275,7 +331,7 @@
      current layer count, so stacking layers is visible on the main
      monitor itself, not only in the 2D stack curve. */
   if(window.Q0Three&&Q0Three.q1) Q0Three.q1({d:q1.d, twoTheta:q1.twoTheta, layers:q1.layers}); }
- function q1Render(){ q1Scene(); q1Detector(); q1Stack(); q1Stage(); miniChart('q1');
+ function q1Render(){ q1Scene(); q1Detector(); q1Waves(); q1Stack(); q1Stage(); miniChart('q1');
   $('q1-d-value').textContent=q1.d.toFixed(2)+' Å';
   $('q1-ang-value').textContent=q1.twoTheta.toFixed(2)+'°';
   $('q1-layers-value').textContent=q1.layers+' 枚';
@@ -283,16 +339,16 @@
  }
  if($('q1-d')){
   $('q1-d').oninput=e=>{ q1.d=+e.target.value; q1Render(); };
-  $('q1-ang').oninput=e=>{ q1.twoTheta=+e.target.value; q1Scene(); q1Detector(); q1Stage(); miniChart('q1');
+  $('q1-ang').oninput=e=>{ q1.twoTheta=+e.target.value; q1Scene(); q1Detector(); q1Waves(); q1Stage(); miniChart('q1');
     $('q1-ang-value').textContent=q1.twoTheta.toFixed(2)+'°'; };
   $('q1-align').onclick=()=>{ q1.twoTheta=TOYS.nearestAligned(q1.d,q1.twoTheta); $('q1-ang').value=q1.twoTheta; q1Render(); };
   $('q1-cancel').onclick=()=>{ q1.twoTheta=TOYS.nearestCancelled(q1.d,q1.twoTheta); $('q1-ang').value=q1.twoTheta; q1Render(); };
   $('q1-layers').oninput=e=>{ q1.layers=+e.target.value; q1Render(); };
-  $('q1-jitter').oninput=e=>{ q1.jitter=+e.target.value; q1Stack(); q1Detector(); q1Stage(); $('q1-jitter-value').textContent=Math.round(q1.jitter*100)+'%'; };
+  $('q1-jitter').oninput=e=>{ q1.jitter=+e.target.value; q1Stack(); q1Detector(); q1Waves(); q1Stage(); miniChart('q1'); $('q1-jitter-value').textContent=Math.round(q1.jitter*100)+'%'; };
   $('q1-reset').onclick=()=>{ q1={...q1,d:4,twoTheta:TOYS.alignedAngle(4,1),layers:6,jitter:0}; $('q1-d').value=4; $('q1-ang').value=q1.twoTheta; $('q1-layers').value=6; $('q1-jitter').value=0; q1Render(); };
-  new ResizeObserver(()=>{ q1Scene(); q1Detector(); q1Stack(); }).observe($('q1'));
+  new ResizeObserver(()=>{ q1Scene(); q1Detector(); q1Waves(); q1Stack(); }).observe($('q1'));
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-    (function loop(){ q1.time+=0.045; q1Scene(); q1Detector(); requestAnimationFrame(loop); })();
+    (function loop(){ q1.time+=0.045; q1Scene(); q1Detector(); q1Waves(); requestAnimationFrame(loop); })();
   }
   q1Render();
  }
