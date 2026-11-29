@@ -130,6 +130,34 @@ main{padding-top:12px;max-width:min(97vw,1680px)}
 #console-sub #q0 .q0-more summary{min-height:0;padding:3px 0}
 #console-sub #q0 .q0-more p{margin:4px 0 0;line-height:1.6}
 #console-sub #q0-status{font-size:13.5px;line-height:1.6;margin-top:7px}
+/* One-line picker groups in the deck: a grouped unit (group label +
+   button row, wrapped in a .ctl by console.js) is sized for the old
+   narrow sub column — the .ctl is 216px wide, but Q0's sample row
+   needs ~380px and Q4's atom row ~316px, so inside the deck both
+   wrapped into a two-storey stack (sample row: salt + metal on the
+   first line, the big-crystal button stretched full-width on the
+   second) and the Q0 deck grew to ~148px against its ~100px
+   budget, pushing the start button off the viewport's bottom edge.
+   In the deck these groups instead leave the .ctl width behind and
+   read as one line — label beside a never-wrapping row — so Q0's
+   deck line is: label, the three sample buttons, then the start
+   button, all 44px tall. Q1's planes group (~199px) fits the 216px
+   ctl as-is and keeps the stacked shape. Q5's preset row gets the
+   same never-wrap treatment (it has no fixed width, only a
+   wrapping flex). Desktop deck only: the single-column layout
+   (<=900px) keeps the wrapping stack that fits a phone. */
+@media(min-width:901px){
+ #console-deck .ctl:has([data-q0-sample]),
+ #console-deck .ctl:has([data-q4-atom]){width:auto;flex:0 0 auto;display:flex;align-items:center;gap:10px}
+ #console-deck .ctl:has([data-q0-sample])>span,
+ #console-deck .ctl:has([data-q4-atom])>span{white-space:nowrap}
+ #console-deck .button-row:has(>button[data-q0-sample]),
+ #console-deck .button-row:has(>button[data-q4-atom]){flex-wrap:nowrap}
+ #console-deck .button-row:has(>button[data-q0-sample]) button,
+ #console-deck .button-row:has(>button[data-q4-atom]) button{flex:0 0 auto}
+ #console-deck .preset-row{flex-wrap:nowrap}
+ #console-deck .preset-row button{flex:0 0 auto}
+}
 
 /* ---- input deck: the "touch" band under the monitors. console.js
    builds one .deck-panel per question and moves that question's
