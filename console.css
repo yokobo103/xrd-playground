@@ -91,7 +91,7 @@ main{padding-top:12px;max-width:min(97vw,1680px)}
 #console-sub #qchart-wrap .section-label{margin-bottom:2px}
 #console-sub #qchart-mini{width:100%;height:64px;display:block}
 #qchart-wrap[hidden]{display:none}
-#console-sub .task{margin:0 0 6px}
+#console-sub .task{margin:0 0 2px}
 #console-sub .task h2{margin-top:2px}
 #console-sub h2{font-size:19px}
 #console-sub .workspace{grid-template-columns:1fr;border:0;background:transparent;border-radius:0;overflow:visible}
@@ -101,8 +101,30 @@ main{padding-top:12px;max-width:min(97vw,1680px)}
 /* Slightly shorter plots inside the sub monitor, so each question's
    chart fits the first screenful (Q0's chart is the binding case). */
 #console-sub #q0-plot{height:230px}
-#console-sub #q3-plot{height:250px}
+#console-sub #q2-plot{height:200px}
+#console-sub #q3-plot{height:190px}
 #console-sub #q5-plot{height:250px}
+#console-sub #q1-detector{height:184px}
+/* ---- sub-steps (Q1, Q4): one star per step inside a question.
+   Only the current step's blocks and deck controls are shown
+   (.ss-hide, driven by console.js); the step's short heading sits
+   under the question title with a quiet way back, and the deck's
+   advance button takes the one glow once the step's answer has
+   been read. No step counts, no gates. ---- */
+.substep-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 2px}
+.substep-title{color:var(--cyan);font-size:14.5px;font-weight:650}
+.substep-back{min-height:30px;padding:3px 9px;font-size:12px;color:var(--muted);flex-shrink:0}
+#console-sub .ss-hide,
+#console-deck .ss-hide{display:none!important}
+#console-deck .substep-next{white-space:nowrap}
+/* Q1's 2D scene section is an empty label husk in the output
+   monitor once the 3D stage carries the scene (stage3d.css hides
+   the svg itself under the same body class); hide the husk too.
+   Without the stage, section and scene stay as the fallback. */
+body.stage3d-on #console-sub #q1 .real:has(> #q1-scene){display:none}
+/* Q3's stage label duplicates the main monitor in console mode;
+   the notes under it carry the section. */
+#console-sub #q3 .real > .section-label:first-child{display:none}
 .answer-toggle{margin:5px 0 0;font-size:13.5px;min-height:38px;padding:7px 14px}
 /* Guided flow: numbered steps for Q0 (in the output monitor), and
    exactly one glowing primary action at a time. The main CTAs live
@@ -229,6 +251,19 @@ main{padding-top:12px;max-width:min(97vw,1680px)}
  #console-sub #q0-plot{height:184px}
  #console-sub #q0-status{margin-top:4px}
  #console-sub #q0 .answer-toggle{margin-top:2px}
+ /* Sub-step panels (Q1, Q4) and the single-idea panels (Q2, Q3,
+    Q5) are budgeted to fit whole at this height too: the resident
+    chart slims a little and each step's star chart takes the
+    height its one idea needs, no more. Q1's detector panel draws
+    proportionally to its height (chain.js), so 152px is a clean
+    squeeze, not a crop. */
+ #console-sub #qchart-mini{height:58px}
+ #console-sub #q1-detector{height:152px}
+ #console-sub #q1-stack{height:160px}
+ #console-sub #q2-plot{height:180px}
+ #console-sub #q3-plot{height:150px}
+ #console-sub #q4-plot{height:120px}
+ #console-sub #q5-plot{height:200px}
 }
 @media(max-width:900px){
  .console-monitors{grid-template-columns:1fr}

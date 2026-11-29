@@ -241,13 +241,17 @@
   const f=frame('q1-detector'); if(!f) return; const {el,w,h}=f;
   const dw=TOYS.detourWaves(q1.d,q1.twoTheta), sum=TOYS.sumWave(q1.d,q1.twoTheta);
   const left=86,right=w-12,span=right-left;
+  /* Row geometry scales with the panel height (k = h/196), so the
+     console can seat this panel shorter on short screens; at the
+     authored 196px the drawing is exactly what it has always been. */
+  const k=h/196, Y=v=>Math.round(v*k);
   const row=(y,phase,amp,color,label,width)=>{ let d=''; for(let i=0;i<=160;i++){ const u=i/160, ph=u*4*Math.PI+phase-q1.time; d+=(i?'L':'M')+(left+u*span)+' '+(y-amp*Math.sin(ph)); }
     return text(0,y+4,label,'style="font-size:12px"')+seg([left,y],[right,y],lineC)+path(d,color,width||2); };
-  let svg=row(34,0,13,cyan,'上の面の波');
-  svg+=row(86,-2*Math.PI*dw,13,gold,'下の面の波');
+  let svg=row(Y(34),0,13*k,cyan,'上の面の波');
+  svg+=row(Y(86),-2*Math.PI*dw,13*k,gold,'下の面の波');
   const aligned=sum.amplitude>0.97, cancelled=sum.amplitude<0.05;
-  svg+=seg([0,128],[w,128],lineC);
-  svg+=row(152,0,26*sum.amplitude,aligned?gold:violet,'合計',3);
+  svg+=seg([0,Y(128)],[w,Y(128)],lineC);
+  svg+=row(Y(152),0,26*k*sum.amplitude,aligned?gold:violet,'合計',3);
   svg+=text(right,h-4,aligned?'山と山がそろった':cancelled?'山と谷で打ち消し合った':'山がずれている','text-anchor="end" style="font-size:12px;fill:#a8bbce"');
   el.innerHTML=svg;
   /* The same angle, seen by the whole stack of layers: the coherent sum

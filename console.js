@@ -147,6 +147,173 @@
     deck.classList.add('ready');
   }
 
+  /* ---- sub-steps: a question that carries more than one idea is
+     split into steps of one operation -> one feeling. Only the
+     current step's workspace blocks and deck controls are shown;
+     the resident chart stays put, and the parent question (its
+     title, its dot, its arising) is untouched — steps are progress
+     WITHIN a question, never a gate and never an n/N count. Each
+     step ends at its own answer fragment; opening it hands the one
+     glow to the deck's advance button (labelled with the next
+     step's heading), and opening the LAST step's answer finishes
+     the question as before. The advance button can be clicked at
+     any time, answered or not — the rail's "a record, not a gate"
+     rule applies inside questions too. ---- */
+  const SUBSTEPS = {};   /* q -> { headings, headTitle, backBtn, advance } */
+  const subState = {};   /* q -> { step, answered:Set } */
+  function ssMatch(list, step) {
+    return list === 'all' || list.split(' ').includes(String(step));
+  }
+  function tagSS(el, steps) { if (el) el.dataset.ss = steps; }
+  function applySubstep(q) {
+    const cfg = SUBSTEPS[q];
+    if (!cfg) return;
+    const st = subState[q];
+    panels[q].querySelectorAll('[data-ss]').forEach(el => {
+      const hide = !ssMatch(el.dataset.ss, st.step);
+      el.classList.toggle('ss-hide', hide);
+      if (el.classList.contains('answer')) {
+        const t = el.previousElementSibling;
+        if (t && t.classList.contains('answer-toggle')) t.classList.toggle('ss-hide', hide);
+      }
+    });
+    if (deckPanels[q]) deckPanels[q].inputs.querySelectorAll('[data-ss]').forEach(el =>
+      el.classList.toggle('ss-hide', !ssMatch(el.dataset.ss, st.step)));
+    if (cfg.headTitle) cfg.headTitle.textContent = cfg.headings[st.step];
+    if (cfg.backBtn) cfg.backBtn.style.visibility = st.step > 0 ? '' : 'hidden';
+    const adv = cfg.advance;
+    if (adv) {
+      const last = st.step >= cfg.headings.length - 1;
+      adv.hidden = last;
+      if (!last) {
+        adv.textContent = '次へ：' + cfg.headings[st.step + 1] + ' →';
+        adv.classList.toggle('primary', st.answered.has(st.step));
+      }
+    }
+    window.dispatchEvent(new Event('resize'));
+  }
+  function buildSubsteps(q, headings) {
+    const sec = panels[q];
+    if (!sec) return;
+    const head = document.createElement('div');
+    head.className = 'substep-head';
+    const title = document.createElement('span');
+    title.className = 'substep-title';
+    const back = document.createElement('button');
+    back.type = 'button';
+    back.className = 'substep-back';
+    back.textContent = '← 前のステップ';
+    back.addEventListener('click', () => {
+      const st = subState[q];
+      if (st.step > 0) { st.step--; applySubstep(q); }
+    });
+    head.appendChild(title);
+    head.appendChild(back);
+    sec.insertBefore(head, sec.querySelector('.workspace'));
+    let advance = null;
+    if (deckPanels[q]) {
+      advance = document.createElement('button');
+      advance.type = 'button';
+      advance.className = 'substep-next';
+      advance.addEventListener('click', () => {
+        const st = subState[q];
+        if (st.step < headings.length - 1) { st.step++; applySubstep(q); }
+      });
+      deckPanels[q].ctas.appendChild(advance);
+    }
+    SUBSTEPS[q] = { headings, headTitle: title, backBtn: back, advance };
+    subState[q] = { step: 0, answered: new Set() };
+  }
+  /* Opening a step's answer: the last step's answer finishes the
+     question (markDone, as any answer did before); an earlier
+     step's answer hands the glow to the advance button. Answers
+     without a step (undecomposed questions) finish as before. */
+  function noteAnswerOpened(q, ans) {
+    const cfg = SUBSTEPS[q];
+    if (!cfg || !ans.dataset.ss) { markDone(q); return; }
+    const st = subState[q];
+    const step = Number(ans.dataset.ss);
+    st.answered.add(step);
+    if (step >= cfg.headings.length - 1) { markDone(q); return; }
+    if (deckPanels[q]) deckPanels[q].inputs.querySelectorAll('.primary')
+      .forEach(b => b.classList.remove('primary'));
+    applySubstep(q);
+  }
+  if (panels.q1) {
+    const sec = panels.q1;
+    const ws = sec.querySelectorAll('.workspace');
+    tagSS(ws[0], '0');
+    tagSS(sec.querySelector('h3'), 'none');
+    const answers = sec.querySelectorAll('.answer');
+    tagSS(answers[0], '0');
+    /* The layers step gets its own short check fragment (new
+       microcopy, written for this split): the authored answers
+       cover steps 1 and 3, and the stack note covers this ground
+       only dynamically, so it is not an answer. */
+    const frag = document.createElement('div');
+    frag.className = 'answer';
+    frag.innerHTML = '<b>確かめ：</b>層が増えるほど、そろう角度に立つピークは高く、細くなる。ピークの形は、重なった層の数が作っている。';
+    answers[1].parentNode.insertBefore(frag, answers[1]);
+    tagSS(frag, '1');
+    tagSS(answers[1], '2');
+    tagSS(ws[1].querySelector('.real'), '2');
+    const recip = ws[1].querySelector('.reciprocal');
+    tagSS(recip, '1 2');
+    const labels = recip.querySelectorAll(':scope > .section-label');
+    tagSS(labels[0], '1');
+    tagSS($('q1-waves'), '1');
+    tagSS(labels[1], '2');
+    tagSS($('q1-stack'), '2');
+    tagSS($('q1-stack-note'), '2');
+    if (deckPanels.q1) {
+      const inp = deckPanels.q1.inputs;
+      tagSS(inp.querySelector('#q1-d').closest('.ctl'), '0');
+      tagSS(inp.querySelector('#q1-ang').closest('.ctl'), '0');
+      tagSS($('q1-align').closest('.button-row'), '0');
+      tagSS(inp.querySelector('#q1-layers').closest('.ctl'), '1');
+      tagSS(inp.querySelector('#q1-jitter').closest('.ctl'), '2');
+      tagSS($('q1-reset'), 'all');
+    }
+    buildSubsteps('q1', ['波がそろうと、強くなる', '層を重ねると、ピークが育つ', '並びが乱れると、ピークは消える']);
+  }
+  if (panels.q4) {
+    const sec = panels.q4;
+    const ws = sec.querySelector('.workspace');
+    tagSS(ws.querySelector('.real'), '1');
+    tagSS(ws.querySelector('.reciprocal .controls-note'), '0');
+    /* The authored answer carries both ideas; split it at the
+       sentence boundary so each step ends at its own half. The
+       wording itself is untouched — only divided. */
+    const ans = sec.querySelector('.answer');
+    const marker = 'そして中央に原子が入ると';
+    const idx = ans.innerHTML.indexOf(marker);
+    if (idx > 0) {
+      const frag2 = document.createElement('div');
+      frag2.className = 'answer';
+      frag2.innerHTML = ans.innerHTML.slice(idx);
+      ans.innerHTML = ans.innerHTML.slice(0, idx);
+      ans.parentNode.insertBefore(frag2, ans.nextSibling);
+      tagSS(ans, '0');
+      tagSS(frag2, '1');
+    }
+    if (deckPanels.q4) {
+      const inp = deckPanels.q4.inputs;
+      const atomBtn = inp.querySelector('[data-q4-atom]');
+      tagSS(atomBtn.closest('.ctl') || atomBtn.closest('.button-row'), '0');
+      tagSS(inp.querySelector('#q4-center').closest('.ctl'), '1');
+      tagSS($('q4-reset'), 'all');
+    }
+    buildSubsteps('q4', ['高さは、電子の多さできまる', '中央に原子が入ると、消えるピークがある']);
+  }
+  /* Q2's two folded explainers (そもそも2θ / ブラッグの図) are
+     deep-dive reading; in the console they live with the other
+     explainers, so Q2's panel is its one idea: the peak's place.
+     (In the authored layout they stay inside Q2.) */
+  if (panels.q2) {
+    const dd = $('deepdive');
+    if (dd) panels.q2.querySelectorAll(':scope > details').forEach(d => dd.appendChild(d));
+  }
+
   /* ---- answers: hidden behind a toggle; opening one marks it done ---- */
   const done = new Set();
   function markDone(q) {
@@ -180,22 +347,26 @@
   for (const q of QS) {
     const sec = panels[q];
     if (!sec) continue;
-    const ans = sec.querySelector('.answer');
-    if (!ans) continue;
-    ans.hidden = true;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'answer-toggle';
-    btn.textContent = '答えを見る';
-    btn.setAttribute('aria-expanded', 'false');
-    btn.addEventListener('click', () => {
-      const open = ans.hidden;
-      ans.hidden = !open;
-      btn.textContent = open ? '答えを閉じる' : '答えを見る';
-      btn.setAttribute('aria-expanded', String(open));
-      if (open) markDone(q);
+    /* Every answer in the panel gets a toggle (a decomposed
+       question has one per sub-step); opening one is reported to
+       noteAnswerOpened, which finishes the question only at the
+       last step's answer. */
+    sec.querySelectorAll('.answer').forEach(ans => {
+      ans.hidden = true;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'answer-toggle';
+      btn.textContent = '答えを見る';
+      btn.setAttribute('aria-expanded', 'false');
+      btn.addEventListener('click', () => {
+        const open = ans.hidden;
+        ans.hidden = !open;
+        btn.textContent = open ? '答えを閉じる' : '答えを見る';
+        btn.setAttribute('aria-expanded', String(open));
+        if (open) noteAnswerOpened(q, ans);
+      });
+      ans.parentNode.insertBefore(btn, ans);
     });
-    ans.parentNode.insertBefore(btn, ans);
   }
   /* Q0's main action: a finished measurement also clears the question. */
   window.addEventListener('q0-measured', () => markDone('q0'));
@@ -404,6 +575,7 @@
     /* the newly shown panel's SVGs were drawn at zero size while hidden;
        a resize nudge makes chain.js / origin.js re-render them for real */
     window.dispatchEvent(new Event('resize'));
+    applySubstep(q);
     refreshArise();
   }
   document.querySelectorAll('#qrail [data-q]').forEach(b =>
