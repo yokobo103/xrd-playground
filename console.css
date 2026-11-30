@@ -29,13 +29,21 @@
    monitor (the stage) takes essentially all of the extra width:
    at 1920px the stage column is ~1186px (was ~659px at 1180px). */
 
-/* ---- below the console: nothing exists down there until the
-   chain (Q0..Q5) is complete. console.js tags #deepdive and the
-   footer with .below-locked at startup and removes the class when
-   the deep-dive banner is clicked, so mid-chain scrolling finds
-   no mysterious steps waiting below. Without JS the class is
-   never added and the authored layout keeps everything reachable. */
+/* ---- below the console: the deep dive does not exist down there
+   until the scenes are traversed. console.js tags #deepdive with
+   .below-locked at startup and removes the class for good when
+   the last scene is traversed, so mid-journey scrolling finds no
+   mysterious steps waiting below. The supplements section is
+   never locked: folded reference reading does not read as a next
+   step. Without JS the class is never added and the authored
+   layout keeps everything reachable. */
 .below-locked{display:none!important}
+
+/* ---- supplements: folded basic reading below the console,
+   visible from the start ---- */
+#supplements{border-top:1px solid var(--line);margin-top:30px;padding-top:10px}
+#supplements .task{margin-bottom:6px}
+#supplements details{margin-top:10px}
 
 /* ---- compact page header (the console is the top of the page) ---- */
 main{padding-top:12px;max-width:min(97vw,1680px)}
@@ -51,11 +59,13 @@ main{padding-top:12px;max-width:min(97vw,1680px)}
 /* ---- progress bar: the current question ("いまの問い") + the rail
    of arisen questions. There is no n/6 count any more: the left side
    names the question the learner is in, and the dots are the record
-   of questions that have ARISEN so far — a question's dot appears
-   only once the question is born (Q1 at the dive's landing, the
-   rest when the previous question is done). The dots keep the
-   [data-q] contract (aria-pressed = current, .done = completed)
-   and remain the quiet way back to a question already reached. */
+   of scenes that have ARISEN so far — a scene's dot appears only
+   once the scene is born (Q1 at the dive's landing, the rest when
+   the previous scene is traversed). The dots keep the [data-q]
+   contract (aria-pressed = current, .done = traversed, shown as
+   a small check) and remain the quiet way back to a scene already
+   reached. The dots carry no numbers: their names live in the
+   aria-labels and in the "いまの場面" title beside them. */
 #qrail{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:10px 0 12px;padding:7px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(17,31,48,.55)}
 .qnow{display:flex;align-items:baseline;gap:10px;min-width:0}
 .qnow b{color:var(--cyan);font-size:12.5px;letter-spacing:.08em;flex-shrink:0}
@@ -66,7 +76,13 @@ main{padding-top:12px;max-width:min(97vw,1680px)}
 .qdot{width:26px;height:26px;min-height:26px;padding:0;border-radius:50%;font-size:11.5px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
 .qdot.unborn{display:none}
 .qdot.done{border-color:rgba(255,198,107,.7);color:var(--gold)}
+.qdot.done::after{content:"✓";font-size:11px;line-height:1}
 .qdot[aria-pressed="true"]{background:var(--cyan);color:#09262b;border-color:var(--cyan);font-weight:700}
+/* the permanent deep-dive entrance: appears in the rail at unlock
+   and stays, so the deep dive can be re-entered from any scene */
+#qdeep{min-height:26px;padding:3px 12px;border-radius:999px;border:1px solid rgba(255,198,107,.65);background:rgba(255,198,107,.08);color:var(--gold);font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+#qdeep:hover{background:rgba(255,198,107,.16)}
+#qdeep[hidden]{display:none}
 
 /* ---- the birth of a question: a banner staged directly under the
    resident chart (console.js inserts #arise as the mini chart's next

@@ -1,5 +1,5 @@
-/* Console: a slim progress bar (the current question + the record of
-   questions that have arisen) + main monitor + output monitor +
+/* Console: a slim progress bar (the current scene + the record of
+   scenes that have arisen) + main monitor + output monitor +
    input deck at the top of the page. The Q0..Q5 sections (authored
    below the console in the HTML) are moved into the output monitor
    and shown one at a time, and each panel is then split by role:
@@ -9,15 +9,20 @@
    moves into the deck band under the monitors. The main monitor
    permanently hosts the Q0 instrument (q0three.js) and the
    persistent 3D stage (stage3d.js, in its [data-stage-slot="main"]).
-   Questions are not presented as a menu, and there is no n/6 gate:
-   a question ARISES when the previous one is done — its dot joins
-   the rail (the record of arisen questions, and the quiet way back
-   to them) and a banner stages the birth under the resident chart.
-   Q1 is not gated at all: it begins the moment the Q0 dive lands.
-   A question counts as done when its answer is opened, or (Q0) when
-   a measurement completes. Without this script the sections simply
-   stay in their authored scroll layout and the page remains fully
-   usable. */
+   Scenes are not presented as a menu: a scene ARISES as the learner
+   works — its dot joins the rail (the record of arisen scenes, and
+   the quiet way back to them) and a banner stages the birth under
+   the resident chart. Nothing is gated on the "answer" texts: a
+   scene counts as traversed once the learner has operated its
+   tools and reached its last step (Q0: once a measurement
+   completes), and traversing is what gives birth to the next
+   scene. Answers are pure reading — opening one changes nothing.
+   Sub-step back/next is free navigation in both directions.
+   Traversing the last scene unlocks the deep dive for good: its
+   section joins the page and a permanent entrance appears in the
+   rail. Q1 is not gated at all: it begins the moment the Q0 dive
+   lands. Without this script the sections simply stay in their
+   authored scroll layout and the page remains fully usable. */
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -27,18 +32,24 @@
   const q0view = $('console-q0view'), mainSlot = main.querySelector('[data-stage-slot="main"]');
   const fallbackEl = $('console-fallback');
 
-  /* ---- below the console stays out of existence until the chain
-     is complete: the deep-dive section and the footer are hidden
-     (not locked — simply not there) so scrolling mid-chain leads
-     nowhere and nobody wanders into steps without context. The
-     class is added here, by JS, so the no-JS authored layout keeps
-     everything reachable. Reveal happens once, from the deep-dive
-     banner's click (see the arising machinery below). ---- */
-  const belowEls = [$('deepdive'), document.querySelector('footer')].filter(Boolean);
-  belowEls.forEach(el => el.classList.add('below-locked'));
-  function revealBelow() {
-    if (!belowEls.some(el => el.classList.contains('below-locked'))) return;
-    belowEls.forEach(el => el.classList.remove('below-locked'));
+  /* ---- below the console: the deep dive stays out of existence
+     until the scenes are traversed (not locked — simply not
+     there), so scrolling mid-journey leads nowhere and nobody
+     wanders into steps without context. The class is added here,
+     by JS, so the no-JS authored layout keeps everything
+     reachable. The supplements section is NOT hidden: folded
+     reference reading does not look like a next step, so it may
+     sit below the console from the start. Unlocking is permanent
+     (see unlockDeep with the arising machinery below). ---- */
+  const deepEl = $('deepdive');
+  if (deepEl) deepEl.classList.add('below-locked');
+  let deepUnlocked = false;
+  function unlockDeep() {
+    if (deepUnlocked) return;
+    deepUnlocked = true;
+    if (deepEl) deepEl.classList.remove('below-locked');
+    const qd = $('qdeep');
+    if (qd) qd.hidden = false;
     /* the deep-dive tools sized themselves against a zero-size
        hidden box; a resize nudge lets them render for real */
     window.dispatchEvent(new Event('resize'));
@@ -164,20 +175,19 @@
     deck.classList.add('ready');
   }
 
-  /* ---- sub-steps: a question that carries more than one idea is
+  /* ---- sub-steps: a scene that carries more than one idea is
      split into steps of one operation -> one feeling. Only the
      current step's workspace blocks and deck controls are shown;
-     the resident chart stays put, and the parent question (its
-     title, its dot, its arising) is untouched — steps are progress
-     WITHIN a question, never a gate and never an n/N count. Each
-     step ends at its own answer fragment; opening it hands the one
-     glow to the deck's advance button (labelled with the next
-     step's heading), and opening the LAST step's answer finishes
-     the question as before. The advance button can be clicked at
-     any time, answered or not — the rail's "a record, not a gate"
-     rule applies inside questions too. ---- */
+     the resident chart stays put, and the parent scene (its title,
+     its dot, its arising) is untouched — steps are movement WITHIN
+     a scene, never a gate and never an n/N count. Back and next
+     are free navigation: either can be clicked at any time, in
+     any order, as often as wanted. Reaching the last step after
+     having operated the scene's tools is what counts the scene
+     as traversed (see the traversal machinery below); the answer
+     texts play no part in it. ---- */
   const SUBSTEPS = {};   /* q -> { headings, headTitle, backBtn, advance } */
-  const subState = {};   /* q -> { step, answered:Set } */
+  const subState = {};   /* q -> { step } */
   function ssMatch(list, step) {
     return list === 'all' || list.split(' ').includes(String(step));
   }
@@ -204,10 +214,13 @@
       adv.hidden = last;
       if (!last) {
         adv.textContent = '次へ：' + cfg.headings[st.step + 1] + ' →';
-        adv.classList.toggle('primary', st.answered.has(st.step));
+        adv.classList.add('primary');
       }
     }
     window.dispatchEvent(new Event('resize'));
+    /* Arriving at the last step may complete the traversal, if
+       the scene's tools were already operated on an earlier step. */
+    if (typeof maybeTraverse === 'function') maybeTraverse(q);
   }
   function buildSubsteps(q, headings) {
     const sec = panels[q];
@@ -247,40 +260,19 @@
       head.appendChild(back);
     }
     SUBSTEPS[q] = { headings, headTitle: title, backBtn: back, advance };
-    subState[q] = { step: 0, answered: new Set() };
-  }
-  /* Opening a step's answer: the last step's answer finishes the
-     question (markDone, as any answer did before); an earlier
-     step's answer hands the glow to the advance button. Answers
-     without a step (undecomposed questions) finish as before. */
-  function noteAnswerOpened(q, ans) {
-    const cfg = SUBSTEPS[q];
-    if (!cfg || !ans.dataset.ss) { markDone(q); return; }
-    const st = subState[q];
-    const step = Number(ans.dataset.ss);
-    st.answered.add(step);
-    if (step >= cfg.headings.length - 1) { markDone(q); return; }
-    if (deckPanels[q]) deckPanels[q].inputs.querySelectorAll('.primary')
-      .forEach(b => b.classList.remove('primary'));
-    applySubstep(q);
+    subState[q] = { step: 0 };
   }
   if (panels.q1) {
     const sec = panels.q1;
     const ws = sec.querySelectorAll('.workspace');
     tagSS(ws[0], '0');
     tagSS(sec.querySelector('h3'), 'none');
+    /* Three authored answers, one per step: what a peak is, what
+       the layer count does, what disorder does. */
     const answers = sec.querySelectorAll('.answer');
     tagSS(answers[0], '0');
-    /* The layers step gets its own short check fragment (new
-       microcopy, written for this split): the authored answers
-       cover steps 1 and 3, and the stack note covers this ground
-       only dynamically, so it is not an answer. */
-    const frag = document.createElement('div');
-    frag.className = 'answer';
-    frag.innerHTML = '<b>確かめ：</b>層が増えるほど、そろう角度に立つピークは高く、細くなる。ピークの形は、重なった層の数が作っている。';
-    answers[1].parentNode.insertBefore(frag, answers[1]);
-    tagSS(frag, '1');
-    tagSS(answers[1], '2');
+    tagSS(answers[1], '1');
+    tagSS(answers[2], '2');
     tagSS(ws[1].querySelector('.real'), '2');
     const recip = ws[1].querySelector('.reciprocal');
     tagSS(recip, '1 2');
@@ -315,21 +307,11 @@
     const ws = sec.querySelector('.workspace');
     tagSS(ws.querySelector('.real'), '1');
     tagSS(ws.querySelector('.reciprocal .controls-note'), '0');
-    /* The authored answer carries both ideas; split it at the
-       sentence boundary so each step ends at its own half. The
-       wording itself is untouched — only divided. */
-    const ans = sec.querySelector('.answer');
-    const marker = 'そして中央に原子が入ると';
-    const idx = ans.innerHTML.indexOf(marker);
-    if (idx > 0) {
-      const frag2 = document.createElement('div');
-      frag2.className = 'answer';
-      frag2.innerHTML = ans.innerHTML.slice(idx);
-      ans.innerHTML = ans.innerHTML.slice(0, idx);
-      ans.parentNode.insertBefore(frag2, ans.nextSibling);
-      tagSS(ans, '0');
-      tagSS(frag2, '1');
-    }
+    /* Two authored answers, one per step: the electron count sets
+       the heights; the centre atom makes peaks vanish. */
+    const answers = sec.querySelectorAll('.answer');
+    tagSS(answers[0], '0');
+    tagSS(answers[1], '1');
     if (deckPanels.q4) {
       const inp = deckPanels.q4.inputs;
       const atomBtn = inp.querySelector('[data-q4-atom]');
@@ -340,51 +322,83 @@
     buildSubsteps('q4', ['高さは、電子の多さできまる', '中央に原子が入ると、消えるピークがある']);
   }
   /* Q2's two folded explainers (そもそも2θ / ブラッグの図) are
-     deep-dive reading; in the console they live with the other
-     explainers, so Q2's panel is its one idea: the peak's place.
+     basic reference reading; in the console they live in the
+     supplements section below the console, folded from the start,
+     so Q2's panel is its one idea: the peak's place.
      (In the authored layout they stay inside Q2.) */
   if (panels.q2) {
-    const dd = $('deepdive');
-    if (dd) panels.q2.querySelectorAll(':scope > details').forEach(d => dd.appendChild(d));
+    const supp = $('supplements') || $('deepdive');
+    if (supp) panels.q2.querySelectorAll(':scope > details').forEach(d => supp.appendChild(d));
   }
 
-  /* ---- answers: hidden behind a toggle; opening one marks it done ---- */
-  const done = new Set();
-  function markDone(q) {
-    if (done.has(q)) return;
-    done.add(q);
-    /* Once a question is done, the deck's one glowing action becomes
-       the next-question CTA: any primary styling on the question's
-       own input buttons (Q1's align, Q3's add, ...) stands down.
-       Q0's start button is state-driven (refreshQ0) and its dive CTA
-       lives in the ctas, so neither is touched here. */
-    if (deckPanels[q]) deckPanels[q].inputs.querySelectorAll('.primary')
-      .forEach(b => b.classList.remove('primary'));
+  /* ---- traversal: a scene is traversed once the learner has
+     operated its tools and, for a decomposed scene, reached its
+     last step. Traversing gives birth to the next scene (NEXT /
+     born are declared with the arising machinery below; traversal
+     only happens on interaction, after the whole script has been
+     evaluated). The answer texts are NOT part of this: they can
+     be opened or left closed, at any time, without anything
+     depending on it. ---- */
+  const traversed = new Set();
+  const operated = new Set();
+  function atLastStep(q) {
+    const cfg = SUBSTEPS[q];
+    if (!cfg) return true;
+    return subState[q].step >= cfg.headings.length - 1;
+  }
+  function maybeTraverse(q) {
+    if (traversed.has(q) || !operated.has(q) || !atLastStep(q)) return;
+    markTraversed(q);
+  }
+  function markTraversed(q) {
+    if (traversed.has(q)) return;
+    traversed.add(q);
     const btn = document.querySelector(`#qrail [data-q="${q}"]`);
     if (btn) {
       btn.classList.add('done');
       const label = btn.getAttribute('aria-label');
-      if (label && !label.includes('完了')) btn.setAttribute('aria-label', label + '（完了）');
+      if (label && !label.includes('たどった')) btn.setAttribute('aria-label', label + '（たどった）');
     }
-    /* Finishing a question gives birth to the next one: its dot
-       joins the rail. (NEXT / born are declared with the arising
-       machinery below; markDone only runs on clicks, after the whole
-       script has been evaluated.) Q0 finishes into the dive instead,
-       so it has no NEXT entry — Q1 is born at the landing. */
+    /* Traversing a scene gives birth to the next one: its dot
+       joins the rail. Q0 traverses into the dive instead, so it
+       has no NEXT entry — Q1 is born at the landing. Traversing
+       the last scene unlocks the deep dive for good. */
     const nx = NEXT[q];
-    if (nx && nx !== 'deepdive' && !born.has(nx)) {
+    if (nx === 'deepdive') unlockDeep();
+    else if (nx && !born.has(nx)) {
       born.add(nx);
       paintDots();
     }
     refreshNext(q);
   }
+  /* Operating a scene's tools: range inputs fire 'input'; the
+     scene's own buttons fire 'click'. Navigation (answer toggles,
+     sub-step back/next, next-scene links) does not count as
+     operating — it is movement, not touching the phenomenon. */
+  function noteOperated(q) {
+    if (operated.has(q)) { maybeTraverse(q); return; }
+    operated.add(q);
+    maybeTraverse(q);
+  }
+  const NAV_SEL = '.answer-toggle, .substep-next, .substep-back, .nextq, .qdot, #qdeep';
+  for (const q of QS) {
+    if (q === 'q0') continue; // Q0 traverses on the measurement event
+    const roots = [panels[q], deckPanels[q] && deckPanels[q].root].filter(Boolean);
+    for (const root of roots) {
+      root.addEventListener('input', () => noteOperated(q));
+      root.addEventListener('click', e => {
+        const t = e.target;
+        if (!t || !t.closest) return;
+        if (t.closest('input, select, textarea')) { noteOperated(q); return; }
+        const b = t.closest('button');
+        if (b && !b.closest(NAV_SEL) && !b.classList.contains('answer-toggle')) noteOperated(q);
+      });
+    }
+  }
+  /* ---- answers: hidden behind a toggle; pure reading ---- */
   for (const q of QS) {
     const sec = panels[q];
     if (!sec) continue;
-    /* Every answer in the panel gets a toggle (a decomposed
-       question has one per sub-step); opening one is reported to
-       noteAnswerOpened, which finishes the question only at the
-       last step's answer. */
     sec.querySelectorAll('.answer').forEach(ans => {
       ans.hidden = true;
       const btn = document.createElement('button');
@@ -397,25 +411,28 @@
         ans.hidden = !open;
         btn.textContent = open ? '答えを閉じる' : '答えを見る';
         btn.setAttribute('aria-expanded', String(open));
-        if (open) noteAnswerOpened(q, ans);
       });
       ans.parentNode.insertBefore(btn, ans);
     });
   }
-  /* Q0's main action: a finished measurement also clears the question. */
-  window.addEventListener('q0-measured', () => markDone('q0'));
+  /* Q0's traversal: a finished measurement is having operated
+     the instrument and seen the chart grow. */
+  window.addEventListener('q0-measured', () => markTraversed('q0'));
 
-  /* ---- the next question ARISES; it is never a menu item. When a
-     question is done, its successor is born: its dot joins the rail
-     (paintDots — the rail is the record of questions that have
-     arisen, not a gate) and a banner stages the birth directly under
-     the resident chart, because the chart is where the finished
-     question's result lives — the result itself poses the next
-     question. The banner is the one glowing "next thing to press";
-     the authored .nextq links retire inside the console (they still
-     serve the no-JS authored layout). Q0 has no successor banner:
-     its continuation is the dive, staged by the flow CTA and by the
-     landing itself, which selects Q1 directly. ---- */
+  /* ---- the next scene ARISES; it is never a menu item. When a
+     scene is traversed, its successor is born: its dot joins the
+     rail (paintDots — the rail is the record of scenes that have
+     arisen, not a gate) and a banner stages the birth directly
+     under the resident chart, because the chart is where the
+     traversed scene's result lives — the result itself poses the
+     next question. The banner is a one-time staging of the birth,
+     not an entrance: born dots stay clickable forever, and the
+     deep dive, once unlocked, keeps a permanent entrance in the
+     rail (#qdeep) whether or not its banner was ever clicked.
+     The authored .nextq links retire inside the console (they
+     still serve the no-JS authored layout). Q0 has no successor
+     banner: its continuation is the dive, staged by the flow CTA
+     and by the landing itself, which selects Q1 directly. ---- */
   const NEXT = { q1: 'q2', q2: 'q3', q3: 'q4', q4: 'q5', q5: 'deepdive' };
   const ARISE = {
     q2: 'このピークの角度って、どう決まってる？',
@@ -424,10 +441,10 @@
     q5: 'もう少し複雑な結晶なら、どうなるん？',
     deepdive: '深掘り：もっと触る・実務の話'
   };
-  const born = new Set(['q0']);    /* questions that have arisen */
-  const visited = new Set(['q0']); /* questions actually entered */
+  const born = new Set(['q0']);    /* scenes that have arisen */
+  const visited = new Set(['q0']); /* scenes actually entered */
   let current = 'q0';
-  let deepAriseUsed = false;
+  let deepBannerUsed = false;
   const ariseEl = document.createElement('button');
   ariseEl.type = 'button';
   ariseEl.id = 'arise';
@@ -441,11 +458,14 @@
   }
   function refreshArise() {
     const nx = NEXT[current];
-    /* The birth banner shows once: while the learner is still on the
-       question that gave birth, and until the new question is entered
-       (by the banner, by its dot, or by a deep link). */
-    const show = !!nx && done.has(current) &&
-      (nx === 'deepdive' ? !deepAriseUsed : (born.has(nx) && !visited.has(nx)));
+    /* The birth banner shows once: while the learner is still on
+       the scene that gave birth, and until the new scene is
+       entered (by the banner, by its dot, or by a deep link). For
+       the deep dive the banner only announces the unlock — the
+       entrance itself is the permanent rail button, so missing
+       the banner loses nothing. */
+    const show = !!nx && traversed.has(current) &&
+      (nx === 'deepdive' ? (deepUnlocked && !deepBannerUsed) : (born.has(nx) && !visited.has(nx)));
     ariseTarget = show ? nx : null;
     ariseEl.hidden = !show;
     if (show) {
@@ -460,21 +480,26 @@
       ariseEl.appendChild(t);
     }
   }
+  function goDeep() {
+    deepBannerUsed = true;
+    refreshArise();
+    const dd = document.getElementById('deepdive');
+    if (dd) dd.scrollIntoView({ block: 'start' });
+  }
   ariseEl.addEventListener('click', () => {
     const t = ariseTarget;
     if (!t) return;
-    if (t === 'deepdive') {
-      deepAriseUsed = true;
-      refreshArise();
-      revealBelow();
-      const dd = document.getElementById('deepdive');
-      if (dd) dd.scrollIntoView({ block: 'start' });
-      return;
-    }
+    if (t === 'deepdive') { goDeep(); return; }
     select(t, { scroll: true });
   });
-  /* Kept as the single refresh entry point for markDone / refreshQ0:
-     the arising state is derived from done/born/visited/current. */
+  /* The permanent deep-dive entrance in the rail: appears at
+     unlock and never goes away, so the deep dive can be re-entered
+     after wandering back to any earlier scene. */
+  const qdeepBtn = $('qdeep');
+  if (qdeepBtn) qdeepBtn.addEventListener('click', goDeep);
+  /* Kept as the single refresh entry point for markTraversed /
+     refreshQ0: the arising state is derived from
+     traversed/born/visited/current. */
   function refreshNext() { refreshArise(); }
   paintDots();
 
@@ -569,7 +594,7 @@
 
   /* ---- selection state machine ---- */
   const TITLES = {
-    q0: 'まず測ってみる',
+    q0: '装置で測ってみる',
     q1: 'ピークってそもそもなんなん？',
     q2: 'ある角度って、どう決まってるん？',
     q3: 'なんで複数ピーク出るん？',
@@ -588,7 +613,7 @@
     visited.add(q);
     document.querySelectorAll('#qrail [data-q]').forEach(b =>
       b.setAttribute('aria-pressed', String(b.dataset.q === q)));
-    if (nowNum) nowNum.textContent = '問い ' + QS.indexOf(q);
+    if (nowNum) nowNum.textContent = 'いまの場面';
     if (nowTitle) nowTitle.textContent = TITLES[q];
     for (const id of QS) if (panels[id]) panels[id].hidden = id !== q;
     for (const id of QS) if (deckPanels[id]) deckPanels[id].root.hidden = id !== q;
