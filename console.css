@@ -29,6 +29,14 @@
    monitor (the stage) takes essentially all of the extra width:
    at 1920px the stage column is ~1186px (was ~659px at 1180px). */
 
+/* ---- below the console: nothing exists down there until the
+   chain (Q0..Q5) is complete. console.js tags #deepdive and the
+   footer with .below-locked at startup and removes the class when
+   the deep-dive banner is clicked, so mid-chain scrolling finds
+   no mysterious steps waiting below. Without JS the class is
+   never added and the authored layout keeps everything reachable. */
+.below-locked{display:none!important}
+
 /* ---- compact page header (the console is the top of the page) ---- */
 main{padding-top:12px;max-width:min(97vw,1680px)}
 .intro{margin:10px 0 2px}
@@ -114,6 +122,11 @@ main{padding-top:12px;max-width:min(97vw,1680px)}
 .substep-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 2px}
 .substep-title{color:var(--cyan);font-size:14.5px;font-weight:650}
 .substep-back{min-height:30px;padding:3px 9px;font-size:12px;color:var(--muted);flex-shrink:0}
+.substep-back:disabled{opacity:.45;cursor:default}
+/* In the deck the back button sits beside the advance button as one
+   back/next pair (console.js moves it there); it is always rendered
+   and only disabled on the first step. */
+#console-deck .substep-back{white-space:nowrap;min-height:38px;padding:7px 12px;font-size:13.5px}
 #console-sub .ss-hide,
 #console-deck .ss-hide{display:none!important}
 #console-deck .substep-next{white-space:nowrap}

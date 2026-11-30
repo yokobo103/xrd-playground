@@ -27,6 +27,23 @@
   const q0view = $('console-q0view'), mainSlot = main.querySelector('[data-stage-slot="main"]');
   const fallbackEl = $('console-fallback');
 
+  /* ---- below the console stays out of existence until the chain
+     is complete: the deep-dive section and the footer are hidden
+     (not locked — simply not there) so scrolling mid-chain leads
+     nowhere and nobody wanders into steps without context. The
+     class is added here, by JS, so the no-JS authored layout keeps
+     everything reachable. Reveal happens once, from the deep-dive
+     banner's click (see the arising machinery below). ---- */
+  const belowEls = [$('deepdive'), document.querySelector('footer')].filter(Boolean);
+  belowEls.forEach(el => el.classList.add('below-locked'));
+  function revealBelow() {
+    if (!belowEls.some(el => el.classList.contains('below-locked'))) return;
+    belowEls.forEach(el => el.classList.remove('below-locked'));
+    /* the deep-dive tools sized themselves against a zero-size
+       hidden box; a resize nudge lets them render for real */
+    window.dispatchEvent(new Event('resize'));
+  }
+
   /* ---- assemble: move the authored sections into the sub monitor ---- */
   const panels = {};
   for (const q of QS) {
@@ -180,7 +197,7 @@
     if (deckPanels[q]) deckPanels[q].inputs.querySelectorAll('[data-ss]').forEach(el =>
       el.classList.toggle('ss-hide', !ssMatch(el.dataset.ss, st.step)));
     if (cfg.headTitle) cfg.headTitle.textContent = cfg.headings[st.step];
-    if (cfg.backBtn) cfg.backBtn.style.visibility = st.step > 0 ? '' : 'hidden';
+    if (cfg.backBtn) cfg.backBtn.disabled = st.step === 0;
     const adv = cfg.advance;
     if (adv) {
       const last = st.step >= cfg.headings.length - 1;
@@ -203,15 +220,21 @@
     back.type = 'button';
     back.className = 'substep-back';
     back.textContent = '← 前のステップ';
+    back.disabled = true;
     back.addEventListener('click', () => {
       const st = subState[q];
       if (st.step > 0) { st.step--; applySubstep(q); }
     });
     head.appendChild(title);
-    head.appendChild(back);
     sec.insertBefore(head, sec.querySelector('.workspace'));
     let advance = null;
     if (deckPanels[q]) {
+      /* The way back lives in the deck, right beside the advance
+         button — the panel-head copy was too easy to miss, which
+         made the steps feel one-way. It is always rendered (and
+         simply disabled on the first step), so the pair reads as
+         one control: back / next. */
+      deckPanels[q].ctas.appendChild(back);
       advance = document.createElement('button');
       advance.type = 'button';
       advance.className = 'substep-next';
@@ -220,6 +243,8 @@
         if (st.step < headings.length - 1) { st.step++; applySubstep(q); }
       });
       deckPanels[q].ctas.appendChild(advance);
+    } else {
+      head.appendChild(back);
     }
     SUBSTEPS[q] = { headings, headTitle: title, backBtn: back, advance };
     subState[q] = { step: 0, answered: new Set() };
@@ -260,16 +285,25 @@
     const recip = ws[1].querySelector('.reciprocal');
     tagSS(recip, '1 2');
     const labels = recip.querySelectorAll(':scope > .section-label');
-    tagSS(labels[0], '1');
-    tagSS($('q1-waves'), '1');
-    tagSS(labels[1], '2');
-    tagSS($('q1-stack'), '2');
-    tagSS($('q1-stack-note'), '2');
+    /* The wave strip and the stack chart serve steps 1 and 2 alike:
+       step 1 reads the peak growing in them as layers are added at
+       the aligned angle, step 2 reads the phases drifting and the
+       peak dying as the stacking disorders — hiding either in its
+       step left that step with nothing to look at. */
+    tagSS(labels[0], '1 2');
+    tagSS($('q1-waves'), '1 2');
+    tagSS(labels[1], '1 2');
+    tagSS($('q1-stack'), '1 2');
+    tagSS($('q1-stack-note'), '1 2');
     if (deckPanels.q1) {
       const inp = deckPanels.q1.inputs;
       tagSS(inp.querySelector('#q1-d').closest('.ctl'), '0');
-      tagSS(inp.querySelector('#q1-ang').closest('.ctl'), '0');
-      tagSS($('q1-align').closest('.button-row'), '0');
+      /* The angle stays on the deck in the layers step too: the
+         contrast that step exists for — sweep the layer count AT
+         the aligned angle and watch the peak grow — is impossible
+         if the angle is locked away in step 0. */
+      tagSS(inp.querySelector('#q1-ang').closest('.ctl'), '0 1');
+      tagSS($('q1-align').closest('.button-row'), '0 1');
       tagSS(inp.querySelector('#q1-layers').closest('.ctl'), '1');
       tagSS(inp.querySelector('#q1-jitter').closest('.ctl'), '2');
       tagSS($('q1-reset'), 'all');
@@ -418,7 +452,7 @@
       ariseEl.innerHTML = '';
       const k = document.createElement('span');
       k.className = 'arise-kicker';
-      k.textContent = nx === 'deepdive' ? '問いの鎖の先へ' : '新しい問いが生まれた';
+      k.textContent = nx === 'deepdive' ? '深掘りがひらいた' : '新しい問いが生まれた';
       const t = document.createElement('span');
       t.className = 'arise-text';
       t.textContent = ARISE[nx] + ' →';
@@ -432,6 +466,7 @@
     if (t === 'deepdive') {
       deepAriseUsed = true;
       refreshArise();
+      revealBelow();
       const dd = document.getElementById('deepdive');
       if (dd) dd.scrollIntoView({ block: 'start' });
       return;

@@ -334,7 +334,7 @@
      twoTheta for the geometry), and its lattice is rebuilt with the
      current layer count, so stacking layers is visible on the main
      monitor itself, not only in the 2D stack curve. */
-  if(window.Q0Three&&Q0Three.q1) Q0Three.q1({d:q1.d, twoTheta:q1.twoTheta, layers:q1.layers}); }
+  if(window.Q0Three&&Q0Three.q1) Q0Three.q1({d:q1.d, twoTheta:q1.twoTheta, layers:q1.layers, jitter:q1.jitter}); }
  function q1Render(){ q1Scene(); q1Detector(); q1Waves(); q1Stack(); q1Stage(); miniChart('q1');
   $('q1-d-value').textContent=q1.d.toFixed(2)+' Å';
   $('q1-ang-value').textContent=q1.twoTheta.toFixed(2)+'°';

@@ -513,8 +513,16 @@ function init(renderer) {
       const a = mode === 'q3' ? (s.mode === 'nacl' ? 5.64 : 4) : (s.a != null ? s.a : 4);
       const center = mode === 'q3' ? 0 : (s.center || 0);
       const checker = mode === 'q3' && s.mode === 'nacl';
-      const r = mode === 'q4' ? 0.16 * Math.min(1.2, Math.max(0.7, Math.sqrt(s.escale || 1))) : 0.16;
-      const { ls, corners, centres } = cubicAtoms(a, { checker, r });
+      /* Q4's electron count, read on the atoms themselves: the
+         radius follows escale almost linearly (the old sqrt curve
+         moved it by barely ±10%, which read as no change at all)
+         and the atoms' brightness follows too — more electrons,
+         visibly bigger and brighter cloud; fewer, smaller and dimmer. */
+      const r = mode === 'q4' ? 0.16 * Math.min(1.25, Math.max(0.6, s.escale || 1)) : 0.16;
+      const color = mode === 'q4'
+        ? '#' + new THREE.Color(0x62e6e0).multiplyScalar(0.7 + 0.3 * (s.escale || 1)).getHexString()
+        : undefined;
+      const { ls, corners, centres } = cubicAtoms(a, { checker, r, color });
       setAtoms(corners, atoms);
       if (center > 0.001) { centerMat.opacity = center; setAtoms(centres, centerAtoms); }
       if (mode === 'q3') {

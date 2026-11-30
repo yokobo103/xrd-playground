@@ -323,20 +323,34 @@ function init(renderer) {
     return g;
   }
 
-  /* The builders take Q1's layer count: the stack keeps the height it
-     has always had (the framing the cameras were tuned against), and
-     the layer spacing inside it thins as layers are stacked — the
-     in-plane grid never changes. At the default count (6) the salt
+  /* The builders take Q1's layer count: up to the default count the
+     stack keeps the height it has always had (the framing the
+     cameras were tuned against) and the layer spacing inside it
+     thins as layers are stacked; beyond it the stack grows a little
+     (layerGrow below) so the layers stay readable — the in-plane
+     grid never changes. At the default count (6) the salt
      build is atom-for-atom the one the dive has always landed in
      (6 levels at 0.55), and so is the metal build (cells = 3 gives
      its usual 7 sheet levels at 0.4); the big cell, formerly a fixed
      4 levels, now stacks the requested count into the same span. */
   let layerCount = 6;
+  /* Above the default 6 layers the stack may grow a little taller
+     (up to +30% at 12): with the total height frozen, a 12-layer
+     stack squeezed its spacing below the atoms' own diameter and
+     read as solid columns instead of layers. At 6 and below the
+     factor is exactly 1, so the dive's landing build is unchanged,
+     atom for atom. rScale shrinks the atoms just enough to keep a
+     visible gap between layers whenever the spacing still runs
+     tight (and is likewise exactly 1 at the default build). */
+  const layerGrow = nL => 1 + 0.3 * Math.max(0, (nL - 6) / 6);
+  const rScale = (spacing, r) => Math.min(1, Math.max(0.8, spacing / (2 * r)));
   const LATTICES = {
     /* Salt: rock-salt-like alternation of two atom kinds. */
     rocksalt(nL) {
-      const nx = 6, nz = 6, lsXZ = 0.55, spanY = 5 * 0.55, A = [], B = [];
+      const nx = 6, nz = 6, lsXZ = 0.55, A = [], B = [];
+      const spanY = 5 * 0.55 * layerGrow(nL);
       const lsY = nL > 1 ? spanY / (nL - 1) : lsXZ;
+      const rS = rScale(lsY, 0.16);
       const hx = (nx - 1) * lsXZ / 2, hz = (nz - 1) * lsXZ / 2, hy = spanY / 2;
       for (let i = 0; i < nx; i++) for (let j = 0; j < nL; j++) for (let k = 0; k < nz; k++)
         ((i + j + k) % 2 === 0 ? A : B).push([i * lsXZ - hx, j * lsY - hy, k * lsXZ - hz]);
@@ -344,8 +358,8 @@ function init(renderer) {
       for (let j = 0; j < nL; j++) layers.push(j * lsY - hy);
       return latticeGroup({
         sets: [
-          { positions: A, r: 0.16, color: 0x9a86f0, metalness: 0.05, roughness: 0.32 },
-          { positions: B, r: 0.16, color: 0x86d68a, metalness: 0.05, roughness: 0.38 }
+          { positions: A, r: 0.16 * rS, color: 0x9a86f0, metalness: 0.05, roughness: 0.32 },
+          { positions: B, r: 0.16 * rS, color: 0x86d68a, metalness: 0.05, roughness: 0.38 }
         ],
         layers, sheetSize: 4.6, topR: 0.16
       });
@@ -354,12 +368,15 @@ function init(renderer) {
        The stacking follows the original build's exact pattern (the
        centre atoms sit on the corner levels above the first, and
        sheets also mark the empty half levels), rescaled so the span
-       stays 2.4 at any layer count: cells = round((n-1)/2) makes the
+       stays 2.4 up to the default count (and grows a little beyond
+       it, see layerGrow): cells = round((n-1)/2) makes the
        sheet count the odd number nearest the request, and at the
        default 6 (cells = 3) the build is atom-for-atom the original. */
     bcc(nL) {
-      const cellsXZ = 3, lsXZ = 0.8, spanY = 2.4;
+      const cellsXZ = 3, lsXZ = 0.8;
+      const spanY = 2.4 * layerGrow(nL);
       const cy = Math.max(1, Math.round((nL - 1) / 2)), u = spanY / cy;
+      const rS = rScale(u, 0.17);
       const hx = cellsXZ * lsXZ / 2, hy = spanY / 2, corners = [], centres = [];
       for (let i = 0; i <= cellsXZ; i++) for (let j = 0; j <= cy; j++) for (let k = 0; k <= cellsXZ; k++)
         corners.push([i * lsXZ - hx, j * u - hy, k * lsXZ - hx]);
@@ -368,21 +385,23 @@ function init(renderer) {
       const layers = [];
       for (let j = 0; j <= 2 * cy; j++) layers.push(j * (u / 2) - hy);
       return latticeGroup({
-        sets: [{ positions: corners.concat(centres), r: 0.17, color: 0x8fb4d8, metalness: 0.35, roughness: 0.3 }],
+        sets: [{ positions: corners.concat(centres), r: 0.17 * rS, color: 0x8fb4d8, metalness: 0.35, roughness: 0.3 }],
         layers, sheetSize: 3.6, topR: 0.17
       });
     },
     /* Big cell: simple lattice with wide spacing. */
     simple(nL) {
-      const nx = 4, nz = 4, lsXZ = 0.95, spanY = 3 * 0.95;
+      const nx = 4, nz = 4, lsXZ = 0.95;
+      const spanY = 3 * 0.95 * layerGrow(nL);
       const lsY = nL > 1 ? spanY / (nL - 1) : lsXZ;
+      const rS = rScale(lsY, 0.19);
       const hx = (nx - 1) * lsXZ / 2, hz = (nz - 1) * lsXZ / 2, hy = spanY / 2, pos = [];
       for (let i = 0; i < nx; i++) for (let j = 0; j < nL; j++) for (let k = 0; k < nz; k++)
         pos.push([i * lsXZ - hx, j * lsY - hy, k * lsXZ - hz]);
       const layers = [];
       for (let j = 0; j < nL; j++) layers.push(j * lsY - hy);
       return latticeGroup({
-        sets: [{ positions: pos, r: 0.19, color: 0xf2c979, metalness: 0.1, roughness: 0.38 }],
+        sets: [{ positions: pos, r: 0.19 * rS, color: 0xf2c979, metalness: 0.1, roughness: 0.38 }],
         layers, sheetSize: 4.4, topR: 0.19
       });
     }
@@ -591,7 +610,7 @@ function init(renderer) {
   /* The d (angstrom) the landed lattice is built at. The Q1 slider
      stretches the lattice's layers by d / Q1_BASE_D (stretchedBuild). */
   const Q1_BASE_D = 4;
-  const q1State = { d: 4, twoTheta: (window.TOYS && window.TOYS.alignedAngle) ? window.TOYS.alignedAngle(4, 1) : 22.21 };
+  const q1State = { d: 4, twoTheta: (window.TOYS && window.TOYS.alignedAngle) ? window.TOYS.alignedAngle(4, 1) : 22.21, jitter: 0 };
   const HIT_TINTS = [0xffc66b, 0xff6b57];
   const _white = new THREE.Color(0xffffff), _tint = new THREE.Color(), _dummy = new THREE.Object3D();
 
@@ -653,6 +672,39 @@ function init(renderer) {
     rayGroup.visible = on && !!rayPick;
     if (lattice) lattice.userData.waveTubes.forEach(t => { t.visible = !on; });
   }
+  /* Q1's disorder, drawn on the lattice itself: each atom layer is
+     shifted along the stack by the same per-plane deviation series
+     the 2D toys use (TOYS.planeOffsets with the shared seed), scaled
+     from model angstrom into the build's own layer spacing — so as
+     the jitter slider rises, the landed lattice's layers visibly
+     drift off their ideal levels by exactly the irregularity whose
+     phase drift the wave strip draws. Mutates the (fresh) stretched
+     position arrays; returns an interpolator for sheet levels, or
+     null when there is no jitter to draw. */
+  function jitterDeviations(stretched) {
+    const jit = q1State.jitter || 0;
+    if (jit <= 0.001 || !window.TOYS || !TOYS.planeOffsets) return null;
+    const keyOf = y => Math.round(y * 10000);
+    const seen = new Map();
+    stretched.sets.forEach(s => s.positions.forEach(p => { if (!seen.has(keyOf(p[1]))) seen.set(keyOf(p[1]), p[1]); }));
+    const levels = [...seen.values()].sort((a, b) => a - b);
+    const L = levels.length;
+    if (L < 2) return null;
+    const offs = TOYS.planeOffsets(L, q1State.d, jit, 1234);
+    const spacing = (levels[L - 1] - levels[0]) / (L - 1);
+    const dev = offs.map((x, j) => (x - j * q1State.d) * (spacing / q1State.d));
+    const idxOf = y => {
+      let best = 0, bd = Infinity;
+      levels.forEach((lv, j) => { const dd = Math.abs(lv - y); if (dd < bd) { bd = dd; best = j; } });
+      return best;
+    };
+    stretched.sets.forEach(s => s.positions.forEach(p => { p[1] += dev[idxOf(p[1])]; }));
+    return y => {
+      const f = Math.max(0, Math.min(L - 1, (y - levels[0]) / spacing));
+      const j = Math.min(L - 2, Math.floor(f)), t = f - j;
+      return dev[j] * (1 - t) + dev[j + 1] * t;
+    };
+  }
   /* Push the current d into the landed lattice itself: rewrite every
      instance matrix from the pristine build at the stretched layer
      positions, point userData.sets at those positions (the ray pick,
@@ -661,6 +713,7 @@ function init(renderer) {
      the identity — the landed lattice is exactly the dive's lattice. */
   function applyLayerStretch() {
     const stretched = stretchedBuild(lattice.userData.build, q1State.d / Q1_BASE_D);
+    const sheetDev = jitterDeviations(stretched);
     lattice.userData.sets.forEach((set, si) => {
       const arr = stretched.sets[si].positions;
       set.positions = arr;
@@ -674,7 +727,10 @@ function init(renderer) {
       set.mesh.instanceMatrix.needsUpdate = true;
     });
     if (lattice.userData.sheets) {
-      lattice.userData.sheets.forEach(sh => { sh.position.y = stretched.sy(sh.userData.baseY); });
+      lattice.userData.sheets.forEach(sh => {
+        const y = stretched.sy(sh.userData.baseY);
+        sh.position.y = sheetDev ? y + sheetDev(y) : y;
+      });
     }
     return stretched;
   }
@@ -1071,9 +1127,10 @@ function init(renderer) {
     if (!st) return;
     if (st.d != null) q1State.d = st.d;
     if (st.twoTheta != null) q1State.twoTheta = st.twoTheta;
+    if (st.jitter != null) q1State.jitter = st.jitter;
     /* A changed layer count rebuilds the lattice (which re-runs the
        ray build itself when landed); otherwise just refresh the rays
-       for the new d / angle. */
+       for the new d / angle / jitter. */
     const rebuilt = st.layers != null && setLayers(st.layers);
     if (viewState === 'micro' && !rebuilt) buildMicroRays();
   }
