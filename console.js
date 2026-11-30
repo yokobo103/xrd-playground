@@ -11,8 +11,12 @@
    persistent 3D stage (stage3d.js, in its [data-stage-slot="main"]).
    Scenes are not presented as a menu: a scene ARISES as the learner
    works — its dot joins the rail (the record of arisen scenes, and
-   the quiet way back to them) and a banner stages the birth under
-   the resident chart. Nothing is gated: not on the "answer"
+   the quiet way back to them) and a banner under the resident
+   chart announces the birth — a notice, never an entrance.
+   Every forward action (測る, the dive, 装置に戻る, sub-step
+   next, the next-scene CTA) lives at the deck's right end, in
+   the same place in every scene, so the way forward never
+   moves. Nothing is gated: not on the "answer"
    texts, and not on having operated a scene's tools. A scene
    gives birth to the next by ARRIVAL alone — reaching its last
    step, or, for a scene without steps, simply entering it
@@ -88,9 +92,10 @@
      apart. The experiments (A/B/C) and the final quiz become
      scene q6 — a synthetic panel built here from the authored
      pieces (its stage picker moves to the deck below) — and the
-     planes section (#origin) becomes scene q7 as it stands: its
-     3D stage slot is not touched, so stage3d.js keeps finding it
-     wherever the section lives. The remaining deep-dive reading
+     planes section (#origin) becomes scene q7: its panel-side
+     stage slot is removed, because its 3D stage plays on the
+     main monitor like every other scene's (Stage3D.show('q7')
+     hosts the origin mode there). The remaining deep-dive reading
      (geometry, orientation, the model notes) moves into the
      supplements, folded like the rest of the reference matter.
      The emptied #deepdive shell is removed. ---- */
@@ -112,7 +117,11 @@
     sub.appendChild(sec6);
     panels.q6 = sec6;
     const org = $('origin');
-    if (org) { sub.appendChild(org); panels.q7 = org; }
+    if (org) {
+      org.querySelectorAll('[data-stage-slot]').forEach(s => s.remove());
+      sub.appendChild(org);
+      panels.q7 = org;
+    }
     const supp = $('supplements');
     if (supp) deepEl.querySelectorAll(':scope > details').forEach(d => supp.appendChild(d));
     deepEl.remove();
@@ -181,7 +190,11 @@
     if (panels.q0) {
       q0SampleCtl = grouped(rowOf(panels.q0.querySelector('[data-q0-sample]')));
       put('q0', q0SampleCtl);
-      put('q0', rowOf($('q0-start')));
+      /* 測る is a forward action: it sits at the deck's right end
+         (the ctas), with the dive CTA and the return forwarder —
+         not among the input controls. */
+      const startRow = rowOf($('q0-start'));
+      if (startRow) deckPanels.q0.ctas.appendChild(startRow);
     }
     if (panels.q1) {
       put('q1', sliderCtl('q1-d'));
@@ -441,7 +454,7 @@
     maybeDone(q);
     maybeTraverse(q);
   }
-  const NAV_SEL = '.answer-toggle, .substep-next, .substep-back, .nextq, .qdot, #qdeep';
+  const NAV_SEL = '.answer-toggle, .substep-next, .substep-back, .nextq, .qdot, #qdeep, .next-scene-cta, .q0-backfwd';
   for (const q of QS) {
     if (q === 'q0') continue; // Q0 traverses on the measurement event
     const roots = [panels[q], deckPanels[q] && deckPanels[q].root].filter(Boolean);
@@ -490,16 +503,21 @@
   /* ---- the next scene ARISES; it is never a menu item. When a
      scene's arrival completes, its successor is born: its dot joins the
      rail (paintDots — the rail is the record of scenes that have
-     arisen, not a gate) and a banner stages the birth at the top
-     of the output monitor, under the resident chart when it is
-     showing — the result itself poses the next question. The
-     banner is a one-time staging of the birth, not an entrance:
-     born dots stay clickable forever, so no entrance ever
-     depends on having seen a banner. The authored .nextq links
-     retire inside the console (they still serve the no-JS
-     authored layout). Q0 has no successor banner: its
-     continuation is the dive, staged by the flow CTA and by the
-     landing itself, which selects Q1 directly. ---- */
+     arisen, not a gate) and a banner announces the birth at the
+     top of the output monitor, under the resident chart when it
+     is showing — the result itself poses the next question. The
+     banner is a NOTICE, not an entrance: it is not clickable.
+     The entrance is the next-scene CTA at the deck's right end
+     (created with the other forward actions below), the same
+     place the forward button has been since 測る — an entrance
+     that appears somewhere new mid-chain is how the learner
+     gets lost. Born dots stay clickable forever too, so no
+     entrance ever depends on having seen the banner. The
+     authored .nextq links retire inside the console (they still
+     serve the no-JS authored layout). Q0 has no successor
+     banner or CTA: its continuation is the dive, staged by the
+     flow CTA and by the landing itself, which selects Q1
+     directly. ---- */
   /* The birth order is its own layer, independent of scene ids:
      what a scene IS (its panel, its 3D stage, its deep link)
      never changes — only the sequence in which scenes arise.
@@ -524,22 +542,30 @@
   const born = new Set(['q0']);    /* scenes that have arisen */
   const visited = new Set(['q0']); /* scenes actually entered */
   let current = 'q0';
-  const ariseEl = document.createElement('button');
-  ariseEl.type = 'button';
+  const ariseEl = document.createElement('div');
   ariseEl.id = 'arise';
+  ariseEl.setAttribute('role', 'status');
   ariseEl.hidden = true;
   if (miniWrap && miniWrap.parentNode === sub) sub.insertBefore(ariseEl, miniWrap.nextSibling);
   else sub.insertBefore(ariseEl, sub.firstChild);
   let ariseTarget = null;
+  /* The next-scene CTAs, one per deck panel, populated with the
+     forward actions further down; refreshArise only ever shows
+     the current scene's. Declared here so the early refreshQ0 /
+     refreshArise calls during setup find an empty map, not a
+     TDZ error. */
+  const nextCtas = {};
   function paintDots() {
     document.querySelectorAll('#qrail [data-q]').forEach(b =>
       b.classList.toggle('unborn', !born.has(b.dataset.q)));
   }
   function refreshArise() {
     const nx = NEXT[current];
-    /* The birth banner shows once: while the learner is still on
-       the scene that gave birth, and until the new scene is
-       entered (by the banner, by its dot, or by a deep link). */
+    /* The birth shows once: while the learner is still on the
+       scene that gave birth, and until the new scene is entered
+       (by the deck CTA, by its dot, or by a deep link). The
+       banner carries the news; the CTA at the deck's right end
+       carries the action. */
     const show = !!nx && arrived.has(current) && born.has(nx) && !visited.has(nx);
     ariseTarget = show ? nx : null;
     ariseEl.hidden = !show;
@@ -550,16 +576,15 @@
       k.textContent = '新しい問いが生まれた';
       const t = document.createElement('span');
       t.className = 'arise-text';
-      t.textContent = ARISE[nx] + ' →';
+      t.textContent = ARISE[nx];
       ariseEl.appendChild(k);
       ariseEl.appendChild(t);
     }
+    for (const q of QS) {
+      const c = nextCtas[q];
+      if (c) c.hidden = !(show && q === current);
+    }
   }
-  ariseEl.addEventListener('click', () => {
-    const t = ariseTarget;
-    if (!t) return;
-    select(t, { scroll: true });
-  });
   /* Kept as the single refresh entry point for maybeTraverse /
      refreshQ0: the arising state is derived from
      arrived/born/visited/current. */
@@ -582,8 +607,13 @@
      deck's flow CTA, which forwards its clicks to this real
      button. The main-monitor copy is hidden so the same action never
      appears twice (and never lingers, disabled, while landed). The
-     return path stays single too: #q0-back in the main monitor. */
+     return path is single too, and it also lives at the deck's
+     right end: the .q0-backfwd forwarders (created below) click
+     the real #q0-back, whose main-monitor copy is kept hidden —
+     q0three re-shows it on every landing, so refreshQ0 forces
+     it back down on every sync. */
   if (diveBtn) diveBtn.style.display = 'none';
+  if (backBtn) backBtn.style.display = 'none';
   let q0MeasuredFlag = false, q0Measuring = false,
       q0NeedsDive = false, q0Dived = false, q0WasAway = false;
   let diveCta = null;
@@ -599,6 +629,11 @@
     slot.appendChild(diveCta);
     (deckPanels.q0 ? deckPanels.q0.ctas : panels.q0).appendChild(slot);
   }
+  /* The 装置に戻る forwarders (deck q0 + deck q1), populated with
+     the forward actions further down; refreshQ0 shows them
+     exactly while landed. Declared before refreshQ0 so its
+     first call finds an empty list, not a TDZ error. */
+  const backFwds = [];
   const q0Away = () => !!(window.Q0Three && Q0Three.isDiving());
   function q0State() {
     if (q0Measuring) return 'measuring';
@@ -621,6 +656,13 @@
        in the returned state it sits in the deck as the quiet
        "measure another sample" choice. */
     if (q0SampleCtl) q0SampleCtl.style.display = st === 'returned' ? '' : 'none';
+    /* The return action sits at the deck's right end, not in the
+       main monitor: keep q0three's own copy down (it re-shows it
+       on landing; setting the same value again is not a mutation,
+       so the observer sync settles), and show the forwarders
+       exactly while landed (the micro state). */
+    if (backBtn) backBtn.style.display = 'none';
+    for (const b of backFwds) b.hidden = st !== 'micro';
     if (stepsEl) {
       const map = {
         pick:      ['current', '', ''],
@@ -663,6 +705,44 @@
   }
   refreshQ0();
 
+  /* ---- forward actions live at the deck's right end, always ----
+     Everything that moves the learner forward sits in the deck
+     panels' ctas, in every scene: 測る and the dive CTA (Q0,
+     placed above), the sub-step back/next pair (buildSubsteps
+     placed it there, back beside next), the next-scene CTA and
+     the 装置に戻る forwarders (both created here). The banner
+     under the chart only announces a birth; nothing clickable
+     appears up there, or inside the stage, any more. */
+  if (deck) {
+    for (const q of QS) {
+      if (q === 'q0' || !NEXT[q]) continue;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'next-scene-cta primary';
+      b.textContent = '次の問いへ →';
+      b.hidden = true;
+      b.addEventListener('click', () => {
+        const t = NEXT[q];
+        if (t && born.has(t)) select(t, { scroll: true });
+      });
+      deckPanels[q].ctas.appendChild(b);
+      nextCtas[q] = b;
+    }
+    for (const q of ['q0', 'q1']) {
+      if (!deckPanels[q]) continue;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'q0-backfwd';
+      b.textContent = '装置に戻る';
+      b.hidden = true;
+      b.addEventListener('click', () => { if (backBtn && !backBtn.disabled) backBtn.click(); });
+      deckPanels[q].ctas.appendChild(b);
+      backFwds.push(b);
+    }
+    refreshArise();
+    refreshQ0();
+  }
+
   /* ---- selection state machine ---- */
   const TITLES = {
     q0: '装置で測ってみる',
@@ -700,7 +780,7 @@
   function select(q, opts) {
     if (!QS.includes(q) || !panels[q]) q = 'q0';
     current = q;
-    /* Entering a question (rail dot, banner, deep link, the landing)
+    /* Entering a question (rail dot, deck CTA, deep link, the landing)
        records it as arisen and visited; the rail is a record, never
        a gate, so selection itself is never refused. */
     if (!born.has(q)) { born.add(q); paintDots(); }

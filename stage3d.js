@@ -4,16 +4,21 @@
    console rail selects the question and the stage morphs in place — it is
    never re-parented between question sections (the old travelling-slot
    scheme could strand the stage in a collapsed empty slot). The only
-   excursion is the deep-dive origin slot: while that section is centred
-   the stage visits it in 'origin' mode, and returns to the console,
-   restoring the selected question, when the console is centred again.
+   excursion is the deep-dive origin slot in the authored scroll
+   layout: while that section is centred the stage visits it in
+   'origin' mode, and returns to the console, restoring the selected
+   question, when the console is centred again. In console mode the
+   planes are a scene of the chain (show('q7')) and the stage stays
+   in the main monitor in 'origin' mode — it never shrinks into
+   the panel's slot.
    The crystal the learner dived into in Q0 stays on stage throughout.
    The 2D toys in chain.js / origin.js remain as the supplements (charts,
    wave sums, ghosts) and as the fallback: if this module fails to load
    or WebGL is unavailable, nothing here activates and the 2D figures
    stay visible.
    Coordination:
-     console.js -> Stage3D.show('q1'..'q5')   rail selection
+     console.js -> Stage3D.show('q1'..'q5', 'q7')   rail selection
+                   ('q7' = the planes scene: origin mode, main monitor)
      chain.js  -> Stage3D.q1({d, planes, jitter, twoTheta})
                -> Stage3D.q2({a})
                -> Stage3D.q3({groups, count, higher, mode})
@@ -564,10 +569,12 @@ function init(renderer) {
   }
 
   /* ---- host tracking: the console's main monitor is the permanent
-     home. The stage visits the deep-dive origin slot only while that
-     section is centred, and returns (restoring the selected question)
-     when the console is centred again. The console rail drives the
-     mode via Stage3D.show(). ---- */
+     home. In the authored scroll layout the stage visits the
+     deep-dive origin slot only while that section is centred, and
+     returns (restoring the selected question) when the console is
+     centred again. The console rail drives the mode via
+     Stage3D.show() — including show('q7'), the planes scene,
+     which is the origin mode hosted in the main monitor. ---- */
   let host = 'main';   // 'main' | 'origin'
   let selected = 'q1'; // the console-selected question for the stage
   function occupy(slotEl, name) {
@@ -577,19 +584,27 @@ function init(renderer) {
     host = name;
   }
   function toMain(q) {
-    if (q && S[q] && q !== 'origin') selected = q;
-    /* A change of question (or the return from the deep-dive visit)
-       is staged: camera home + one chip pulse. Re-selecting the
-       question already on stage changes nothing. */
-    const changed = mode !== selected || host !== 'main';
-    mode = selected;
+    if (q && (S[q] || q === 'q7') && q !== 'origin') selected = q;
+    /* The console's planes scene (q7) is the origin mode hosted
+       here, in the main monitor. A change of question (or the
+       return from the deep-dive visit) is staged: camera home +
+       one chip pulse. Re-selecting the question already on
+       stage changes nothing. */
+    const targetMode = selected === 'q7' ? 'origin' : selected;
+    const changed = mode !== targetMode || host !== 'main';
+    mode = targetMode;
     occupy(slots.main, 'main');
     resize();
     rebuild();
     if (changed && !reduceMotion) { flyHome(); pulseChip(); }
   }
   function toOrigin() {
-    if (!slots.origin) return;
+    if (!slots.origin || !slots.origin.isConnected) return;
+    /* The slot visit is only for the authored scroll layout,
+       where the origin section lives outside the console. In
+       console mode the section sits inside the console and the
+       stage stays in the main monitor (show('q7')). */
+    if (slots.origin.closest('#console')) return;
     mode = 'origin';
     occupy(slots.origin, 'origin');
     resize();

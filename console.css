@@ -87,11 +87,12 @@ main{padding-top:12px;max-width:min(97vw,1680px)}
 /* ---- the birth of a question: a banner staged directly under the
    resident chart (console.js inserts #arise as the mini chart's next
    sibling). The chart holds the finished question's result, so the
-   new question is posed by the result itself; the banner is the one
-   glowing next action while it is on stage. ---- */
-#console-sub #arise{display:flex;flex-direction:column;gap:1px;width:100%;text-align:left;margin:8px 0 2px;padding:9px 12px;border:1px solid rgba(255,198,107,.65);border-radius:10px;background:rgba(255,198,107,.08);color:var(--text);cursor:pointer;box-shadow:0 0 16px rgba(255,198,107,.18);animation:arise-in .5s ease-out}
+   new question is posed by the result itself. The banner is a
+   NOTICE only — not a button, not clickable: the entrance is the
+   next-scene CTA at the deck's right end (.next-scene-cta below),
+   where every forward action lives. ---- */
+#console-sub #arise{display:flex;flex-direction:column;gap:1px;width:100%;text-align:left;margin:8px 0 2px;padding:9px 12px;border:1px solid rgba(255,198,107,.65);border-radius:10px;background:rgba(255,198,107,.08);color:var(--text);box-shadow:0 0 16px rgba(255,198,107,.18);animation:arise-in .5s ease-out}
 #console-sub #arise[hidden]{display:none}
-#console-sub #arise:hover{background:rgba(255,198,107,.15)}
 .arise-kicker{font-size:11px;letter-spacing:.08em;color:var(--gold);font-weight:700}
 .arise-text{font-size:14px;font-weight:600;line-height:1.5}
 @keyframes arise-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
@@ -146,6 +147,14 @@ main{padding-top:12px;max-width:min(97vw,1680px)}
 #console-sub .ss-hide,
 #console-deck .ss-hide{display:none!important}
 #console-deck .substep-next{white-space:nowrap}
+/* The next-scene CTA and the Q0 return forwarder: forward actions
+   at the deck's right end, beside the sub-step pair. The CTA is
+   the one glowing action while a newborn scene waits to be
+   entered; the return forwarder is a quiet button. */
+#console-deck .next-scene-cta{white-space:nowrap}
+#console-deck .next-scene-cta[hidden]{display:none}
+#console-deck .q0-backfwd{white-space:nowrap;min-height:38px;padding:7px 12px;font-size:13.5px}
+#console-deck .q0-backfwd[hidden]{display:none}
 /* Q1's 2D scene section is an empty label husk in the output
    monitor once the 3D stage carries the scene (stage3d.css hides
    the svg itself under the same body class); hide the husk too.
@@ -159,10 +168,11 @@ body.stage3d-on #console-sub #q1 .real:has(> #q1-scene){display:none}
    exactly one glowing primary action at a time. The main CTAs live
    at the input deck's right end, which is always on screen, so they
    no longer need the sticky bottom-edge treatment: the authored
-   .nextq links stay hidden inside the console (the arising of the
-   next question is staged by the #arise banner under the resident
-   chart instead), and Q0's dive CTA (.q0-flowcta) appears in the
-   measured state. (The .q0-flowcta sticky rules below only serve
+   .nextq links stay hidden inside the console (a birth is
+   announced by the #arise notice under the resident chart, and
+   entered by the .next-scene-cta at the deck's right end), and
+   Q0's dive CTA (.q0-flowcta) appears in the measured state.
+   (The .q0-flowcta sticky rules below only serve
    the no-deck fallback path, where the CTA stays at the end of
    Q0's panel in the output monitor; the deck overrides them.) */
 .q0-steps{display:flex;flex-wrap:wrap;gap:4px;list-style:none;margin:4px 0 0;padding:0;counter-reset:q0step}
