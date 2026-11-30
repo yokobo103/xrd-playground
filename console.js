@@ -12,11 +12,15 @@
    Scenes are not presented as a menu: a scene ARISES as the learner
    works — its dot joins the rail (the record of arisen scenes, and
    the quiet way back to them) and a banner stages the birth under
-   the resident chart. Nothing is gated on the "answer" texts: a
-   scene counts as traversed once the learner has operated its
-   tools and reached its last step (Q0: once a measurement
-   completes), and traversing is what gives birth to the next
-   scene. Answers are pure reading — opening one changes nothing.
+   the resident chart. Nothing is gated: not on the "answer"
+   texts, and not on having operated a scene's tools. A scene
+   gives birth to the next by ARRIVAL alone — reaching its last
+   step, or, for a scene without steps, simply entering it
+   (Q0 stands apart: a completed measurement, and its successor
+   is the dive). Whether the learner operated the tools is kept
+   only as the record (the dot's done mark); it never decides
+   whether the next scene arises. Answers are pure reading —
+   opening one changes nothing.
    Sub-step back/next is free navigation in both directions.
    The chain does not end at Q5: the former deep dive is simply
    more scenes (the experiments and the quiz, then the planes
@@ -227,10 +231,10 @@
      its dot, its arising) is untouched — steps are movement WITHIN
      a scene, never a gate and never an n/N count. Back and next
      are free navigation: either can be clicked at any time, in
-     any order, as often as wanted. Reaching the last step after
-     having operated the scene's tools is what counts the scene
-     as traversed (see the traversal machinery below); the answer
-     texts play no part in it. ---- */
+     any order, as often as wanted. Reaching the last step is
+     what completes the scene's arrival (see the arising
+     machinery below) — operating the tools is not required,
+     and the answer texts play no part in it either. ---- */
   const SUBSTEPS = {};   /* q -> { headings, headTitle, backBtn, advance } */
   const subState = {};   /* q -> { step } */
   function ssMatch(list, step) {
@@ -263,8 +267,8 @@
       }
     }
     window.dispatchEvent(new Event('resize'));
-    /* Arriving at the last step may complete the traversal, if
-       the scene's tools were already operated on an earlier step. */
+    /* Arriving at the last step completes the scene's arrival:
+       the next scene may be born on this movement alone. */
     if (typeof maybeTraverse === 'function') maybeTraverse(q);
   }
   function buildSubsteps(q, headings) {
@@ -376,37 +380,38 @@
     if (supp) panels.q2.querySelectorAll(':scope > details').forEach(d => supp.appendChild(d));
   }
 
-  /* ---- traversal: a scene is traversed once the learner has
-     operated its tools and, for a decomposed scene, reached its
-     last step. Traversing gives birth to the next scene (NEXT /
-     born are declared with the arising machinery below; traversal
-     only happens on interaction, after the whole script has been
-     evaluated). The answer texts are NOT part of this: they can
-     be opened or left closed, at any time, without anything
-     depending on it. ---- */
-  const traversed = new Set();
-  const operated = new Set();
+  /* ---- arising and the record are two separate things. A
+     scene gives birth to the next scene by ARRIVAL alone:
+     reaching its last step (for a decomposed scene), or simply
+     being entered (a scene without steps has nowhere further
+     to arrive). Movement is enough — operating the scene's
+     tools is NOT part of the condition, because a condition
+     the learner cannot see is a gate, and a learner who only
+     ever presses "next" must still find the chain continuing.
+     (NEXT / born are declared with the arising machinery
+     below; arrival only completes on interaction or entry,
+     after the whole script has been evaluated.) Separately,
+     the record keeps a done mark for a scene whose tools the
+     learner did operate on the way to its last step — a record
+     of the visit that nothing depends on: no birth, no banner
+     and no entrance ever waits for it. The answer texts are
+     likewise NOT part of any of this: they can be opened or
+     left closed, at any time, without anything depending on
+     it. ---- */
+  const arrived = new Set();    /* arrival completed: successor born */
+  const doneMarked = new Set(); /* record only: operated through */
+  const operated = new Set();   /* record only: tools touched */
   function atLastStep(q) {
     const cfg = SUBSTEPS[q];
     if (!cfg) return true;
     return subState[q].step >= cfg.headings.length - 1;
   }
   function maybeTraverse(q) {
-    if (traversed.has(q) || !operated.has(q) || !atLastStep(q)) return;
-    markTraversed(q);
-  }
-  function markTraversed(q) {
-    if (traversed.has(q)) return;
-    traversed.add(q);
-    const btn = document.querySelector(`#qrail [data-q="${q}"]`);
-    if (btn) {
-      btn.classList.add('done');
-      const label = btn.getAttribute('aria-label');
-      if (label && !label.includes('たどった')) btn.setAttribute('aria-label', label + '（たどった）');
-    }
-    /* Traversing a scene gives birth to the next one (in ORDER):
-       its dot joins the rail. Q0 traverses into the dive instead,
-       so it has no NEXT entry — Q1 is born at the landing. */
+    if (arrived.has(q) || !atLastStep(q)) return;
+    arrived.add(q);
+    /* Arrival gives birth to the next scene (in ORDER): its dot
+       joins the rail. Q0 arrives into the dive instead, so it
+       has no NEXT entry — Q1 is born at the landing. */
     const nx = NEXT[q];
     if (nx && !born.has(nx)) {
       born.add(nx);
@@ -414,13 +419,26 @@
     }
     refreshNext(q);
   }
+  function maybeDone(q) {
+    if (doneMarked.has(q) || !operated.has(q) || !atLastStep(q)) return;
+    doneMarked.add(q);
+    const btn = document.querySelector(`#qrail [data-q="${q}"]`);
+    if (btn) {
+      btn.classList.add('done');
+      const label = btn.getAttribute('aria-label');
+      if (label && !label.includes('たどった')) btn.setAttribute('aria-label', label + '（たどった）');
+    }
+  }
   /* Operating a scene's tools: range inputs fire 'input'; the
      scene's own buttons fire 'click'. Navigation (answer toggles,
      sub-step back/next, next-scene links) does not count as
-     operating — it is movement, not touching the phenomenon. */
+     operating — it is movement, not touching the phenomenon.
+     Operating feeds only the record (maybeDone). Arrival is
+     re-checked here too, because operating can itself happen
+     on the last step — but it is never what arrival waits for. */
   function noteOperated(q) {
-    if (operated.has(q)) { maybeTraverse(q); return; }
     operated.add(q);
+    maybeDone(q);
     maybeTraverse(q);
   }
   const NAV_SEL = '.answer-toggle, .substep-next, .substep-back, .nextq, .qdot, #qdeep';
@@ -458,12 +476,19 @@
       ans.parentNode.insertBefore(btn, ans);
     });
   }
-  /* Q0's traversal: a finished measurement is having operated
-     the instrument and seen the chart grow. */
-  window.addEventListener('q0-measured', () => markTraversed('q0'));
+  /* Q0's arrival: a finished measurement — having operated the
+     instrument and seen the chart grow. Q0 has no NEXT entry
+     (its continuation is the dive, and Q1 is born at the
+     landing), so this completes Q0's own arrival and record
+     without birthing anything. */
+  window.addEventListener('q0-measured', () => {
+    operated.add('q0');
+    maybeDone('q0');
+    maybeTraverse('q0');
+  });
 
   /* ---- the next scene ARISES; it is never a menu item. When a
-     scene is traversed, its successor is born: its dot joins the
+     scene's arrival completes, its successor is born: its dot joins the
      rail (paintDots — the rail is the record of scenes that have
      arisen, not a gate) and a banner stages the birth at the top
      of the output monitor, under the resident chart when it is
@@ -515,7 +540,7 @@
     /* The birth banner shows once: while the learner is still on
        the scene that gave birth, and until the new scene is
        entered (by the banner, by its dot, or by a deep link). */
-    const show = !!nx && traversed.has(current) && born.has(nx) && !visited.has(nx);
+    const show = !!nx && arrived.has(current) && born.has(nx) && !visited.has(nx);
     ariseTarget = show ? nx : null;
     ariseEl.hidden = !show;
     if (show) {
@@ -535,9 +560,9 @@
     if (!t) return;
     select(t, { scroll: true });
   });
-  /* Kept as the single refresh entry point for markTraversed /
+  /* Kept as the single refresh entry point for maybeTraverse /
      refreshQ0: the arising state is derived from
-     traversed/born/visited/current. */
+     arrived/born/visited/current. */
   function refreshNext() { refreshArise(); }
   paintDots();
 
@@ -708,6 +733,13 @@
        a resize nudge makes chain.js / origin.js re-render them for real */
     window.dispatchEvent(new Event('resize'));
     applySubstep(q);
+    /* Entering a scene without steps completes its arrival on
+       the spot — there is no further step to reach — so its
+       successor is born by this movement alone. A decomposed
+       scene completes its arrival when its last step is
+       reached (applySubstep, just above, re-checks there).
+       Q0 is the exception: its arrival is the measurement. */
+    if (q !== 'q0') maybeTraverse(q);
     refreshArise();
   }
   document.querySelectorAll('#qrail [data-q]').forEach(b =>
