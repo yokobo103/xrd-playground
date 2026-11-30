@@ -5,7 +5,7 @@
  const text=(x,y,s,extra='')=>`<text x="${x}" y="${y}" ${extra}>${s}</text>`;
  const seg=(a,b,color,extra='')=>`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${color}" ${extra}/>`;
  const path=(d,color,width=2,extra='')=>`<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" ${extra}/>`;
- function frame(id){const el=$(id);if(!el)return null;const w=el.clientWidth,h=el.clientHeight;el.setAttribute('viewBox',`0 0 ${w} ${h}`);return {el,w,h};}
+ function frame(id){const el=$(id);if(!el)return null;const w=el.clientWidth,h=el.clientHeight;if(!w||!h)return null;el.setAttribute('viewBox',`0 0 ${w} ${h}`);return {el,w,h};}
 
  /* ================= Q0: measure first — the scan grows the whole pattern ================= */
  const q0samples={
