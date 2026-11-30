@@ -13,7 +13,7 @@
   metal:{label:'金属（体心の並び）', note:'真ん中にも原子が入った並び方。鉄など金属に多いタイプ。', peaks:()=>TOYS.families(4,1,60)},
   big:{label:'大きな結晶（大きいセル）', note:'1つの単位（セル）が大きい結晶。面の組がたくさんある。', peaks:()=>TOYS.families(8,0,60)}
  };
- const q0={ sample:'salt', phase:'idle', scanX:15, trace:null, peaks:[], seed:11 };
+ const q0={ sample:'metal', phase:'idle', scanX:15, trace:null, peaks:[], seed:11 };
  let miniQ='q0'; /* which question the resident mini chart is marking for (module below) */
  function q0rng(seed){ let t=seed>>>0; return ()=>{ t+=0x6D2B79F5; let r=Math.imul(t^t>>>15,1|t); r^=r+Math.imul(r^r>>>7,61|r); return ((r^r>>>14)>>>0)/4294967296; }; }
  function q0BuildTrace(){
@@ -76,7 +76,7 @@
   document.querySelectorAll('[data-q0-sample]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.q0Sample===key));
   $('q0-sample-note').textContent=q0samples[key].note;
   $('q0-start').textContent='測定スタート';
-  $('q0-status').innerHTML='試料を選んで「測定スタート」を押すと、検出器が角度を掃いて、パターンが育っていきます。';
+  $('q0-status').innerHTML='「測定スタート」を押すと、検出器が角度を掃いて、パターンが育っていきます。';
   q0Render();
   if(window.Q0Three)Q0Three.setSample(key);
  }
@@ -111,7 +111,10 @@
   document.querySelectorAll('[data-q0-sample]').forEach(b=>b.onclick=()=>q0SetSample(b.dataset.q0Sample));
   $('q0-start').onclick=q0Start;
   new ResizeObserver(q0Render).observe($('q0'));
-  q0SetSample('salt');
+  /* The entrance measurement always runs on the metal sample:
+     choosing a sample is for after the first dive (console.js
+     keeps the picker hidden until then). */
+  q0SetSample('metal');
  }
 
  /* ================= Resident mini chart: Q0's measured pattern stays

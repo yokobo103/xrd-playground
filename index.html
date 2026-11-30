@@ -31,16 +31,15 @@
 <section id="q0" class="qsection" aria-labelledby="q0-title">
  <div class="task"><div><span class="eyebrow">まず全体像</span><h2 id="q0-title">装置で測ってみる</h2></div></div>
  <ol class="q0-steps" id="q0-steps" aria-label="手順">
-  <li data-step="1">試料を選ぶ</li>
-  <li data-step="2">測る</li>
-  <li data-step="3">出てくるチャートを見る</li>
-  <li data-step="4">試料の中をのぞく</li>
+  <li data-step="1">測る</li>
+  <li data-step="2">出てくるチャートを見る</li>
+  <li data-step="3">試料の中をのぞく</li>
  </ol>
  <div class="workspace">
   <section class="real"><div class="section-label"><span id="q0-inst-label">装置の模式図（透過法・検出器が動くタイプ）</span><span id="q0-inst-sub">検出器の動きは右のグラフと連動</span></div><div id="q0-3d" hidden><div id="q0-stage"><div class="q0-chip">反射法 ・ θ-θゴニオメーター（アーム連動・模式）</div><div class="q0-hint">ドラッグで回転 ／ X線管をタップすると注記</div><div id="q0-scale"></div><div id="q0-land"><p id="q0-caption">ここが結晶の中の世界。面の積み重なりで、波がそろう</p></div><div id="q0-tube-note" hidden><b>X線は、ここで作る</b><br>電子を金属（銅）のターゲットにぶつけると、飛び出した電子の穴へ外側の電子が落ちる時に、決まった波長のX線が出る（特性X線 Cu Kα）。このページの波長 λ = 1.5406 Å は、その値です。<button id="q0-tube-close" type="button">閉じる</button></div><div id="q0-fade"></div></div><div class="button-row"><button id="q0-dive">試料の中をのぞく</button><button id="q0-back" style="display:none">装置に戻る</button></div></div><svg id="q0-instrument" role="img" aria-label="透過法のX線回折装置の模式図。試料を通り抜けたX線を、弧の上を動く検出器が角度ごとに受ける"></svg>
    <div class="controls">
     <span style="font-size:14px">試料を選ぶ</span>
-    <div class="button-row"><button data-q0-sample="salt" aria-pressed="true">塩（NaCl）</button><button data-q0-sample="metal" aria-pressed="false">金属（体心の並び）</button><button data-q0-sample="big" aria-pressed="false">大きな結晶（大きいセル）</button></div>
+    <div class="button-row"><button data-q0-sample="salt" aria-pressed="false">塩（NaCl）</button><button data-q0-sample="metal" aria-pressed="true">金属（体心の並び）</button><button data-q0-sample="big" aria-pressed="false">大きな結晶（大きいセル）</button></div>
     <p id="q0-sample-note" class="controls-note"></p>
     <div class="button-row"><button id="q0-start" class="primary">測定スタート</button></div>
     <p class="controls-note q0-lead">パラメーターはいじらない。まずは「装置を動かすと、こういう図がまるごと出る」だけを体験する。</p>
@@ -84,25 +83,6 @@
  </div>
  <div class="answer"><b>答え：</b>層が増えるほど、ピークは高く、細くなる。2枚だけなら、少しずれた角度でも波は半分ほど残る。でも何枚も重なると、そろう角度から少しでも外れた波は、どこかの層と山・谷がぶつかって消えてしまう。残るのは、きっちりそろう角度だけ。だから、重なった層の数がピークの鋭さを作っている。</div>
  <div class="answer"><b>答え：</b>並びが乱れると、ピークは消える。面の間隔がバラバラだと遠回りもバラバラになり、どの角度でも山と谷が混ざり合ってしまう。原子がそこにあるだけではダメで、規則正しく並んでいることがピークの条件。ピークは、結晶の「規則正しさ」そのものを見ている。</div>
- <div class="nextq"><a href="#q2">次の問い：ある角度って、どう決まってるん？ →</a></div>
-</section>
-<section id="q2" class="qsection" aria-labelledby="q2-title">
- <div class="task"><div><span class="eyebrow">その角度の決まり方</span><h2 id="q2-title">ある角度って、どう決まってるん？</h2></div><button id="q2-reset" class="quiet">最初に戻す</button></div>
- <div class="workspace">
-  <section class="real"><div class="section-label"><span>結晶の中（舞台）</span><span>1組の面と、そろう角度</span></div><div class="stage-slot" data-stage-slot="q2"></div><svg id="q2-planes" role="img" aria-label="面間隔を変えられる結晶断面と、波がそろう角度の模式図"></svg>
-   <div class="controls">
-    <label for="q2-a">結晶全体の間隔 a <output id="q2-a-value"></output></label><input id="q2-a" type="range" min="3.2" max="5" step=".01" value="4"><div class="ends"><span>狭い</span><span>広い</span></div>
-    <div class="button-row"><button id="q2-commit" class="primary">この位置を基準にする</button></div>
-    <p class="controls-note">つまみを動かして離すと、動かす前のピークが灰色で残る（基準）。位置の「移動」は、基準と並べて初めて見える。</p>
-   </div>
-  </section>
-  <section class="reciprocal"><div class="section-label"><span>X線の届き方</span><span>灰色 = 前の条件</span></div><svg id="q2-plot" role="img" aria-label="1組の面のピークと、前の条件のピークの重ね描き"></svg>
-   <p id="q2-diff" class="diff-line" aria-live="polite"></p>
-  </section>
- </div>
- <div class="answer"><b>答え：</b>ピークの位置は、面の間隔 d で決まる。間隔が狭いほど、そろう角度は大きくなる ― つまみで間隔を変えると、ピークがその通りに動いたはず。横軸の <b>2θ</b> は、検出器が直進方向からどれだけ回ったかという角度そのもの。つまりチャートの横位置は、結晶の中の間隔を、角度に翻訳したものだと言える。</div>
- <details><summary>そもそも「2θ」って何の角度？</summary><p><b>2θ は、入ってきたX線と、散乱されたX線のなす角度</b>。装置が測って、グラフの横軸になるのはこの 2θ の方です。一方、ブラッグの式 2d sin θ = λ の θ は、X線と結晶の面のなす角度で、2θ のちょうど半分。式の θ とグラフの 2θ が別物なのは、このためです。</p><svg viewBox="0 0 340 120" role="img" aria-label="2θとθの関係を示す模式図" style="width:100%;max-width:420px;display:block;margin:4px auto"><line x1="117" y1="96" x2="203" y2="54" stroke="#62e6e0" stroke-width="2.5"/><line x1="20" y1="75" x2="160" y2="75" stroke="#ffc66b" stroke-width="2.5"/><line x1="160" y1="75" x2="252" y2="75" stroke="#ffc66b" stroke-width="1.5" stroke-dasharray="4 4"/><line x1="160" y1="75" x2="210" y2="15" stroke="#ffc66b" stroke-width="2.5"/><path d="M 130 75 A 30 30 0 0 0 133 88" fill="none" stroke="#a8bbce" stroke-width="1.5"/><path d="M 215 75 A 55 55 0 0 0 195 33" fill="none" stroke="#a8bbce" stroke-width="1.5"/><text x="30" y="66" style="font-size:11px;fill:#a8bbce">入射X線</text><text x="196" y="12" style="font-size:11px;fill:#a8bbce">散乱X線（検出器へ）</text><text x="222" y="88" style="font-size:11px;fill:#a8bbce">直進方向</text><text x="140" y="95" style="font-size:12px;fill:#eaf6ff">θ</text><text x="200" y="58" style="font-size:12px;fill:#eaf6ff">2θ</text><text x="118" y="112" style="font-size:11px;fill:#a8bbce">結晶の面</text></svg></details>
- <details><summary>ここから、よくあるブラッグの図につながる</summary><svg viewBox="0 0 340 172" role="img" aria-label="ブラッグの図：隣り合う面で散乱した波の道のり差" style="width:100%;max-width:440px;display:block;margin:4px auto"><line x1="55" y1="64" x2="295" y2="64" stroke="#62e6e0" stroke-width="2"/><line x1="55" y1="114" x2="295" y2="114" stroke="#62e6e0" stroke-width="2"/><g fill="#62e6e0"><circle cx="75" cy="64" r="3"/><circle cx="103" cy="64" r="3"/><circle cx="131" cy="64" r="3"/><circle cx="159" cy="64" r="3"/><circle cx="213" cy="64" r="3"/><circle cx="241" cy="64" r="3"/><circle cx="269" cy="64" r="3"/><circle cx="75" cy="114" r="3"/><circle cx="103" cy="114" r="3"/><circle cx="131" cy="114" r="3"/><circle cx="159" cy="114" r="3"/><circle cx="213" cy="114" r="3"/><circle cx="241" cy="114" r="3"/><circle cx="269" cy="114" r="3"/></g><line x1="107" y1="19" x2="185" y2="64" stroke="#ffc66b" stroke-width="2.5"/><line x1="185" y1="64" x2="263" y2="19" stroke="#ffc66b" stroke-width="2.5"/><line x1="85" y1="56" x2="185" y2="114" stroke="#ffc66b" stroke-width="2.5"/><line x1="185" y1="114" x2="267" y2="66" stroke="#ffc66b" stroke-width="2.5"/><line x1="185" y1="64" x2="163" y2="101" stroke="#a8bbce" stroke-width="1.2" stroke-dasharray="3 3"/><line x1="185" y1="64" x2="207" y2="101" stroke="#a8bbce" stroke-width="1.2" stroke-dasharray="3 3"/><line x1="163" y1="101" x2="185" y2="114" stroke="#b5a1ff" stroke-width="4"/><line x1="185" y1="114" x2="207" y2="101" stroke="#b5a1ff" stroke-width="4"/><circle cx="185" cy="64" r="4.5" fill="#ffc66b"/><circle cx="185" cy="114" r="4.5" fill="#ffc66b"/><path d="M 165 64 A 20 20 0 0 1 168 54" fill="none" stroke="#a8bbce" stroke-width="1.5"/><line x1="305" y1="64" x2="305" y2="114" stroke="#a8bbce" stroke-width="1.5"/><text x="152" y="56" style="font-size:12px;fill:#eaf6ff">θ</text><text x="312" y="93" style="font-size:12px;fill:#eaf6ff">d</text><text x="128" y="118" style="font-size:10px;fill:#b5a1ff">d sinθ</text><text x="208" y="118" style="font-size:10px;fill:#b5a1ff">d sinθ</text><text x="60" y="166" style="font-size:11px;fill:#a8bbce">紫の2区間が、下の面の波の「遠回り」</text></svg><ul><li>舞台は、平行な面が間隔 <b>d</b> で積み重なった結晶</li><li>上の面で散乱した波と、1つ下の面で散乱した波を比べる</li><li>下の面の波は、行きと帰りで少し遠回りする（図の紫）。遠回りの合計は <b>2d sinθ</b></li><li>この遠回りが波長 λ の整数倍（nλ）にちょうど等しいとき、山と山が重なって強くなる → <b>2d sinθ = nλ</b>（ブラッグの式）</li><li>角度が少しずれると、何百枚もの面の波が山と谷で混ざって消える。だからピークは特定の角度にだけ立つ</li></ul><p>実験01で「道のり差 ○波長」と見ていたのは、この遠回りのことです。この入口の計算も、鏡のような反射を仮定せず、入射と散乱の両方の道のりから波のずれを出しています。</p></details>
  <div class="nextq"><a href="#q3">次の問い：なんで複数ピーク出るん？ →</a></div>
 </section>
 <section id="q3" class="qsection" aria-labelledby="q3-title">
@@ -122,6 +102,25 @@
   </section>
  </div>
  <div class="answer"><b>答え：</b>ピークの本数は、面の組の数。結晶の中には向きも間隔も違う面の組がたくさんあり、組ごとに、自分のそろう角度へ1本ずつピークを立てる。同じ向きで間隔が半分の組は、高い角度にもう1本出す。だからパターンの本数を数えることは、結晶の中の面の組を数えることだと言える。</div>
+ <div class="nextq"><a href="#q2">次の問い：ある角度って、どう決まってるん？ →</a></div>
+</section>
+<section id="q2" class="qsection" aria-labelledby="q2-title">
+ <div class="task"><div><span class="eyebrow">その角度の決まり方</span><h2 id="q2-title">ある角度って、どう決まってるん？</h2></div><button id="q2-reset" class="quiet">最初に戻す</button></div>
+ <div class="workspace">
+  <section class="real"><div class="section-label"><span>結晶の中（舞台）</span><span>1組の面と、そろう角度</span></div><div class="stage-slot" data-stage-slot="q2"></div><svg id="q2-planes" role="img" aria-label="面間隔を変えられる結晶断面と、波がそろう角度の模式図"></svg>
+   <div class="controls">
+    <label for="q2-a">結晶全体の間隔 a <output id="q2-a-value"></output></label><input id="q2-a" type="range" min="3.2" max="5" step=".01" value="4"><div class="ends"><span>狭い</span><span>広い</span></div>
+    <div class="button-row"><button id="q2-commit" class="primary">この位置を基準にする</button></div>
+    <p class="controls-note">つまみを動かして離すと、動かす前のピークが灰色で残る（基準）。位置の「移動」は、基準と並べて初めて見える。</p>
+   </div>
+  </section>
+  <section class="reciprocal"><div class="section-label"><span>X線の届き方</span><span>灰色 = 前の条件</span></div><svg id="q2-plot" role="img" aria-label="1組の面のピークと、前の条件のピークの重ね描き"></svg>
+   <p id="q2-diff" class="diff-line" aria-live="polite"></p>
+  </section>
+ </div>
+ <div class="answer"><b>答え：</b>ピークの位置は、面の間隔 d で決まる。間隔が狭いほど、そろう角度は大きくなる ― つまみで間隔を変えると、ピークがその通りに動いたはず。横軸の <b>2θ</b> は、検出器が直進方向からどれだけ回ったかという角度そのもの。つまりチャートの横位置は、結晶の中の間隔を、角度に翻訳したものだと言える。</div>
+ <details><summary>そもそも「2θ」って何の角度？</summary><p><b>2θ は、入ってきたX線と、散乱されたX線のなす角度</b>。装置が測って、グラフの横軸になるのはこの 2θ の方です。一方、ブラッグの式 2d sin θ = λ の θ は、X線と結晶の面のなす角度で、2θ のちょうど半分。式の θ とグラフの 2θ が別物なのは、このためです。</p><svg viewBox="0 0 340 120" role="img" aria-label="2θとθの関係を示す模式図" style="width:100%;max-width:420px;display:block;margin:4px auto"><line x1="117" y1="96" x2="203" y2="54" stroke="#62e6e0" stroke-width="2.5"/><line x1="20" y1="75" x2="160" y2="75" stroke="#ffc66b" stroke-width="2.5"/><line x1="160" y1="75" x2="252" y2="75" stroke="#ffc66b" stroke-width="1.5" stroke-dasharray="4 4"/><line x1="160" y1="75" x2="210" y2="15" stroke="#ffc66b" stroke-width="2.5"/><path d="M 130 75 A 30 30 0 0 0 133 88" fill="none" stroke="#a8bbce" stroke-width="1.5"/><path d="M 215 75 A 55 55 0 0 0 195 33" fill="none" stroke="#a8bbce" stroke-width="1.5"/><text x="30" y="66" style="font-size:11px;fill:#a8bbce">入射X線</text><text x="196" y="12" style="font-size:11px;fill:#a8bbce">散乱X線（検出器へ）</text><text x="222" y="88" style="font-size:11px;fill:#a8bbce">直進方向</text><text x="140" y="95" style="font-size:12px;fill:#eaf6ff">θ</text><text x="200" y="58" style="font-size:12px;fill:#eaf6ff">2θ</text><text x="118" y="112" style="font-size:11px;fill:#a8bbce">結晶の面</text></svg></details>
+ <details><summary>ここから、よくあるブラッグの図につながる</summary><svg viewBox="0 0 340 172" role="img" aria-label="ブラッグの図：隣り合う面で散乱した波の道のり差" style="width:100%;max-width:440px;display:block;margin:4px auto"><line x1="55" y1="64" x2="295" y2="64" stroke="#62e6e0" stroke-width="2"/><line x1="55" y1="114" x2="295" y2="114" stroke="#62e6e0" stroke-width="2"/><g fill="#62e6e0"><circle cx="75" cy="64" r="3"/><circle cx="103" cy="64" r="3"/><circle cx="131" cy="64" r="3"/><circle cx="159" cy="64" r="3"/><circle cx="213" cy="64" r="3"/><circle cx="241" cy="64" r="3"/><circle cx="269" cy="64" r="3"/><circle cx="75" cy="114" r="3"/><circle cx="103" cy="114" r="3"/><circle cx="131" cy="114" r="3"/><circle cx="159" cy="114" r="3"/><circle cx="213" cy="114" r="3"/><circle cx="241" cy="114" r="3"/><circle cx="269" cy="114" r="3"/></g><line x1="107" y1="19" x2="185" y2="64" stroke="#ffc66b" stroke-width="2.5"/><line x1="185" y1="64" x2="263" y2="19" stroke="#ffc66b" stroke-width="2.5"/><line x1="85" y1="56" x2="185" y2="114" stroke="#ffc66b" stroke-width="2.5"/><line x1="185" y1="114" x2="267" y2="66" stroke="#ffc66b" stroke-width="2.5"/><line x1="185" y1="64" x2="163" y2="101" stroke="#a8bbce" stroke-width="1.2" stroke-dasharray="3 3"/><line x1="185" y1="64" x2="207" y2="101" stroke="#a8bbce" stroke-width="1.2" stroke-dasharray="3 3"/><line x1="163" y1="101" x2="185" y2="114" stroke="#b5a1ff" stroke-width="4"/><line x1="185" y1="114" x2="207" y2="101" stroke="#b5a1ff" stroke-width="4"/><circle cx="185" cy="64" r="4.5" fill="#ffc66b"/><circle cx="185" cy="114" r="4.5" fill="#ffc66b"/><path d="M 165 64 A 20 20 0 0 1 168 54" fill="none" stroke="#a8bbce" stroke-width="1.5"/><line x1="305" y1="64" x2="305" y2="114" stroke="#a8bbce" stroke-width="1.5"/><text x="152" y="56" style="font-size:12px;fill:#eaf6ff">θ</text><text x="312" y="93" style="font-size:12px;fill:#eaf6ff">d</text><text x="128" y="118" style="font-size:10px;fill:#b5a1ff">d sinθ</text><text x="208" y="118" style="font-size:10px;fill:#b5a1ff">d sinθ</text><text x="60" y="166" style="font-size:11px;fill:#a8bbce">紫の2区間が、下の面の波の「遠回り」</text></svg><ul><li>舞台は、平行な面が間隔 <b>d</b> で積み重なった結晶</li><li>上の面で散乱した波と、1つ下の面で散乱した波を比べる</li><li>下の面の波は、行きと帰りで少し遠回りする（図の紫）。遠回りの合計は <b>2d sinθ</b></li><li>この遠回りが波長 λ の整数倍（nλ）にちょうど等しいとき、山と山が重なって強くなる → <b>2d sinθ = nλ</b>（ブラッグの式）</li><li>角度が少しずれると、何百枚もの面の波が山と谷で混ざって消える。だからピークは特定の角度にだけ立つ</li></ul><p>実験01で「道のり差 ○波長」と見ていたのは、この遠回りのことです。この入口の計算も、鏡のような反射を仮定せず、入射と散乱の両方の道のりから波のずれを出しています。</p></details>
  <div class="nextq"><a href="#q4">次の問い：なんで高さが違うん？ 消えるやつもあるし →</a></div>
 </section>
 <section id="q4" class="qsection" aria-labelledby="q4-title">

@@ -18,42 +18,38 @@
    completes), and traversing is what gives birth to the next
    scene. Answers are pure reading — opening one changes nothing.
    Sub-step back/next is free navigation in both directions.
-   Traversing the last scene unlocks the deep dive for good: its
-   section joins the page and a permanent entrance appears in the
-   rail. Q1 is not gated at all: it begins the moment the Q0 dive
+   The chain does not end at Q5: the former deep dive is simply
+   more scenes (the experiments and the quiz, then the planes
+   behind the peaks), born the same way, with no unlock and
+   nothing hidden below the console — the reading matter that
+   used to sit there lives in the supplements, folded from the
+   start. The birth ORDER is a layer of its own (ORDER below):
+   scenes arise as peak -> many peaks -> the angle -> heights
+   -> complexity -> experiments -> planes, whatever their ids.
+   Q1 is not gated at all: it begins the moment the Q0 dive
    lands. Without this script the sections simply stay in their
    authored scroll layout and the page remains fully usable. */
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  const QS = ['q0', 'q1', 'q2', 'q3', 'q4', 'q5'];
+  const QS = ['q0', 'q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7'];
   const consoleEl = $('console'), sub = $('console-sub'), main = $('console-main');
   if (!consoleEl || !sub || !main) return;
   const q0view = $('console-q0view'), mainSlot = main.querySelector('[data-stage-slot="main"]');
   const fallbackEl = $('console-fallback');
 
-  /* ---- below the console: the deep dive stays out of existence
-     until the scenes are traversed (not locked — simply not
-     there), so scrolling mid-journey leads nowhere and nobody
-     wanders into steps without context. The class is added here,
-     by JS, so the no-JS authored layout keeps everything
-     reachable. The supplements section is NOT hidden: folded
-     reference reading does not look like a next step, so it may
-     sit below the console from the start. Unlocking is permanent
-     (see unlockDeep with the arising machinery below). ---- */
-  const deepEl = $('deepdive');
-  if (deepEl) deepEl.classList.add('below-locked');
-  let deepUnlocked = false;
-  function unlockDeep() {
-    if (deepUnlocked) return;
-    deepUnlocked = true;
-    if (deepEl) deepEl.classList.remove('below-locked');
-    const qd = $('qdeep');
-    if (qd) qd.hidden = false;
-    /* the deep-dive tools sized themselves against a zero-size
-       hidden box; a resize nudge lets them render for real */
-    window.dispatchEvent(new Event('resize'));
-  }
+  /* ---- below the console there is nothing to unlock: the former
+     deep dive is dismantled at assembly time (see the q6/q7
+     assembly below). Its hands-on contents become scenes of the
+     chain itself, and its reading matter moves into the
+     supplements, which sit below the console folded from the
+     start — folded reference reading does not look like a next
+     step, so it may be there from the beginning. The authored
+     #deepdive shell and the rail's deep-dive button are removed
+     outright: an entrance that depended on an invisible
+     condition (having "operated" Q5 in just the right way) was
+     the failure this replaces. In the no-JS authored layout both
+     simply stay, and everything remains reachable. ---- */
 
   /* ---- assemble: move the authored sections into the sub monitor ---- */
   const panels = {};
@@ -68,7 +64,8 @@
   }
   /* The resident mini chart (Q0's measured pattern, marked with the
      current question's angle/peaks by chain.js) sits at the top of
-     the output monitor, above whichever panel is showing. */
+     the output monitor, above whichever panel is showing — except
+     during Q0 and Q1, where it hides (see select()). */
   const miniWrap = $('qchart-wrap');
   if (miniWrap) sub.insertBefore(miniWrap, sub.firstChild);
 
@@ -83,6 +80,42 @@
     if (inst2d) q0view.appendChild(inst2d);
   }
 
+  /* ---- the chain continues past Q5: the former deep dive, taken
+     apart. The experiments (A/B/C) and the final quiz become
+     scene q6 — a synthetic panel built here from the authored
+     pieces (its stage picker moves to the deck below) — and the
+     planes section (#origin) becomes scene q7 as it stands: its
+     3D stage slot is not touched, so stage3d.js keeps finding it
+     wherever the section lives. The remaining deep-dive reading
+     (geometry, orientation, the model notes) moves into the
+     supplements, folded like the rest of the reference matter.
+     The emptied #deepdive shell is removed. ---- */
+  const deepEl = $('deepdive');
+  if (deepEl) {
+    const sec6 = document.createElement('section');
+    sec6.id = 'q6';
+    sec6.className = 'qsection';
+    sec6.setAttribute('aria-label', '実験で確かめる');
+    sec6.innerHTML = '<div class="task"><div><span class="eyebrow">もっと触る</span>' +
+      '<h2>実験で確かめる</h2></div></div>' +
+      '<p class="controls-note">ここまでの場面で見た「間隔・並び・サイズ」を、1つずつ変えて確かめる実験。予想を選んでから動かしても、そのまま動かしてもいい。</p>';
+    const subnav = deepEl.querySelector('.subnav');
+    if (subnav) sec6.appendChild(subnav);
+    const expSec = deepEl.querySelector('section.experiment');
+    if (expSec) sec6.appendChild(expSec);
+    const chal = $('challenge');
+    if (chal) sec6.appendChild(chal);
+    sub.appendChild(sec6);
+    panels.q6 = sec6;
+    const org = $('origin');
+    if (org) { sub.appendChild(org); panels.q7 = org; }
+    const supp = $('supplements');
+    if (supp) deepEl.querySelectorAll(':scope > details').forEach(d => supp.appendChild(d));
+    deepEl.remove();
+  }
+  const qdeepEl = $('qdeep');
+  if (qdeepEl) qdeepEl.remove();
+
   /* ---- input deck: split each panel by role — "watch" stays in the
      output monitor, "touch" moves to the deck band under the monitors.
      Moves are plain appendChild reparenting. That is safe here because
@@ -96,6 +129,7 @@
      whole in the output monitor, exactly as before. ---- */
   const deck = $('console-deck');
   const deckPanels = {};
+  let q0SampleCtl = null; /* Q0's sample picker unit; the Q0 flow shows/hides it */
   function ctlOf() {
     const d = document.createElement('div');
     d.className = 'ctl';
@@ -137,9 +171,12 @@
     const put = (q, node) => { if (node) deckPanels[q].inputs.appendChild(node); };
     /* Q0: the sample picker (label + row) and the start button. The
        sample note, the lead text and the details stay in the output
-       monitor as reading matter. */
+       monitor as reading matter. The picker is captured: the Q0
+       flow keeps it hidden until the learner has dived into the
+       fixed first sample and come back (see refreshQ0). */
     if (panels.q0) {
-      put('q0', grouped(rowOf(panels.q0.querySelector('[data-q0-sample]'))));
+      q0SampleCtl = grouped(rowOf(panels.q0.querySelector('[data-q0-sample]')));
+      put('q0', q0SampleCtl);
       put('q0', rowOf($('q0-start')));
     }
     if (panels.q1) {
@@ -166,6 +203,14 @@
       put('q4', $('q4-reset'));
     }
     if (panels.q5) put('q5', panels.q5.querySelector('.preset-row'));
+    /* Q6: the experiment stage picker is the touchable part; the
+       per-stage controls are generated inside the experiment
+       itself and stay with it in the panel. Q7: the combined
+       crystal controls (a / centre / size) go to the deck; the
+       plane picker and the chart stay in the panel, where the
+       looking happens. */
+    if (panels.q6) put('q6', panels.q6.querySelector('.subnav'));
+    if (panels.q7) put('q7', panels.q7.querySelector('.combined-controls'));
     /* The next-question CTA is a main action: it lives at the deck's
        right end, next to Q0's dive CTA. */
     for (const q of QS) {
@@ -359,13 +404,11 @@
       const label = btn.getAttribute('aria-label');
       if (label && !label.includes('たどった')) btn.setAttribute('aria-label', label + '（たどった）');
     }
-    /* Traversing a scene gives birth to the next one: its dot
-       joins the rail. Q0 traverses into the dive instead, so it
-       has no NEXT entry — Q1 is born at the landing. Traversing
-       the last scene unlocks the deep dive for good. */
+    /* Traversing a scene gives birth to the next one (in ORDER):
+       its dot joins the rail. Q0 traverses into the dive instead,
+       so it has no NEXT entry — Q1 is born at the landing. */
     const nx = NEXT[q];
-    if (nx === 'deepdive') unlockDeep();
-    else if (nx && !born.has(nx)) {
+    if (nx && !born.has(nx)) {
       born.add(nx);
       paintDots();
     }
@@ -422,29 +465,40 @@
   /* ---- the next scene ARISES; it is never a menu item. When a
      scene is traversed, its successor is born: its dot joins the
      rail (paintDots — the rail is the record of scenes that have
-     arisen, not a gate) and a banner stages the birth directly
-     under the resident chart, because the chart is where the
-     traversed scene's result lives — the result itself poses the
-     next question. The banner is a one-time staging of the birth,
-     not an entrance: born dots stay clickable forever, and the
-     deep dive, once unlocked, keeps a permanent entrance in the
-     rail (#qdeep) whether or not its banner was ever clicked.
-     The authored .nextq links retire inside the console (they
-     still serve the no-JS authored layout). Q0 has no successor
-     banner: its continuation is the dive, staged by the flow CTA
-     and by the landing itself, which selects Q1 directly. ---- */
-  const NEXT = { q1: 'q2', q2: 'q3', q3: 'q4', q4: 'q5', q5: 'deepdive' };
+     arisen, not a gate) and a banner stages the birth at the top
+     of the output monitor, under the resident chart when it is
+     showing — the result itself poses the next question. The
+     banner is a one-time staging of the birth, not an entrance:
+     born dots stay clickable forever, so no entrance ever
+     depends on having seen a banner. The authored .nextq links
+     retire inside the console (they still serve the no-JS
+     authored layout). Q0 has no successor banner: its
+     continuation is the dive, staged by the flow CTA and by the
+     landing itself, which selects Q1 directly. ---- */
+  /* The birth order is its own layer, independent of scene ids:
+     what a scene IS (its panel, its 3D stage, its deep link)
+     never changes — only the sequence in which scenes arise.
+     The peak scene is followed by the many-peaks scene, then
+     the angle scene: first that peaks exist and multiply, then
+     what sets their place. Q0 stands apart (its continuation is
+     the dive, so it gets no NEXT entry and Q1 is born at the
+     landing), and the last scene has no successor at all — the
+     chain simply ends there, like the last page of a book. */
+  const ORDER = ['q0', 'q1', 'q3', 'q2', 'q4', 'q5', 'q6', 'q7'];
+  const NEXT = {};
+  ORDER.forEach((q, i) => { if (i + 1 < ORDER.length) NEXT[q] = ORDER[i + 1]; });
+  delete NEXT.q0;
   const ARISE = {
+    q3: 'ピークは1本だけじゃない。なんでいっぱいあるん？',
     q2: 'このピークの角度って、どう決まってる？',
-    q3: 'ピークは1本だけじゃない。なんで複数出るん？',
     q4: '高さがバラバラで、消えるやつもある。なんで？',
     q5: 'もう少し複雑な結晶なら、どうなるん？',
-    deepdive: '深掘り：もっと触る・実務の話'
+    q6: 'もっと触って確かめたい？',
+    q7: 'ピーク1本ずつに、作った面の組があるん？'
   };
   const born = new Set(['q0']);    /* scenes that have arisen */
   const visited = new Set(['q0']); /* scenes actually entered */
   let current = 'q0';
-  let deepBannerUsed = false;
   const ariseEl = document.createElement('button');
   ariseEl.type = 'button';
   ariseEl.id = 'arise';
@@ -460,19 +514,15 @@
     const nx = NEXT[current];
     /* The birth banner shows once: while the learner is still on
        the scene that gave birth, and until the new scene is
-       entered (by the banner, by its dot, or by a deep link). For
-       the deep dive the banner only announces the unlock — the
-       entrance itself is the permanent rail button, so missing
-       the banner loses nothing. */
-    const show = !!nx && traversed.has(current) &&
-      (nx === 'deepdive' ? (deepUnlocked && !deepBannerUsed) : (born.has(nx) && !visited.has(nx)));
+       entered (by the banner, by its dot, or by a deep link). */
+    const show = !!nx && traversed.has(current) && born.has(nx) && !visited.has(nx);
     ariseTarget = show ? nx : null;
     ariseEl.hidden = !show;
     if (show) {
       ariseEl.innerHTML = '';
       const k = document.createElement('span');
       k.className = 'arise-kicker';
-      k.textContent = nx === 'deepdive' ? '深掘りがひらいた' : '新しい問いが生まれた';
+      k.textContent = '新しい問いが生まれた';
       const t = document.createElement('span');
       t.className = 'arise-text';
       t.textContent = ARISE[nx] + ' →';
@@ -480,23 +530,11 @@
       ariseEl.appendChild(t);
     }
   }
-  function goDeep() {
-    deepBannerUsed = true;
-    refreshArise();
-    const dd = document.getElementById('deepdive');
-    if (dd) dd.scrollIntoView({ block: 'start' });
-  }
   ariseEl.addEventListener('click', () => {
     const t = ariseTarget;
     if (!t) return;
-    if (t === 'deepdive') { goDeep(); return; }
     select(t, { scroll: true });
   });
-  /* The permanent deep-dive entrance in the rail: appears at
-     unlock and never goes away, so the deep dive can be re-entered
-     after wandering back to any earlier scene. */
-  const qdeepBtn = $('qdeep');
-  if (qdeepBtn) qdeepBtn.addEventListener('click', goDeep);
   /* Kept as the single refresh entry point for markTraversed /
      refreshQ0: the arising state is derived from
      traversed/born/visited/current. */
@@ -550,14 +588,22 @@
        start button is a quiet もう一度測る and the flow CTA takes over. */
     if (startBtn) startBtn.classList.toggle('primary', st === 'pick');
     if (diveCta) diveCta.hidden = !(st === 'measured' && !!window.Q0Three);
+    /* The sample picker is not part of the entrance: the first
+       measurement runs on the fixed metal sample, and choosing a
+       sample only becomes possible once the learner has been
+       inside one and come back — choosing is for after learning.
+       It stays hidden while measuring and while away on a dive;
+       in the returned state it sits in the deck as the quiet
+       "measure another sample" choice. */
+    if (q0SampleCtl) q0SampleCtl.style.display = st === 'returned' ? '' : 'none';
     if (stepsEl) {
       const map = {
-        pick:      ['done', 'current', '', ''],
-        measuring: ['done', 'current', q0Dived ? 'done' : '', q0Dived ? 'done' : ''],
-        measured:  ['done', 'done', 'current', q0Dived ? 'done' : ''],
-        diving:    ['done', 'done', 'done', 'current'],
-        micro:     ['done', 'done', 'done', 'current'],
-        returned:  ['done', 'done', 'done', 'done']
+        pick:      ['current', '', ''],
+        measuring: ['current', q0Dived ? 'done' : '', q0Dived ? 'done' : ''],
+        measured:  ['done', 'done', 'current'],
+        diving:    ['done', 'done', 'current'],
+        micro:     ['done', 'done', 'current'],
+        returned:  ['done', 'done', 'done']
       }[st];
       stepsEl.querySelectorAll('li').forEach((li, i) => { li.className = map[i] || ''; });
     }
@@ -599,8 +645,31 @@
     q2: 'ある角度って、どう決まってるん？',
     q3: 'なんで複数ピーク出るん？',
     q4: 'なんで高さが違うん？ 消えるやつもあるし',
-    q5: 'もう少し複雑ならどうなるん？'
+    q5: 'もう少し複雑ならどうなるん？',
+    q6: '実験で確かめる',
+    q7: 'ピークの正体は、面の組'
   };
+  /* The rail's dots are the record of arisen scenes, laid out in
+     birth order (ORDER), not id order. The authored rail carries
+     q0..q5; the continuing scenes' dots are created here, and
+     every dot is re-appended in ORDER so the record reads in the
+     sequence the scenes actually arise. */
+  const dotsWrap = document.querySelector('#qrail .qdots');
+  if (dotsWrap) {
+    for (const q of ORDER) {
+      let b = dotsWrap.querySelector(`[data-q="${q}"]`);
+      if (!b) {
+        b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'qdot';
+        b.dataset.q = q;
+        b.setAttribute('aria-pressed', 'false');
+        b.setAttribute('aria-label', TITLES[q]);
+      }
+      dotsWrap.appendChild(b);
+    }
+    paintDots();
+  }
   const nowNum = $('qnow-num'), nowTitle = $('qnow-title');
   const stageFailed = () => document.body.classList.contains('console-3d-failed');
   function select(q, opts) {
@@ -617,9 +686,12 @@
     if (nowTitle) nowTitle.textContent = TITLES[q];
     for (const id of QS) if (panels[id]) panels[id].hidden = id !== q;
     for (const id of QS) if (deckPanels[id]) deckPanels[id].root.hidden = id !== q;
-    /* The mini chart is resident for Q1..Q5; during Q0 the full
-       chart is already in the panel, so the mini copy hides. */
-    if (miniWrap) miniWrap.hidden = q === 'q0';
+    /* The mini chart is resident for Q2..Q7; during Q0 the full
+       chart is already in the panel, and during Q1 the scene's
+       own live charts (the wave strip and the stack chart) are
+       the only charts on stage — the resident copy would merely
+       duplicate them, so it hides in both. */
+    if (miniWrap) miniWrap.hidden = q === 'q0' || q === 'q1';
     /* Q1's stage is the Q0 instrument view itself, landed in the
        micro world (the dive's destination carries Q1's ray diagram);
        the persistent stage3d monitor serves Q2..Q5 only. */
@@ -673,6 +745,16 @@
   });
   window.addEventListener('q0-returned', () => { if (current !== 'q0') select('q0'); });
   window.addEventListener('q0three-ready', () => select(current));
+  /* The experiment scene's "next" button (app.js) hands over to
+     the planes scene through origin.js's showOrigin, which was
+     written for the old scroll layout (unhide + scroll). In the
+     console the planes are a scene like any other: select it
+     first — which unhides its panel — then let the original call
+     render into it. */
+  if (typeof window.showOrigin === 'function') {
+    const showOrigin0 = window.showOrigin;
+    window.showOrigin = (opts) => { select('q7', { scroll: true }); showOrigin0(opts); };
+  }
   setTimeout(() => {
     let dirty = false;
     if (!document.body.classList.contains('stage3d-on')) {
