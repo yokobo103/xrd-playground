@@ -765,16 +765,17 @@ function init(renderer) {
           axTube.userData.ownMat = true;
           sheetGroup.add(axTube);
           const lab = letterSprite('xyz'[ax], axisCss[ax]);
-          lab.position.copy(end).addScaledVector(dir, 0.24);
-          if (ax === 2) lab.position.x -= 0.22; /* z's letter rides left of the tip, as in his figure */
+          lab.position.copy(end).addScaledVector(dir, ax === 2 ? 0.15 : 0.24);
+          if (ax === 2) lab.position.x -= 0.16; /* z's letter hugs its tip, a touch left as in his figure — a longer diagonal offset left it floating beside the family label, reading as a stray character */
           lab.renderOrder = 21;
           sheetGroup.add(lab);
         }
         /* The label rides higher in this face: at the shared
            height its second line grazes the y-axis letter
-           (measured on the r62 shots), and the z arm's letter
-           needs the room below the label's second line too. */
-        sheetGroup.add(familyLabel(s.name, s.d, ls, undefined, ls * 0.8));
+           (measured on the r62 shots), and the z arm's letter,
+           hugging its tip just under the label's second line,
+           needs that room too. */
+        sheetGroup.add(familyLabel(s.name, s.d, ls, undefined, ls * 0.95));
       } else if (mode === 'q7') {
         /* The families scene: every family in play spreads its
            sheets over the block — faint for the ones already

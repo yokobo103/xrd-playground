@@ -126,7 +126,7 @@
  var chartMap=null; /* click geometry for the planes scenes */
  var chartNotes={
   q1:'いまの角度が金色の線、重ねた層の強さが紫の曲線です',
-  q2:'紹介する面の組のピークを並べています。金色 ＝ 選んでいる組（入口で測った金属で消えている組は破線と「消」）',
+  q2:'金色 ＝ 選んでいる組。破線と「消」は、入口で測った金属で消えている組',
   q7:'ピークをクリックすると、その面の組が選べます',
   q4:'灰色の破線は変える前の高さ。今の高さと見比べられます',
   q8:'消えたピークの位置に目印が残ります',
@@ -140,7 +140,7 @@
   let range=[15,90], ticks=[20,40,60,80];
   const left=34,right=w-10,top=10,bottom=h-18;
   const peaks=basePeaks();
-  let live=null, liveColor=cyan, liveWidth=2, ymax=1.15, dots=[], dead=[], lines=[], crosses=[], peakLabels=[], ghost=null, liveSel=null, famLabels=[];
+  let live=null, liveColor=cyan, liveWidth=2, ymax=1.15, dots=[], dead=[], lines=[], crosses=[], peakLabels=[], ghost=null, liveSel=null, famLabels=[], deadSelX=null;
   if(miniQ==='q1'){
    const rel=(q1.layers/6)**2;
    live=TOYS.stackCurve(q1.layers, q1.d, q1.jitter, 1234, range[0], range[1], 600).map(p=>[p[0], p[1]*rel]);
@@ -167,6 +167,7 @@
             .map(fm=>({x:fm.x, area:fm.area, fwhm:fm.fwhm}));
    const selF=fams.find(fm=>fm.name===q2.name);
    if(selF && selF.present) liveSel=[{x:selF.x, area:selF.area, fwhm:selF.fwhm}];
+   if(selF && !selF.present) deadSelX=selF.x; /* a selected extinct family takes the gold on its dashed marker, so the selection stays visible on the chart even though it has no peak */
    dead=fams.filter(fm=>!fm.present).map(fm=>fm.x);
    famLabels=fams.map(fm=>({ x:fm.x, t:'('+fm.name+')', sel:fm.name===q2.name, dead:!fm.present, stack:fm.name==='110'?1:0 }));
   } else if(miniQ==='q7' && window.Q7View){
@@ -189,6 +190,7 @@
   let svg='';
   svg+=seg([left,yy(0)],[right,yy(0)],lineC);
   for(const t of ticks) svg+=text(xx(t),bottom+13,String(t),'text-anchor="middle" style="font-size:10px"');
+  if(miniQ==='q2') svg+=text(right,bottom+13,'2θ','text-anchor="end" style="font-size:10px"'); /* the trimmed axis still names its quantity */
   if(miniQ!=='q2'){
    /* Every scene but Q2 keeps the measured pattern as its base.
       Q2's chart is dedicated (see its branch above): no measured
@@ -210,7 +212,9 @@
     svg+=path(gd,grey,1.2,'stroke-dasharray="4 3" opacity=".65"'); }
    let d=''; for(let i=0;i<=1200;i++){ const x=range[0]+(range[1]-range[0])*i/1200; d+=(i?'L':'M')+xx(x).toFixed(1)+' '+yy(XRD.intensity(x,live)).toFixed(1); }
    svg+=path(d,liveColor,liveWidth);
-   if(liveSel){ let sd=''; for(let i=0;i<=1200;i++){ const x=range[0]+(range[1]-range[0])*i/1200; sd+=(i?'L':'M')+xx(x).toFixed(1)+' '+yy(XRD.intensity(x,liveSel)).toFixed(1); }
+   if(liveSel){ /* gold only around the selected peak itself: a full-range trace hugs the baseline everywhere else and paints the whole axis gold, breaking the "gold = the selected family's peak" reading */
+    const sx=liveSel[0].x, half=Math.max(1.2, liveSel[0].fwhm*3), lo=Math.max(range[0],sx-half), hi=Math.min(range[1],sx+half);
+    let sd=''; for(let i=0;i<=120;i++){ const x=lo+(hi-lo)*i/120; sd+=(i?'L':'M')+xx(x).toFixed(1)+' '+yy(XRD.intensity(x,liveSel)).toFixed(1); }
     svg+=path(sd,gold,2.6); }
   }
   for(const lb of peakLabels){ if(lb.x<range[0]||lb.x>range[1]) continue;
@@ -224,8 +228,9 @@
   for(const x of dots){ if(x<range[0]||x>range[1]) continue;
    svg+=`<circle cx="${xx(x).toFixed(1)}" cy="${yy(XRD.intensity(x,peaks)).toFixed(1)}" r="3.2" fill="${gold}"/>`; }
   for(const x of dead){ if(x<range[0]||x>range[1]) continue;
-   svg+=seg([xx(x),top+4],[xx(x),bottom],grey,'stroke-dasharray="3 5" opacity=".75"');
-   svg+=text(xx(x),top+13,'消','text-anchor="middle" style="font-size:12px;font-weight:700;fill:#d7e5f2"'); }
+   const isSel = deadSelX!==null && Math.abs(x-deadSelX)<1e-9;
+   svg+=seg([xx(x),top+4],[xx(x),bottom], isSel?gold:grey, isSel?'stroke-dasharray="3 5" opacity=".95" stroke-width="1.8"':'stroke-dasharray="3 5" opacity=".75"');
+   svg+=text(xx(x),top+13,'消',`text-anchor="middle" style="font-size:12px;font-weight:700;fill:${isSel?'#ffd166':'#d7e5f2'}"`); }
   for(const x of crosses){ if(x<range[0]||x>range[1]) continue;
    const cx=xx(x);
    svg+=seg([cx-3.4,bottom-10.4],[cx+3.4,bottom-3.6],gold,'stroke-width="1.8"')+seg([cx-3.4,bottom-3.6],[cx+3.4,bottom-10.4],gold,'stroke-width="1.8"'); }
@@ -480,9 +485,14 @@
   svg+=text(w/2,20,`(${q2.name}) の平行な2枚`,'text-anchor="middle"');
   svg+=text(w/2,h-6,`面間隔 d = ${q2.d.toFixed(2)} Å`,'text-anchor="middle"');
   for(let axis=0;axis<3;axis++){
-   const end=[0,0,0]; end[axis]=extent*1.2;
+   const end=[0,0,0]; end[axis]=extent*1.15;
    const a=project([0,0,0]), b=project(end), color=[cyan,'#b5a1ff',gold][axis];
-   svg+=seg(a,b,color,'stroke-width="2"')+text(b[0],b[1]-8,['x','y','z'][axis],'text-anchor="middle"');
+   /* z's label sits beside its tip, not above it: above, it lands
+      on the title line and reads as part of the heading. */
+   const lab = axis===2
+     ? text(b[0]-6,b[1]+3,'z','text-anchor="end"')
+     : text(b[0],b[1]-8,['x','y'][axis],'text-anchor="middle"');
+   svg+=seg(a,b,color,'stroke-width="2"')+lab;
   }
   el.innerHTML=svg;
  }
@@ -494,6 +504,7 @@
   const present=!!(base && base.area>1e-6);
   let msg=`<strong>(${q2.name})</strong> の間隔 d = <strong>${q2.d.toFixed(2)} Å</strong> → 波がそろう角度 2θ = <strong>${Number.isFinite(ang)?ang.toFixed(2)+'°':'—'}</strong>。`;
   msg+=` これは入口で測った結晶（a = 4 Å）での間隔そのもの。`;
+  if(q2.name==='101'||q2.name==='110') msg+=` 立方晶では (101) と (110) は面の向きが違っても間隔 d が同じになるので、ピークは同じ位置に重なる。`;
   if(!present) msg+=` なお、入口で測った金属（体心の並び）では、この組のピークは消えている ― 理由は後の場面で。舞台の結晶では、この位置に出る。`;
   $('q2-read').innerHTML=msg;
   if(window.Stage3D){
