@@ -2,6 +2,13 @@
  'use strict';
  const $=id=>document.getElementById(id),gold='#ffc66b',cyan='#62e6e0',presets=['100','101','110','111','200','210'];
  let model={a:4,center:0,size:60,name:'100',orbit:32},plotMap=null,ghostA=4,committedA=4;
+ /* How many plane families are "in play": the chart draws only the
+    first groupCount families (widest spacing first), so adding a
+    family visibly adds its peak — the count of families IS the
+    count of peaks. Starts at 1; selecting a family beyond the
+    count extends the count to include it. */
+ let groupCount=1;
+ const groupsOf=peaks=>[...new Set(peaks.map(p=>p.q))].sort((a,b)=>a-b);
  const hkl=()=>model.name.split('').map(Number),qOf=name=>name.split('').reduce((s,n)=>s+n*n,0);
  function planeHasAtoms(n,level,extent,center){
   for(let x=0;x<=extent;x++)for(let y=0;y<=extent;y++)for(let z=0;z<=extent;z++)if(n[0]*x+n[1]*y+n[2]*z===level)return true;
@@ -28,7 +35,13 @@
   for(let axis=0;axis<3;axis++){const end=[0,0,0];end[axis]=extent*1.2;const a=project([0,0,0]),b=project(end),color=[cyan,'#b5a1ff',gold][axis];svg+=line(a,b,color,'stroke-width="2"');svg+=text(b[0],b[1]-8,['x','y','z'][axis],'text-anchor="middle"');if(bonus&&n[axis]){end[axis]=1/n[axis];const p=project(end);svg+=`<circle cx="${p[0]}" cy="${p[1]}" r="6" fill="${color}" stroke="#111f30" stroke-width="1.5"/>`;}}
   el.innerHTML=svg;
  }
- function select(name){model.name=name;render();}
+ function select(name){
+  model.name=name;
+  const peaks=XRD.reflections(model.a,model.center,model.size).filter(p=>p.x<=90);
+  const rank=groupsOf(peaks).indexOf(qOf(name));
+  if(rank>=groupCount) groupCount=rank+1;
+  render();
+ }
  function chart(peaks){
   const {el,w,h}=frame('origin-plot'),left=46,right=w-14,top=32,bottom=h-42,xx=x=>left+(x-15)/75*(right-left),yy=y=>bottom-y/1.3*(bottom-top),selected=peaks.find(p=>p.q===qOf(model.name));
   plotMap={left,right,peaks};let svg=`<defs><clipPath id="origin-clip"><rect x="${left}" y="${top}" width="${right-left}" height="${bottom-top}"/></clipPath><filter id="peak-glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
@@ -50,29 +63,42 @@
   if($('origin').hidden)return;
   if($('origin-diff')){const now=XRD.angle(model.a,1),before=XRD.angle(ghostA,1),dd=now-before;
    $('origin-diff').textContent=Math.abs(ghostA-model.a)<1e-9?`a = ${model.a.toFixed(2)} Å が基準。a を変えて離すと、前のパターンが灰色で残る。`:`a ${ghostA.toFixed(2)} → ${model.a.toFixed(2)} Å：全部のピークが${dd>0?'高角度':'低角度'}側へ（最初のピーク ${before.toFixed(2)}° → ${now.toFixed(2)}°）。面間隔が狭い → そろう角度は大きい。`;}
-  const n=hkl(),q=qOf(model.name),angle=XRD.angle(model.a,q),peaks=XRD.reflections(model.a,model.center,model.size).filter(p=>p.x<=90),f=XRD.factor(...n,model.center);
-  const names=[...new Set([...presets,...peaks.flatMap(p=>p.labels)])].filter(name=>XRD.angle(model.a,qOf(name))<=90).sort((a,b)=>qOf(a)-qOf(b)||a.localeCompare(b));
-  if(!names.includes(model.name))names.push(model.name);
-  $('reflection-select').innerHTML=names.map(name=>`<option value="${name}" ${name===model.name?'selected':''}>(${name}) · ${angleLabel(XRD.angle(model.a,qOf(name)))}${qOf(name)===2?' · (101)/(110)は同角度':''}</option>`).join('');
+  const n=hkl(),q=qOf(model.name),angle=XRD.angle(model.a,q),peaksAll=XRD.reflections(model.a,model.center,model.size).filter(p=>p.x<=90),f=XRD.factor(...n,model.center);
+  const groups=groupsOf(peaksAll);
+  if(groupCount>groups.length) groupCount=groups.length;
+  const peaks=peaksAll.filter(p=>groups.indexOf(p.q)<groupCount);
+  const cntEl=$('q7-count');
+  if(cntEl) cntEl.innerHTML=`いま <strong>${groupCount} 組</strong> ／ 全 ${groups.length} 組 ・ ピーク <strong>${peaks.filter(p=>p.area>1e-6).length} 本</strong> ― 組を足すと、その組のピークが増える`;
   document.querySelectorAll('[data-plane]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.plane===model.name));
-  $('origin-readout').innerHTML=`<strong>(${model.name}) → ${angleLabel(angle)}</strong><br>${!Number.isFinite(angle)?'面間隔が波長の半分より狭く、この波長ではBragg条件を満たす角度がありません。':angle>90?'このピークは表示範囲の右側（90°より大きい角度）。':f<1e-8?'この面の波は打ち消し合うため、ピークが消える。目印は元の位置。':q===2?'立方晶では (101) と (110) は向きが違っても同じ間隔。ピークは同じ位置に重なる。':'金色のピークは、左の面と同じ間隔をもつ面の寄与をまとめたもの。'}`;
+  $('origin-readout').innerHTML=`<strong>(${model.name}) → ${angleLabel(angle)}</strong><br>${!Number.isFinite(angle)?'面間隔が波長の半分より狭く、この波長ではBragg条件を満たす角度がありません。':angle>90?'このピークは表示範囲の右側（90°より大きい角度）。':f<1e-8?'この面の波は打ち消し合うため、ピークが消える。目印は元の位置。':q===2?'立方晶では (101) と (110) は向きが違っても同じ間隔。ピークは同じ位置に重なる。':'金色のピークは、舞台の面と同じ間隔をもつ面の寄与をまとめたもの。'}`;
   $('origin-chain').innerHTML=`<span>選んだ面 <b>(${model.name})</b></span><span>面の間隔 <b>${XRD.spacing(model.a,...n).toFixed(2)} Å</b></span><span>波がそろう角度 2θ <b>${angleLabel(angle)}</b></span><span>ピークの幅 <b>${Number.isFinite(angle)?XRD.width(angle,model.size).toFixed(2)+'°':'—'}</b></span>`;
-  $('combined-a').value=model.a;$('combined-a-value').textContent=model.a.toFixed(2)+' Å';$('combined-center').value=model.center;$('combined-center-value').textContent=Math.round(model.center*100)+'%';$('combined-size').value=model.size;$('combined-size-value').textContent=model.size+' nm';$('orbit').value=model.orbit;
+  $('combined-a').value=model.a;$('combined-a-value').textContent=model.a.toFixed(2)+' Å';$('combined-center').value=model.center;$('combined-center-value').textContent=Math.round(model.center*100)+'%';$('combined-size').value=model.size;$('combined-size-value').textContent=model.size+' nm';const orbEl=$('orbit');if(orbEl)orbEl.value=model.orbit;
   $('origin-structure').textContent=model.center===0?'単純立方・2 × 2 × 2 単位格子':model.center===1?'体心立方・2 × 2 × 2 単位格子':'中央の原子の入り具合を変化中';
   cube('origin-lattice');chart(peaks);bonus();
+  window.dispatchEvent(new Event('q7-groups-changed'));
   if(window.Stage3D)Stage3D.origin({a:model.a,center:model.center,name:model.name});
  }
  for(const id of ['plane-controls','indices-presets'])$(id).innerHTML=presets.map(name=>`<button type="button" data-plane="${name}" aria-pressed="${name===model.name}">(${name})</button>`).join('');
  document.querySelectorAll('[data-plane]').forEach(b=>b.onclick=()=>select(b.dataset.plane));
- $('reflection-select').onchange=e=>select(e.target.value);
+ const reflSel=$('reflection-select'); if(reflSel) reflSel.onchange=e=>select(e.target.value);
  $('origin-plot').onclick=e=>{if(!plotMap)return;const bounds=e.currentTarget.getBoundingClientRect(),x=e.clientX-bounds.left;if(x<plotMap.left||x>plotMap.right)return;const angle=15+75*(x-plotMap.left)/(plotMap.right-plotMap.left),p=plotMap.peaks.reduce((a,b)=>Math.abs(b.x-angle)<Math.abs(a.x-angle)?b:a);select(p.q===qOf(model.name)?model.name:p.q===2?'101':p.labels[0]);};
- for(const [id,key] of [['combined-a','a'],['combined-center','center'],['combined-size','size'],['orbit','orbit']])$(id).oninput=e=>{model[key]=+e.target.value;render();};
+ for(const [id,key] of [['combined-a','a'],['combined-center','center'],['combined-size','size'],['orbit','orbit']]){const inp=$(id);if(inp)inp.oninput=e=>{model[key]=+e.target.value;render();};}
  $('indices-bonus').ontoggle=bonus;
  window.hideOrigin=()=>{};
- window.showOrigin=(options={})=>{if(Number.isFinite(options.a))model={...model,a:options.a,center:0,size:60,name:'100'};render();$('origin').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});};
+ window.showOrigin=(options={})=>{if(Number.isFinite(options.a)){model={...model,a:options.a,center:0,size:60,name:'100'};groupCount=1;}render();$('origin').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});};
  if($('origin-tab'))$('origin-tab').onclick=()=>window.showOrigin();
- $('origin-reset').onclick=()=>{model={a:4,center:0,size:60,name:'100',orbit:32};ghostA=4;committedA=4;render();};
- if($('combined-a'))$('combined-a').addEventListener('change',()=>{ghostA=model.a;committedA=model.a;render();});
+ $('origin-reset').onclick=()=>{model={a:4,center:0,size:60,name:'100',orbit:32};ghostA=4;committedA=4;groupCount=1;render();};
+ /* The console's "add a plane family" controls (in the side
+    column) drive the same count the chart reads. */
+ window.Q7Groups={
+  add(){const t=groupsOf(XRD.reflections(model.a,model.center,model.size).filter(p=>p.x<=90)).length;groupCount=Math.min(t,groupCount+1);render();},
+  remove(){groupCount=Math.max(1,groupCount-1);render();},
+  all(){groupCount=groupsOf(XRD.reflections(model.a,model.center,model.size).filter(p=>p.x<=90)).length;render();},
+  state(){return {count:groupCount,total:groupsOf(XRD.reflections(model.a,model.center,model.size).filter(p=>p.x<=90)).length};}
+ };
+ /* No re-baselining on release (same rule as Q2): the grey ghost
+    is the baseline pattern and stays until the reset, so the
+    shift remains visible after letting go of the slider. */
  window.addEventListener('stage3d-ready',()=>render());
  new ResizeObserver(render).observe($('origin'));render();
 })();

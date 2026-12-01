@@ -1,22 +1,26 @@
 /* Console: a slim progress bar (the current scene + the record of
-   scenes that have arisen) + main monitor + output monitor +
-   input deck at the top of the page. The Q0..Q5 sections (authored
-   below the console in the HTML) are moved into the output monitor
-   and shown one at a time, and each panel is then split by role:
-   what you watch (headings, step chips, charts, readouts, status,
-   explanations) stays in the output monitor, what you touch
-   (sliders, sample/preset buttons, the start button, the main CTAs)
-   moves into the deck band under the monitors. The main monitor
+   scenes that have arisen) at the top of the page, then the
+   monitors row — the main monitor (the stage) and a right column
+   (the side) — and a full-width band under them. Each scene's
+   panel is split three ways by role, into places that never
+   move: what you touch (sliders, presets, buttons) lives in the
+   side column; the charts and wave figures live in the band at
+   the bottom (the reference axis, with the resident mini chart
+   at its left end); what you read (headings, readouts, status,
+   answers) lives in the band's right end, the reading zone (the
+   former output monitor, #console-sub). The main monitor
    permanently hosts the Q0 instrument (q0three.js) and the
-   persistent 3D stage (stage3d.js, in its [data-stage-slot="main"]).
-   Scenes are not presented as a menu: a scene ARISES as the learner
-   works — its dot joins the rail (the record of arisen scenes, and
-   the quiet way back to them) and a banner under the resident
-   chart announces the birth — a notice, never an entrance.
-   Every forward action (測る, the dive, 装置に戻る, sub-step
-   next, the next-scene CTA) lives at the deck's right end, in
-   the same place in every scene, so the way forward never
-   moves. Nothing is gated: not on the "answer"
+   persistent 3D stage (stage3d.js, in its [data-stage-slot="main"]);
+   Q6's 2D experiment diagram takes the main monitor in their
+   place. Scenes are not presented as a menu: a scene ARISES as
+   the learner works — its dot joins the rail (the record of
+   arisen scenes, and the quiet way back to them) and a banner
+   overlaying the main monitor announces the birth — a notice,
+   never an entrance. Every forward action (測る, the dive,
+   装置に戻る, sub-step next, the experiments' advance, the
+   next-scene CTA) lives at the side column's foot, in the same
+   place in every scene, so the way forward never moves.
+   Nothing is gated: not on the "answer"
    texts, and not on having operated a scene's tools. A scene
    gives birth to the next by ARRIVAL alone — reaching its last
    step, or, for a scene without steps, simply entering it
@@ -32,15 +36,18 @@
    nothing hidden below the console — the reading matter that
    used to sit there lives in the supplements, folded from the
    start. The birth ORDER is a layer of its own (ORDER below):
-   scenes arise as peak -> many peaks -> the angle -> heights
-   -> complexity -> experiments -> planes, whatever their ids.
+   scenes arise as peak -> the angle -> heights -> complexity
+   -> experiments -> planes, whatever their ids. (The "why so
+   many peaks" question is posed by Q0's chart and carried,
+   unanswered, until the planes scene pays it off: the count of
+   plane families is the count of peaks.)
    Q1 is not gated at all: it begins the moment the Q0 dive
    lands. Without this script the sections simply stay in their
    authored scroll layout and the page remains fully usable. */
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  const QS = ['q0', 'q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7'];
+  const QS = ['q0', 'q1', 'q2', 'q4', 'q5', 'q6', 'q7'];
   const consoleEl = $('console'), sub = $('console-sub'), main = $('console-main');
   if (!consoleEl || !sub || !main) return;
   const q0view = $('console-q0view'), mainSlot = main.querySelector('[data-stage-slot="main"]');
@@ -70,12 +77,44 @@
     sub.appendChild(sec);
     panels[q] = sec;
   }
-  /* The resident mini chart (Q0's measured pattern, marked with the
-     current question's angle/peaks by chain.js) sits at the top of
-     the output monitor, above whichever panel is showing — except
-     during Q0 and Q1, where it hides (see select()). */
+  /* ---- the new layout's skeleton: the monitors row becomes
+     main monitor + a right column (the side: everything you
+     touch, with the forward actions fixed at its foot), and a
+     full-width band under it holds what you watch as reference —
+     the charts (left) and the reading zone (right end). The
+     output monitor (#console-sub) moves into the band as the
+     reading zone: headings, readouts, status and answers live
+     there. The resident mini chart (Q0's measured pattern,
+     marked with the current question's angle/peaks by chain.js)
+     sits at the band's left end as the fixed reference strip —
+     except during Q0 and Q1, where it hides (see select()). ---- */
+  const monitorsEl = document.querySelector('.console-monitors');
+  const side = document.createElement('div');
+  side.id = 'console-side';
+  side.setAttribute('aria-label', '入力カラム');
+  const sideBody = document.createElement('div');
+  sideBody.className = 'side-body';
+  const sideFoot = document.createElement('div');
+  sideFoot.className = 'side-ctas';
+  side.appendChild(sideBody);
+  side.appendChild(sideFoot);
+  if (monitorsEl) monitorsEl.appendChild(side);
+  const band = document.createElement('div');
+  band.id = 'console-band';
+  const bandCharts = document.createElement('div');
+  bandCharts.id = 'band-charts';
+  band.appendChild(bandCharts);
+  band.appendChild(sub);
+  if (consoleEl) consoleEl.appendChild(band);
   const miniWrap = $('qchart-wrap');
-  if (miniWrap) sub.insertBefore(miniWrap, sub.firstChild);
+  if (miniWrap) bandCharts.appendChild(miniWrap);
+  /* Q6's stage: the experiments' 2D crystal diagram plays on the
+     main monitor (the main changes with every scene — Q6 is no
+     exception), in a dedicated host beside the 3D slots. */
+  const expStage = document.createElement('div');
+  expStage.id = 'console-expstage';
+  expStage.hidden = true;
+  if (main) main.appendChild(expStage);
 
   /* Q0's instrument view (label + 3D wrap + 2D fallback figure) belongs
      to the main monitor; its controls and chart stay in the sub panel. */
@@ -140,8 +179,8 @@
      document, not at any section, so it survives the move too. If the
      deck element is absent the split is skipped and the panels stay
      whole in the output monitor, exactly as before. ---- */
-  const deck = $('console-deck');
-  const deckPanels = {};
+  const sidePanels = {};   /* q -> { root, inputs, ctasRoot, ctas } */
+  const bandPanels = {};   /* q -> chart container in the band */
   let q0SampleCtl = null; /* Q0's sample picker unit; the Q0 flow shows/hides it */
   function ctlOf() {
     const d = document.createElement('div');
@@ -155,7 +194,7 @@
     const label = document.querySelector(`label[for="${id}"]`);
     const ends = (input.nextElementSibling && input.nextElementSibling.classList &&
       input.nextElementSibling.classList.contains('ends')) ? input.nextElementSibling : null;
-    if (label) label.style.marginTop = ''; // authored spacing (Q1 jitter) makes no sense inside a deck unit
+    if (label) label.style.marginTop = ''; // authored spacing (Q1 jitter) makes no sense inside a column unit
     return ctlOf(label, input, ends);
   }
   function rowOf(el) { return el ? el.closest('.button-row') : null; }
@@ -166,75 +205,188 @@
     const prev = rowEl.previousElementSibling;
     return (prev && prev.tagName === 'SPAN') ? ctlOf(prev, rowEl) : rowEl;
   }
-  if (deck) {
-    for (const q of QS) {
-      const dp = document.createElement('div');
-      dp.className = 'deck-panel';
-      dp.id = 'deck-' + q;
-      dp.hidden = true;
-      const inputs = document.createElement('div');
-      inputs.className = 'deck-inputs';
-      const ctas = document.createElement('div');
-      ctas.className = 'deck-ctas';
-      dp.appendChild(inputs);
-      dp.appendChild(ctas);
-      deck.appendChild(dp);
-      deckPanels[q] = { root: dp, inputs, ctas };
+  /* A chart travels to the band with the section label that names
+     it (its nearest preceding .section-label sibling); Q6's chart
+     legend sits between label and chart and travels too. */
+  function chartBlock(svgId, extraIds) {
+    const svg = $(svgId);
+    if (!svg) return null;
+    const wrap = document.createElement('div');
+    wrap.className = 'band-chart';
+    let n = svg.previousElementSibling, label = null, legend = null;
+    while (n) {
+      if (n.classList && n.classList.contains('section-label')) { label = n; break; }
+      if (n.classList && n.classList.contains('legend')) legend = n;
+      n = n.previousElementSibling;
     }
-    const put = (q, node) => { if (node) deckPanels[q].inputs.appendChild(node); };
-    /* Q0: the sample picker (label + row) and the start button. The
-       sample note, the lead text and the details stay in the output
-       monitor as reading matter. The picker is captured: the Q0
-       flow keeps it hidden until the learner has dived into the
-       fixed first sample and come back (see refreshQ0). */
-    if (panels.q0) {
-      q0SampleCtl = grouped(rowOf(panels.q0.querySelector('[data-q0-sample]')));
-      put('q0', q0SampleCtl);
-      /* 測る is a forward action: it sits at the deck's right end
-         (the ctas), with the dive CTA and the return forwarder —
-         not among the input controls. */
-      const startRow = rowOf($('q0-start'));
-      if (startRow) deckPanels.q0.ctas.appendChild(startRow);
+    if (label) wrap.appendChild(label);
+    if (legend) wrap.appendChild(legend);
+    wrap.appendChild(svg);
+    for (const id of (extraIds || [])) { const e = $(id); if (e) wrap.appendChild(e); }
+    return wrap;
+  }
+  for (const q of QS) {
+    const sp = document.createElement('div');
+    sp.className = 'side-panel';
+    sp.id = 'side-' + q;
+    sp.hidden = true;
+    const inputs = document.createElement('div');
+    inputs.className = 'side-inputs';
+    sp.appendChild(inputs);
+    sideBody.appendChild(sp);
+    const cp = document.createElement('div');
+    cp.className = 'side-ctas-panel';
+    cp.id = 'side-ctas-' + q;
+    cp.hidden = true;
+    const ctas = document.createElement('div');
+    ctas.className = 'side-ctas-inner';
+    cp.appendChild(ctas);
+    sideFoot.appendChild(cp);
+    sidePanels[q] = { root: sp, inputs, ctasRoot: cp, ctas };
+    const bp = document.createElement('div');
+    bp.className = 'band-panel';
+    bp.id = 'band-' + q;
+    bp.hidden = true;
+    bandCharts.appendChild(bp);
+    bandPanels[q] = bp;
+  }
+  const put = (q, node) => { if (node) sidePanels[q].inputs.appendChild(node); };
+  const bandPut = (q, node) => { if (node) bandPanels[q].appendChild(node); };
+  /* Q0: the sample picker (label + row) and the start button. The
+     sample note, the lead text and the details stay in the reading
+     zone. The picker is captured: the Q0 flow keeps it hidden until
+     the learner has dived into the fixed first sample and come
+     back (see refreshQ0). */
+  if (panels.q0) {
+    q0SampleCtl = grouped(rowOf(panels.q0.querySelector('[data-q0-sample]')));
+    put('q0', q0SampleCtl);
+    /* 測る is a forward action: it sits at the side column's foot
+       (the ctas), with the dive CTA and the return forwarder —
+       not among the input controls. */
+    const startRow = rowOf($('q0-start'));
+    if (startRow) sidePanels.q0.ctas.appendChild(startRow);
+    bandPut('q0', chartBlock('q0-plot'));
+  }
+  if (panels.q1) {
+    put('q1', sliderCtl('q1-d'));
+    put('q1', sliderCtl('q1-ang'));
+    put('q1', rowOf($('q1-align')));
+    put('q1', sliderCtl('q1-layers'));
+    put('q1', sliderCtl('q1-jitter'));
+    put('q1', $('q1-reset'));
+    /* The band carries Q1's wave band and scene charts: the
+       detector waves for step 0, the layer waves and the stack
+       chart for steps 1-2 (tagged for the sub-step split below). */
+    const det = chartBlock('q1-detector');
+    if (det) { det.dataset.ss = '0'; bandPut('q1', det); }
+    const wav = chartBlock('q1-waves');
+    if (wav) { wav.dataset.ss = '1 2'; bandPut('q1', wav); }
+    const stk = chartBlock('q1-stack');
+    if (stk) { stk.dataset.ss = '1 2'; bandPut('q1', stk); }
+  }
+  if (panels.q2) {
+    put('q2', sliderCtl('q2-a'));
+    put('q2', rowOf($('q2-commit')));
+    put('q2', $('q2-reset'));
+    bandPut('q2', chartBlock('q2-plot'));
+  }
+  if (panels.q4) {
+    put('q4', sliderCtl('q4-center'));
+    put('q4', grouped(rowOf(panels.q4.querySelector('[data-q4-atom]'))));
+    put('q4', $('q4-reset'));
+    bandPut('q4', chartBlock('q4-plot'));
+  }
+  if (panels.q5) {
+    put('q5', panels.q5.querySelector('.preset-row'));
+    bandPut('q5', chartBlock('q5-plot'));
+  }
+  /* Q6: the stage picker, the per-experiment knob frame (app.js
+     generates into #controls) and the reset move to the side
+     column, so choosing an experiment and turning its knob both
+     happen in the one "touch" place. The prediction choices stay
+     in the reading zone with their feedback (a reading-side act,
+     like the chart click in Q7). The experiment chart and the
+     "why" wave diagram go to the band; the crystal diagram goes
+     to the main monitor (see expStage above). The in-scene
+     advance (#next) is mirrored at the side foot further down. */
+  if (panels.q6) {
+    put('q6', panels.q6.querySelector('.subnav'));
+    put('q6', $('controls'));
+    put('q6', $('reset'));
+    bandPut('q6', chartBlock('plot'));
+    bandPut('q6', chartBlock('mechanism'));
+    const cry = $('crystal');
+    if (cry) {
+      let n = cry.previousElementSibling, label = null;
+      while (n) { if (n.classList && n.classList.contains('section-label')) { label = n; break; } n = n.previousElementSibling; }
+      if (label) expStage.appendChild(label);
+      expStage.appendChild(cry);
     }
-    if (panels.q1) {
-      put('q1', sliderCtl('q1-d'));
-      put('q1', sliderCtl('q1-ang'));
-      put('q1', rowOf($('q1-align')));
-      put('q1', sliderCtl('q1-layers'));
-      put('q1', sliderCtl('q1-jitter'));
-      put('q1', $('q1-reset'));
+  }
+  /* Q7: the plane presets lead the side column, then the
+     add-a-family controls (the former Q3 idea, now Q7's centre:
+     the count of families is the count of peaks), then the three
+     crystal sliders together (a was already travelling; centre
+     and size join it out of their fold), then the reset. The
+     chart — with its peak-count readout — and the 2D cube figure
+     (read-only now: no orbit control) go to the band; the peak
+     click stays on the chart itself, the one sanctioned
+     exception, since the thing you look at is the thing you pick. */
+  if (panels.q7) {
+    put('q7', $('plane-controls'));
+    const addRow = document.createElement('div');
+    addRow.className = 'ctl';
+    const addLabel = document.createElement('span');
+    addLabel.textContent = '並べる面の組（間隔の広い順）';
+    const addBtns = document.createElement('div');
+    addBtns.className = 'button-row';
+    const q7Btns = {};
+    const mkBtn = (id, text, fn) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.id = id; b.textContent = text;
+      b.addEventListener('click', () => { if (window.Q7Groups) window.Q7Groups[fn](); });
+      q7Btns[fn] = b;
+      return b;
+    };
+    addBtns.appendChild(mkBtn('q7-add', '面の組を足す', 'add'));
+    addBtns.appendChild(mkBtn('q7-remove', '1つ戻す', 'remove'));
+    addBtns.appendChild(mkBtn('q7-all', '全部足す', 'all'));
+    /* The buttons disable at their limits — a press that cannot
+       change anything must not look available. origin.js reports
+       every render (slider moves change the family total too). */
+    const syncQ7Btns = () => {
+      if (!window.Q7Groups) return;
+      const st = window.Q7Groups.state();
+      q7Btns.add.disabled = st.count >= st.total;
+      q7Btns.all.disabled = st.count >= st.total;
+      q7Btns.remove.disabled = st.count <= 1;
+    };
+    window.addEventListener('q7-groups-changed', syncQ7Btns);
+    syncQ7Btns();
+    addRow.appendChild(addLabel);
+    addRow.appendChild(addBtns);
+    put('q7', addRow);
+    put('q7', panels.q7.querySelector('.combined-controls'));
+    put('q7', sliderCtl('combined-center'));
+    put('q7', sliderCtl('combined-size'));
+    put('q7', $('origin-reset'));
+    bandPut('q7', chartBlock('origin-plot', ['q7-count']));
+    const hint = panels.q7.querySelector('.reciprocal .origin-hint');
+    if (hint && bandPanels.q7.firstChild) bandPanels.q7.firstChild.appendChild(hint);
+    const lat = chartBlock('origin-lattice');
+    if (lat) {
+      lat.classList.add('band-figure');
+      const lh = panels.q7.querySelector('.real .origin-hint');
+      if (lh) lat.appendChild(lh);
+      bandPut('q7', lat);
     }
-    if (panels.q2) {
-      put('q2', sliderCtl('q2-a'));
-      put('q2', rowOf($('q2-commit')));
-      put('q2', $('q2-reset'));
-    }
-    if (panels.q3) {
-      put('q3', rowOf(panels.q3.querySelector('[data-q3-mode]')));
-      put('q3', rowOf($('q3-add')));
-      put('q3', rowOf($('q3-higher')));
-    }
-    if (panels.q4) {
-      put('q4', sliderCtl('q4-center'));
-      put('q4', grouped(rowOf(panels.q4.querySelector('[data-q4-atom]'))));
-      put('q4', $('q4-reset'));
-    }
-    if (panels.q5) put('q5', panels.q5.querySelector('.preset-row'));
-    /* Q6: the experiment stage picker is the touchable part; the
-       per-stage controls are generated inside the experiment
-       itself and stay with it in the panel. Q7: the combined
-       crystal controls (a / centre / size) go to the deck; the
-       plane picker and the chart stay in the panel, where the
-       looking happens. */
-    if (panels.q6) put('q6', panels.q6.querySelector('.subnav'));
-    if (panels.q7) put('q7', panels.q7.querySelector('.combined-controls'));
-    /* The next-question CTA is a main action: it lives at the deck's
-       right end, next to Q0's dive CTA. */
-    for (const q of QS) {
-      const nx = panels[q] && panels[q].querySelector('.nextq');
-      if (nx) deckPanels[q].ctas.appendChild(nx);
-    }
-    deck.classList.add('ready');
+    bandPanels.q7.classList.add('band-duo');
+  }
+  /* The next-question CTA is a main action: it lives at the side
+     column's foot, next to Q0's dive CTA. */
+  for (const q of QS) {
+    const nx = panels[q] && panels[q].querySelector('.nextq');
+    if (nx) sidePanels[q].ctas.appendChild(nx);
   }
 
   /* ---- sub-steps: a scene that carries more than one idea is
@@ -266,7 +418,9 @@
         if (t && t.classList.contains('answer-toggle')) t.classList.toggle('ss-hide', hide);
       }
     });
-    if (deckPanels[q]) deckPanels[q].inputs.querySelectorAll('[data-ss]').forEach(el =>
+    if (sidePanels[q]) sidePanels[q].inputs.querySelectorAll('[data-ss]').forEach(el =>
+      el.classList.toggle('ss-hide', !ssMatch(el.dataset.ss, st.step)));
+    if (bandPanels[q]) bandPanels[q].querySelectorAll('[data-ss]').forEach(el =>
       el.classList.toggle('ss-hide', !ssMatch(el.dataset.ss, st.step)));
     if (cfg.headTitle) cfg.headTitle.textContent = cfg.headings[st.step];
     if (cfg.backBtn) cfg.backBtn.disabled = st.step === 0;
@@ -303,13 +457,13 @@
     head.appendChild(title);
     sec.insertBefore(head, sec.querySelector('.workspace'));
     let advance = null;
-    if (deckPanels[q]) {
+    if (sidePanels[q]) {
       /* The way back lives in the deck, right beside the advance
          button — the panel-head copy was too easy to miss, which
          made the steps feel one-way. It is always rendered (and
          simply disabled on the first step), so the pair reads as
          one control: back / next. */
-      deckPanels[q].ctas.appendChild(back);
+      sidePanels[q].ctas.appendChild(back);
       advance = document.createElement('button');
       advance.type = 'button';
       advance.className = 'substep-next';
@@ -317,7 +471,7 @@
         const st = subState[q];
         if (st.step < headings.length - 1) { st.step++; applySubstep(q); }
       });
-      deckPanels[q].ctas.appendChild(advance);
+      sidePanels[q].ctas.appendChild(advance);
     } else {
       head.appendChild(back);
     }
@@ -349,8 +503,8 @@
     tagSS(labels[1], '1 2');
     tagSS($('q1-stack'), '1 2');
     tagSS($('q1-stack-note'), '1 2');
-    if (deckPanels.q1) {
-      const inp = deckPanels.q1.inputs;
+    if (sidePanels.q1) {
+      const inp = sidePanels.q1.inputs;
       tagSS(inp.querySelector('#q1-d').closest('.ctl'), '0');
       /* The angle stays on the deck in the layers step too: the
          contrast that step exists for — sweep the layer count AT
@@ -374,8 +528,8 @@
     const answers = sec.querySelectorAll('.answer');
     tagSS(answers[0], '0');
     tagSS(answers[1], '1');
-    if (deckPanels.q4) {
-      const inp = deckPanels.q4.inputs;
+    if (sidePanels.q4) {
+      const inp = sidePanels.q4.inputs;
       const atomBtn = inp.querySelector('[data-q4-atom]');
       tagSS(atomBtn.closest('.ctl') || atomBtn.closest('.button-row'), '0');
       tagSS(inp.querySelector('#q4-center').closest('.ctl'), '1');
@@ -457,7 +611,7 @@
   const NAV_SEL = '.answer-toggle, .substep-next, .substep-back, .nextq, .qdot, #qdeep, .next-scene-cta, .q0-backfwd';
   for (const q of QS) {
     if (q === 'q0') continue; // Q0 traverses on the measurement event
-    const roots = [panels[q], deckPanels[q] && deckPanels[q].root].filter(Boolean);
+    const roots = [panels[q], sidePanels[q] && sidePanels[q].root, sidePanels[q] && sidePanels[q].ctasRoot, bandPanels[q]].filter(Boolean);
     for (const root of roots) {
       root.addEventListener('input', () => noteOperated(q));
       root.addEventListener('click', e => {
@@ -527,17 +681,16 @@
      the dive, so it gets no NEXT entry and Q1 is born at the
      landing), and the last scene has no successor at all — the
      chain simply ends there, like the last page of a book. */
-  const ORDER = ['q0', 'q1', 'q3', 'q2', 'q4', 'q5', 'q6', 'q7'];
+  const ORDER = ['q0', 'q1', 'q2', 'q4', 'q5', 'q6', 'q7'];
   const NEXT = {};
   ORDER.forEach((q, i) => { if (i + 1 < ORDER.length) NEXT[q] = ORDER[i + 1]; });
   delete NEXT.q0;
   const ARISE = {
-    q3: 'ピークは1本だけじゃない。なんでいっぱいあるん？',
     q2: 'このピークの角度って、どう決まってる？',
     q4: '高さがバラバラで、消えるやつもある。なんで？',
     q5: 'もう少し複雑な結晶なら、どうなるん？',
     q6: 'もっと触って確かめたい？',
-    q7: 'ピーク1本ずつに、作った面の組があるん？'
+    q7: 'ピークが何本もある理由は？ 最後に、その正体を確かめよう'
   };
   const born = new Set(['q0']);    /* scenes that have arisen */
   const visited = new Set(['q0']); /* scenes actually entered */
@@ -546,8 +699,9 @@
   ariseEl.id = 'arise';
   ariseEl.setAttribute('role', 'status');
   ariseEl.hidden = true;
-  if (miniWrap && miniWrap.parentNode === sub) sub.insertBefore(ariseEl, miniWrap.nextSibling);
-  else sub.insertBefore(ariseEl, sub.firstChild);
+  /* The banner overlays the main monitor's top edge — a notice
+     staged on the stage itself, never a button. */
+  if (main) main.appendChild(ariseEl);
   let ariseTarget = null;
   /* The next-scene CTAs, one per deck panel, populated with the
      forward actions further down; refreshArise only ever shows
@@ -555,18 +709,38 @@
      refreshArise calls during setup find an empty map, not a
      TDZ error. */
   const nextCtas = {};
+  /* Q6 has an in-scene forward of its own (the experiments'
+     advance, mirrored at the side foot further down). While the
+     experiments are running it is the forward action, and Q6's
+     next-scene CTA waits — exactly one glowing way forward. */
+  let q6Busy = false, q6NextBtn = null;
   function paintDots() {
     document.querySelectorAll('#qrail [data-q]').forEach(b =>
       b.classList.toggle('unborn', !born.has(b.dataset.q)));
   }
+  /* The banner and the CTA have different lifetimes. The CTA is
+     the way forward: it shows whenever the current scene has
+     arrived and its successor is born — including on a revisit,
+     so coming back to a finished scene never strands the learner
+     with only the rail to move on by. The banner is the news of
+     the birth: it shows once, until the new scene is first
+     entered, and it retires itself after a few seconds so it
+     never squats on the stage for a whole scene (a step-less
+     scene's successor is born the moment the scene is entered). */
+  let bannerKey = null, bannerExpired = false, bannerTimer = null;
   function refreshArise() {
     const nx = NEXT[current];
-    /* The birth shows once: while the learner is still on the
-       scene that gave birth, and until the new scene is entered
-       (by the deck CTA, by its dot, or by a deep link). The
-       banner carries the news; the CTA at the deck's right end
-       carries the action. */
-    const show = !!nx && arrived.has(current) && born.has(nx) && !visited.has(nx);
+    const ctaShow = !!nx && arrived.has(current) && born.has(nx);
+    const key = ctaShow ? current + '>' + nx : null;
+    if (key !== bannerKey) {
+      bannerKey = key;
+      bannerExpired = false;
+      if (bannerTimer) clearTimeout(bannerTimer);
+      if (key && !visited.has(nx)) {
+        bannerTimer = setTimeout(() => { bannerExpired = true; ariseEl.hidden = true; }, 7000);
+      }
+    }
+    const show = ctaShow && !visited.has(nx) && !bannerExpired;
     ariseTarget = show ? nx : null;
     ariseEl.hidden = !show;
     if (show) {
@@ -582,7 +756,7 @@
     }
     for (const q of QS) {
       const c = nextCtas[q];
-      if (c) c.hidden = !(show && q === current);
+      if (c) c.hidden = !(ctaShow && q === current && !(q === 'q6' && q6Busy));
     }
   }
   /* Kept as the single refresh entry point for maybeTraverse /
@@ -625,9 +799,15 @@
     diveCta.className = 'primary';
     diveCta.textContent = '試料の中をのぞく';
     diveCta.hidden = true;
-    diveCta.addEventListener('click', () => { if (diveBtn && !diveBtn.disabled) diveBtn.click(); });
+    diveCta.addEventListener('click', () => {
+      if (window.Q0Three && diveBtn && !diveBtn.disabled) diveBtn.click();
+      /* Degraded mode (the 3D dive module never loaded): the chain
+         must not die at the entrance — land directly, in the 2D
+         fallback, so Q1's charts and tools still open. */
+      else if (!window.Q0Three) window.dispatchEvent(new Event('q0-landed'));
+    });
     slot.appendChild(diveCta);
-    (deckPanels.q0 ? deckPanels.q0.ctas : panels.q0).appendChild(slot);
+    (sidePanels.q0 ? sidePanels.q0.ctas : panels.q0).appendChild(slot);
   }
   /* The 装置に戻る forwarders (deck q0 + deck q1), populated with
      the forward actions further down; refreshQ0 shows them
@@ -647,7 +827,7 @@
     /* 測る glows only before the first measurement; afterwards the
        start button is a quiet もう一度測る and the flow CTA takes over. */
     if (startBtn) startBtn.classList.toggle('primary', st === 'pick');
-    if (diveCta) diveCta.hidden = !(st === 'measured' && !!window.Q0Three);
+    if (diveCta) diveCta.hidden = st !== 'measured';
     /* The sample picker is not part of the entrance: the first
        measurement runs on the fixed metal sample, and choosing a
        sample only becomes possible once the learner has been
@@ -713,7 +893,7 @@
      the 装置に戻る forwarders (both created here). The banner
      under the chart only announces a birth; nothing clickable
      appears up there, or inside the stage, any more. */
-  if (deck) {
+  {
     for (const q of QS) {
       if (q === 'q0' || !NEXT[q]) continue;
       const b = document.createElement('button');
@@ -725,19 +905,51 @@
         const t = NEXT[q];
         if (t && born.has(t)) select(t, { scroll: true });
       });
-      deckPanels[q].ctas.appendChild(b);
+      sidePanels[q].ctas.appendChild(b);
       nextCtas[q] = b;
     }
     for (const q of ['q0', 'q1']) {
-      if (!deckPanels[q]) continue;
+      if (!sidePanels[q]) continue;
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'q0-backfwd';
       b.textContent = '装置に戻る';
       b.hidden = true;
       b.addEventListener('click', () => { if (backBtn && !backBtn.disabled) backBtn.click(); });
-      deckPanels[q].ctas.appendChild(b);
+      sidePanels[q].ctas.appendChild(b);
       backFwds.push(b);
+    }
+    /* Q6's in-scene advance: the experiments' own "next" (#next,
+       app.js) is mirrored here, at the same fixed foot as every
+       other forward action, and the panel copy is hidden by CSS.
+       While the experiments are running, this mirror is the one
+       forward action; when the final quiz replaces them, it
+       hides and the next-scene CTA takes over. app.js's handler
+       (A -> B -> C -> quiz) stays single-sourced: the mirror
+       simply clicks the real button. */
+    const expSecEl = panels.q6 && panels.q6.querySelector('section.experiment');
+    const chalEl = $('challenge'), nextEl = $('next');
+    if (sidePanels.q6 && expSecEl && nextEl) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'q6-next primary';
+      b.textContent = nextEl.textContent;
+      b.addEventListener('click', () => nextEl.click());
+      sidePanels.q6.ctas.appendChild(b);
+      q6NextBtn = b;
+      const syncQ6 = () => {
+        q6Busy = !expSecEl.hidden;
+        b.hidden = expSecEl.hidden;
+        b.textContent = nextEl.textContent;
+        refreshArise();
+      };
+      if ('MutationObserver' in window) {
+        const mo6 = new MutationObserver(syncQ6);
+        mo6.observe(expSecEl, { attributes: true, attributeFilter: ['hidden'] });
+        if (chalEl) mo6.observe(chalEl, { attributes: true, attributeFilter: ['hidden'] });
+        mo6.observe(nextEl, { childList: true, characterData: true, subtree: true });
+      }
+      syncQ6();
     }
     refreshArise();
     refreshQ0();
@@ -748,7 +960,6 @@
     q0: '装置で測ってみる',
     q1: 'ピークってそもそもなんなん？',
     q2: 'ある角度って、どう決まってるん？',
-    q3: 'なんで複数ピーク出るん？',
     q4: 'なんで高さが違うん？ 消えるやつもあるし',
     q5: 'もう少し複雑ならどうなるん？',
     q6: '実験で確かめる',
@@ -761,6 +972,9 @@
      sequence the scenes actually arise. */
   const dotsWrap = document.querySelector('#qrail .qdots');
   if (dotsWrap) {
+    /* Scenes that left the chain (their panel is gone) lose their
+       dot too — the record only ever shows scenes that exist. */
+    dotsWrap.querySelectorAll('[data-q]').forEach(b => { if (!QS.includes(b.dataset.q)) b.remove(); });
     for (const q of ORDER) {
       let b = dotsWrap.querySelector(`[data-q="${q}"]`);
       if (!b) {
@@ -771,6 +985,7 @@
         b.setAttribute('aria-pressed', 'false');
         b.setAttribute('aria-label', TITLES[q]);
       }
+      b.title = TITLES[q];
       dotsWrap.appendChild(b);
     }
     paintDots();
@@ -790,22 +1005,36 @@
     if (nowNum) nowNum.textContent = 'いまの場面';
     if (nowTitle) nowTitle.textContent = TITLES[q];
     for (const id of QS) if (panels[id]) panels[id].hidden = id !== q;
-    for (const id of QS) if (deckPanels[id]) deckPanels[id].root.hidden = id !== q;
+    for (const id of QS) if (sidePanels[id]) {
+      sidePanels[id].root.hidden = id !== q;
+      sidePanels[id].ctasRoot.hidden = id !== q;
+    }
+    for (const id of QS) if (bandPanels[id]) bandPanels[id].hidden = id !== q;
+    /* The band's height step: Q0/Q1 are the chart scenes (large),
+       the rest are reference-sized (medium). The band's place
+       never moves; only its height step changes. */
+    consoleEl.classList.toggle('band-lg', q === 'q0' || q === 'q1');
+    consoleEl.classList.toggle('band-md', !(q === 'q0' || q === 'q1'));
     /* The mini chart is resident for Q2..Q7; during Q0 the full
-       chart is already in the panel, and during Q1 the scene's
+       chart is already in the band, and during Q1 the scene's
        own live charts (the wave strip and the stack chart) are
        the only charts on stage — the resident copy would merely
        duplicate them, so it hides in both. */
     if (miniWrap) miniWrap.hidden = q === 'q0' || q === 'q1';
     /* Q1's stage is the Q0 instrument view itself, landed in the
        micro world (the dive's destination carries Q1's ray diagram);
-       the persistent stage3d monitor serves Q2..Q5 only. */
+       the persistent stage3d monitor serves Q2..Q5 and Q7. Q6's
+       stage is the experiments' own 2D diagram, hosted in the
+       main monitor in place of the 3D slots. */
     const usesQ0View = q === 'q0' || q === 'q1';
+    const usesExpStage = q === 'q6';
     if (q0view) q0view.style.display = usesQ0View ? '' : 'none';
-    if (mainSlot) mainSlot.style.display = (!usesQ0View && !stageFailed()) ? '' : 'none';
-    if (fallbackEl) fallbackEl.hidden = !((!usesQ0View && stageFailed()) ||
+    if (mainSlot) mainSlot.style.display = (!usesQ0View && !usesExpStage && !stageFailed()) ? '' : 'none';
+    if (expStage) expStage.hidden = !usesExpStage;
+    if (fallbackEl) fallbackEl.hidden = !((!usesQ0View && !usesExpStage && stageFailed()) ||
       (q === 'q1' && document.body.classList.contains('console-q0-failed')));
-    if (!usesQ0View && window.Stage3D && Stage3D.show) Stage3D.show(q);
+    if (!usesQ0View && !usesExpStage && window.Stage3D && Stage3D.show) Stage3D.show(q);
+    if (usesExpStage) window.dispatchEvent(new Event('resize'));
     if (q === 'q1' && window.Q0Three && Q0Three.enterQ1) Q0Three.enterQ1();
     if (q === 'q0' && window.Q0Three && Q0Three.exitQ1) Q0Three.exitQ1();
     if (opts && opts.scroll) consoleEl.scrollIntoView({ block: 'start' });
@@ -880,7 +1109,11 @@
     if (dirty) select(current);
   }, 8000);
 
-  /* Deep links: #q3 etc. open the console at that question. */
+  /* Deep links: #qN opens the console at that scene. Retired
+     addresses land on the scene that inherited their content
+     (#q3 and #origin -> the planes scene; #deepdive -> the
+     experiments), never silently on the entrance. */
   const h = (location.hash || '').slice(1);
-  select(QS.includes(h) ? h : 'q0');
+  const alias = { q3: 'q7', origin: 'q7', deepdive: 'q6' };
+  select(QS.includes(h) ? h : (alias[h] || 'q0'));
 })();

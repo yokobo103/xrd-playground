@@ -2,9 +2,9 @@
 const $=id=>document.getElementById(id), C={cyan:'#62e6e0',gold:'#ffc66b',muted:'#a8bbce',line:'#2c3e52',violet:'#b5a1ff'};
 let state={stage:0,a:4,center:0,size:60,detector:XRD.angle(4,1),focus:1}, answers=[null,null,null];
 const lessons=[
- {eyebrow:'実験 01 / まず1組の面だけ',question:'面の間隔を広げると、波がそろう角度はどう変わる？',title:'遠回りが増える。\nだから、浅い角度でそろう。',choices:['左へ動く','右へ動く','位置は変わらない'],correct:0,feedback:'間隔が広いほど、同じ波長ぶんの道のり差になる角度は小さくなります。ピークは左へ。',next:'総合図で、ほかの面も見よう →'},
- {eyebrow:'実験 03 / 中央にも原子を置く',question:'すき間の中央に同じ原子を置くと、何が起きる？',title:'原子を足したのに、\n波が打ち消し合う。',choices:['全部のピークが高くなる','一部のピークが消える','全部のピークが右へ動く'],correct:1,feedback:'(100)では中央の原子の波が半周期ずれ、打ち消し合います。(110)では同じ位相なので残ります。',next:'次は「サイズ」を変える →'},
- {eyebrow:'実験 04 / 並びが続く長さを変える',question:'規則正しい並びが短くなると、ピークはどうなる？',title:'短い並びほど、\n角度の選り好みが弱くなる。',choices:['ピークが細くなる','中心が右へずれる','ピークが広がる'],correct:2,feedback:'長い並びでは少しの角度ずれが大きな波のずれになります。短い並びは多少ずれても強め合い、広いピークになります。',next:'最後の1問へ →'}
+ {eyebrow:'実験 A / まず1組の面だけ',question:'面の間隔を広げると、波がそろう角度はどう変わる？',title:'遠回りが増える。\nだから、浅い角度でそろう。',choices:['左へ動く','右へ動く','位置は変わらない'],correct:0,feedback:'間隔が広いほど、同じ波長ぶんの道のり差になる角度は小さくなります。ピークは左へ。',next:'次は「並び」を変える →'},
+ {eyebrow:'実験 B / 中央にも原子を置く',question:'すき間の中央に同じ原子を置くと、何が起きる？',title:'原子を足したのに、\n波が打ち消し合う。',choices:['全部のピークが高くなる','一部のピークが消える','全部のピークが右へ動く'],correct:1,feedback:'(100)では中央の原子の波が半周期ずれ、打ち消し合います。(110)では同じ位相なので残ります。（(100)・(110) は面の組の名前で、最後の場面で正体と出会います）',next:'次は「サイズ」を変える →'},
+ {eyebrow:'実験 C / 並びが続く長さを変える',question:'規則正しい並びが短くなると、ピークはどうなる？',title:'短い並びほど、\n角度の選り好みが弱くなる。',choices:['ピークが細くなる','中心が右へずれる','ピークが広がる'],correct:2,feedback:'長い並びでは少しの角度ずれが大きな波のずれになります。短い並びは多少ずれても強め合い、広いピークになります。',next:'最後の1問へ →'}
 ];
 const text=(x,y,s,extra='')=>`<text x="${x}" y="${y}" ${extra}>${s}</text>`;
 const line=(x,y,x2,y2,col=C.line,extra='')=>`<line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" stroke="${col}" ${extra}/>`;
@@ -74,7 +74,7 @@ function chart(){
  s+='</g>';
  if(fp)s+=text(Math.max(left+17,Math.min(right-22,xx(fp.x))),top+14,`(${state.focus===1?'100':'110'})`,'text-anchor="middle"');
  el.innerHTML=s;
- if(state.stage===0){const d=focusAngle-XRD.angle(4,1);$('readout').innerHTML=`この面のピーク <strong>${focusAngle.toFixed(2)}°</strong> <span>（はじめから ${d>=0?'+':''}${d.toFixed(2)}°）</span><br>まず(100)の寄与1本だけ。次の総合図で全ピークを見る。`;}
+ if(state.stage===0){const d=focusAngle-XRD.angle(4,1);$('readout').innerHTML=`この面のピーク <strong>${focusAngle.toFixed(2)}°</strong> <span>（はじめから ${d>=0?'+':''}${d.toFixed(2)}°）</span><br>まず(100)の寄与1本だけを表示中。`;}
  if(state.stage===1){const f=XRD.factor(state.focus===1?1:1,state.focus===1?0:1,0,state.center);$('readout').innerHTML=`(${state.focus===1?'100':'110'}) の強度係数 <strong>${Math.round(f*100)}%</strong> / 元の格子 = 100%<br>${state.focus===1?'中央が同じ原子で埋まると、このピークは消える。':'こちらは波がそろう。中央を埋めてもピークは残る。'}`;}
  if(state.stage===2)$('readout').innerHTML=`ピークの幅 <strong>${XRD.width(focusAngle,state.size).toFixed(2)}°</strong> / 中心は <strong>${focusAngle.toFixed(2)}°</strong> のまま<br>横軸を拡大中。広がると山は低くなる（面積は一定）。`;
 }
@@ -109,9 +109,9 @@ function render(){
 }
 document.querySelectorAll('[data-stage]').forEach(b=>b.onclick=()=>{cancelAnimationFrame(animation);enter(+b.dataset.stage);});
 $('reset').onclick=()=>{cancelAnimationFrame(animation);answers[state.stage]=null;enter(state.stage);};
-$('next').onclick=()=>{cancelAnimationFrame(animation);if(state.stage===0)window.showOrigin({a:state.a});else if(state.stage<2)enter(state.stage+1);else{document.querySelector('.experiment').hidden=true;$('challenge').hidden=false;$('challenge').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});}};
+$('next').onclick=()=>{cancelAnimationFrame(animation);if(state.stage<2)enter(state.stage+1);else{document.querySelector('.experiment').hidden=true;$('challenge').hidden=false;$('challenge').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});}};
 $('back').onclick=()=>enter(0);
-document.querySelectorAll('[data-answer]').forEach(b=>b.onclick=()=>{$('final-feedback').textContent=+b.dataset.answer===0?'正解。間隔が狭くなると、波がそろう角度は大きくなる。位置＝間隔、消える条件＝並び、幅＝並びの長さ。この3つを区別できた！':+b.dataset.answer===1?'小さくなると主に「幅」が変わる。今回は「位置」が右へ動いたので、間隔が狭くなったと考えます。実験1に戻って確かめよう。':'中央の原子は一部のピークを打ち消す。全部の位置が右へ動く場合は、格子の間隔が狭くなったと考えます。';});
+document.querySelectorAll('[data-answer]').forEach(b=>b.onclick=()=>{$('final-feedback').textContent=+b.dataset.answer===0?'正解。間隔が狭くなると、波がそろう角度は大きくなる。位置＝間隔、消える条件＝並び、幅＝並びの長さ。この3つを区別できた！':+b.dataset.answer===1?'小さくなると主に「幅」が変わる。今回は「位置」が右へ動いたので、間隔が狭くなったと考えます。実験Aに戻って確かめよう。':'中央の原子は一部のピークを打ち消す。全部の位置が右へ動く場合は、格子の間隔が狭くなったと考えます。';});
 enter(0);new ResizeObserver(()=>render()).observe(document.querySelector('.experiment .workspace'));
 if(document.modelContext?.registerTool){
  try{Promise.resolve(document.modelContext.registerTool({name:'configure_xrd_experiment',title:'XRD実験の条件を変える',description:'実験を選び、画面と同じ結晶条件を設定して計算結果を返す。',inputSchema:{type:'object',properties:{stage:{type:'integer',minimum:0,maximum:2},value:{type:'number'}},required:['stage','value'],additionalProperties:false},annotations:{readOnlyHint:false,untrustedContentHint:false},execute(input){if(!input||!Number.isInteger(input.stage)||input.stage<0||input.stage>2||!Number.isFinite(input.value))throw Error('Invalid experiment');const ranges=[[3.2,5],[0,1],[5,100]],r=ranges[input.stage];if(input.value<r[0]||input.value>r[1])throw Error('Value outside experiment range');cancelAnimationFrame(animation);enter(input.stage);state[['a','center','size'][input.stage]]=input.value;render();return {stage:state.stage,a:state.a,center:state.center,size:state.size,firstPeakDegrees:XRD.angle(state.a,1),width110:XRD.width(XRD.angle(state.a,2),state.size)};}})).catch(()=>{});}catch{}

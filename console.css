@@ -1,33 +1,27 @@
 /* Console: a slim progress bar (current question + progress dots),
-   a main monitor (the persistent 3D stage / the Q0 instrument), an
-   output monitor (right column) and an input deck (full-width band
-   under the monitors). Panels are split by role — the output monitor
-   holds what you watch (headings, step chips, charts, readouts,
-   status, explanations); the deck holds what you touch (sliders as
-   .ctl units, sample/preset buttons, the start button, and the main
-   CTAs at its right end). Questions are never presented as a menu —
-   the next one appears as the one glowing primary button in the
-   deck when the current question is done.
+   the monitors row — a main monitor (the persistent 3D stage /
+   the Q0 instrument) and a right column (the side: everything you
+   touch, sliders as .ctl units, presets, and every forward action
+   fixed at its foot) — and a full-width band under them holding
+   the reference axis: the charts at the left (the resident mini
+   chart as a fixed strip at the band's left end) and the reading
+   zone at the right end (headings, readouts, status, answers —
+   the former output monitor, #console-sub). Places never move;
+   only the band's height step (large for Q0/Q1, medium after)
+   and the contents change per scene. Questions are never
+   presented as a menu — the next one appears as the one glowing
+   primary button at the side column's foot.
 
-   One-screen budget (900px-tall viewport, no page scroll):
-     main padding-top 12 + header ~20 + intro ~62 + pc-note ~24
-     + console margin 4 + verify-head ~68 + progress bar ~64
-     = ~254px above the monitors. The deck band takes ~100px
-     (margin 12 + padding 20 + border 2 + tallest unit ~63px:
-     a .ctl is label ~18 + range ~30 + ends ~15).
-   The stage height and the output monitor's max-height are derived
-   from what remains — calc(100vh - 354px) — so the whole console
-   loop, including Q0's full chart, fits. Short wide screens
-   (<=1000px tall, >=901px wide) compress the header further
-   (~172px above the monitors) and hand the freed height to the
-   output monitor (max-height calc(100vh - 272px)), so Q0's output
-   panel (~540px with the compaction below) still fits without
-   internal scroll.
+   One-screen budget: the header block above the monitors takes
+   ~254px; the stage height is --stageh = calc(100vh - 512px),
+   leaving room for the band (~250px) under the monitors row.
+   Short wide screens (<=1000px tall, >=901px wide) compress the
+   header further and shrink the band's charts instead.
 
-   Width: the page column is widened to min(97vw, 1680px) and the
-   output monitor is fixed at 412px, so on wide screens the main
-   monitor (the stage) takes essentially all of the extra width:
-   at 1920px the stage column is ~1186px (was ~659px at 1180px). */
+   Width: the page column is min(97vw, 1680px); the side column
+   and the reading zone are 340px each, so on wide screens the
+   main monitor (the stage) takes essentially all of the extra
+   width. */
 
 /* ---- below the console: the deep dive does not exist down there
    until the scenes are traversed. console.js tags #deepdive with
@@ -84,37 +78,72 @@ main{padding-top:12px;max-width:min(97vw,1680px)}
 #qdeep:hover{background:rgba(255,198,107,.16)}
 #qdeep[hidden]{display:none}
 
-/* ---- the birth of a question: a banner staged directly under the
-   resident chart (console.js inserts #arise as the mini chart's next
-   sibling). The chart holds the finished question's result, so the
-   new question is posed by the result itself. The banner is a
-   NOTICE only — not a button, not clickable: the entrance is the
-   next-scene CTA at the deck's right end (.next-scene-cta below),
-   where every forward action lives. ---- */
-#console-sub #arise{display:flex;flex-direction:column;gap:1px;width:100%;text-align:left;margin:8px 0 2px;padding:9px 12px;border:1px solid rgba(255,198,107,.65);border-radius:10px;background:rgba(255,198,107,.08);color:var(--text);box-shadow:0 0 16px rgba(255,198,107,.18);animation:arise-in .5s ease-out}
-#console-sub #arise[hidden]{display:none}
+/* ---- the birth of a question: a banner overlaying the main
+   monitor's top edge (console.js appends #arise to the main
+   monitor). The stage holds the finished question's result, so
+   the new question is posed by the result itself. The banner is
+   a NOTICE only — not a button, not clickable: the entrance is
+   the next-scene CTA at the side column's foot
+   (.next-scene-cta below), where every forward action lives. ---- */
+#console-main #arise{position:absolute;top:10px;left:10px;right:10px;z-index:6;display:flex;flex-direction:column;gap:1px;text-align:left;padding:9px 12px;border:1px solid rgba(255,198,107,.65);border-radius:10px;background:rgba(11,20,33,.88);color:var(--text);box-shadow:0 0 16px rgba(255,198,107,.18);animation:arise-in .5s ease-out;pointer-events:none}
+#console-main #arise[hidden]{display:none}
 .arise-kicker{font-size:11px;letter-spacing:.08em;color:var(--gold);font-weight:700}
 .arise-text{font-size:14px;font-weight:600;line-height:1.5}
 @keyframes arise-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 
-.console-monitors{display:grid;grid-template-columns:minmax(0,1fr) 412px;gap:14px;align-items:start}
+/* Layout (2026-12-01 reorganization): the monitors row is the
+   main monitor (the stage) + the side column (everything you
+   touch, forward actions fixed at its foot). Under it, a
+   full-width band holds the reference axis — the charts at the
+   left (with the resident mini chart as a fixed strip at the
+   band's left end) and the reading zone at the right end (the
+   former output monitor, #console-sub: headings, readouts,
+   status, answers). Places never move; the band's height step
+   (large for Q0/Q1, medium after) and the columns' contents are
+   what change per scene. */
+#console{--stageh:clamp(280px,calc(100vh - 512px),560px)}
+.console-monitors{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:stretch}
 #console-main{position:sticky;top:8px;min-width:0}
-/* Stage height from the one-screen budget: the monitors get
-   100vh - 354px, minus the Q0 view's label (~28px) and its
-   button row (<=54px) — the clamp cap binds first at 1080px. */
 #console-main #stage3d,
-#console-main #q0-stage{height:clamp(300px,calc(100vh - 354px),620px)}
+#console-main #q0-stage{height:var(--stageh)}
 #console-main .button-row{margin-top:10px}
 #console-q0view .section-label{margin-bottom:8px}
 #console-fallback{border:1px solid var(--line);border-radius:10px;padding:14px 16px;font-size:13.5px;color:var(--muted);line-height:1.7;background:rgba(17,31,48,.55)}
-#console-sub{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:2px 16px 6px;max-height:calc(100vh - 354px);overflow-y:auto}
+/* ---- side column: the one "touch" place ---- */
+#console-side{display:flex;flex-direction:column;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.side-body{flex:1;min-height:0;overflow-y:auto;padding:12px 14px}
+.side-panel[hidden]{display:none}
+.side-inputs{display:flex;flex-direction:column;gap:12px}
+.side-ctas{flex-shrink:0;border-top:1px solid var(--line);padding:10px 14px;background:rgba(17,31,48,.55)}
+.side-ctas-panel[hidden]{display:none}
+.side-ctas-inner{display:flex;flex-direction:column;gap:8px}
+.side-ctas-inner>button{width:100%}
+.side-ctas-inner .button-row{margin:0}
+/* ---- the band under the monitors: charts + reading zone ---- */
+#console-band{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;margin-top:12px;align-items:stretch}
+#band-charts{display:flex;gap:0;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;overflow:hidden}
+.band-panel{flex:1;min-width:0;display:flex;flex-direction:column}
+.band-panel[hidden]{display:none}
+.band-chart{min-width:0}
+.band-chart svg{width:100%;display:block}
+.band-duo{flex-direction:row;gap:16px}
+.band-duo .band-chart{flex:1}
+.band-duo .band-figure{flex:0 1 300px}
+#console-sub{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:2px 16px 6px;overflow-y:auto}
+/* The reading zone scrolls internally past a cap, so the band —
+   and with it the one-screen shape — keeps its step even for
+   the tallest panel (Q6's experiments + quiz). Nothing needed
+   to move forward lives in this zone. */
+#console.band-lg #console-sub{max-height:392px}
+#console.band-md #console-sub{max-height:308px}
 #console-sub .qsection{border-top:0;margin-top:0;padding:5px 0 0;scroll-margin-top:0}
-/* Resident mini chart at the top of the output monitor (Q1..Q5):
-   compact — one label line and a 64px strip — so it reads as a
-   reference axis, not another panel. */
-#console-sub #qchart-wrap{border-bottom:1px solid var(--line);padding:7px 0 5px}
-#console-sub #qchart-wrap .section-label{margin-bottom:2px}
-#console-sub #qchart-mini{width:100%;height:64px;display:block}
+/* Resident mini chart at the band's left end (Q2..Q7): a fixed
+   narrow strip — one label line and the chart — so it reads as
+   the reference axis beside the scene's own chart, never as
+   another panel. Its place never moves. */
+#band-charts #qchart-wrap{flex:0 0 248px;border-right:1px solid var(--line);padding:2px 12px 2px 0;margin-right:14px}
+#band-charts #qchart-wrap .section-label{margin-bottom:2px}
+#band-charts #qchart-mini{width:100%;height:120px;display:block}
 #qchart-wrap[hidden]{display:none}
 #console-sub .task{margin:0 0 2px}
 #console-sub .task h2{margin-top:2px}
@@ -123,13 +152,26 @@ main{padding-top:12px;max-width:min(97vw,1680px)}
 #console-sub .real,#console-sub .reciprocal{padding:8px 0;border:0}
 #console-sub .button-row{margin-top:7px}
 #console-sub .answer{margin-top:10px}
-/* Slightly shorter plots inside the sub monitor, so each question's
-   chart fits the first screenful (Q0's chart is the binding case). */
-#console-sub #q0-plot{height:230px}
-#console-sub #q2-plot{height:200px}
-#console-sub #q3-plot{height:190px}
-#console-sub #q5-plot{height:250px}
-#console-sub #q1-detector{height:184px}
+/* Chart heights inside the band, by the band's height step:
+   large for the chart scenes (Q0/Q1), medium for the rest. The
+   band's place is fixed; only the step changes. */
+#console.band-lg #band-charts #q0-plot{height:232px}
+#console.band-lg #band-charts #q1-detector{height:196px}
+#console.band-lg #band-charts #q1-stack{height:176px}
+#console.band-md #band-charts #q2-plot{height:196px}
+#console.band-md #band-charts #q4-plot{height:196px}
+#console.band-md #band-charts #q5-plot{height:216px}
+#console.band-md #band-q6 #plot{height:196px}
+#console.band-md #band-q6 #mechanism{height:118px}
+#console.band-md #band-charts #origin-plot{height:200px}
+#console.band-md #band-charts #origin-lattice{height:200px}
+/* Q6's stage on the main monitor: the experiment crystal diagram. */
+#console-expstage .section-label{margin-bottom:8px}
+#console-expstage #crystal{width:100%;height:calc(var(--stageh) - 36px);display:block}
+#console-expstage[hidden]{display:none}
+/* The experiments' own advance button retires inside the console:
+   its mirror lives at the side column's foot (console.js). */
+#console-sub #next{display:none}
 /* ---- sub-steps (Q1, Q4): one star per step inside a question.
    Only the current step's blocks and deck controls are shown
    (.ss-hide, driven by console.js); the step's short heading sits
@@ -140,29 +182,28 @@ main{padding-top:12px;max-width:min(97vw,1680px)}
 .substep-title{color:var(--cyan);font-size:14.5px;font-weight:650}
 .substep-back{min-height:30px;padding:3px 9px;font-size:12px;color:var(--muted);flex-shrink:0}
 .substep-back:disabled{opacity:.45;cursor:default}
-/* In the deck the back button sits beside the advance button as one
-   back/next pair (console.js moves it there); it is always rendered
-   and only disabled on the first step. */
-#console-deck .substep-back{white-space:nowrap;min-height:38px;padding:7px 12px;font-size:13.5px}
+/* In the side column the back button sits beside the advance
+   button as one back/next pair (console.js puts it there); it is
+   always rendered and only disabled on the first step. */
+#console-side .substep-back{white-space:nowrap;min-height:38px;padding:7px 12px;font-size:13.5px}
 #console-sub .ss-hide,
-#console-deck .ss-hide{display:none!important}
-#console-deck .substep-next{white-space:nowrap}
+#console-side .ss-hide,
+#console-band .ss-hide{display:none!important}
+#console-side .substep-next{white-space:nowrap}
 /* The next-scene CTA and the Q0 return forwarder: forward actions
-   at the deck's right end, beside the sub-step pair. The CTA is
+   at the side column's foot, beside the sub-step pair. The CTA is
    the one glowing action while a newborn scene waits to be
    entered; the return forwarder is a quiet button. */
-#console-deck .next-scene-cta{white-space:nowrap}
-#console-deck .next-scene-cta[hidden]{display:none}
-#console-deck .q0-backfwd{white-space:nowrap;min-height:38px;padding:7px 12px;font-size:13.5px}
-#console-deck .q0-backfwd[hidden]{display:none}
+#console-side .next-scene-cta{white-space:nowrap}
+#console-side .next-scene-cta[hidden]{display:none}
+#console-side .q0-backfwd{white-space:nowrap;min-height:38px;padding:7px 12px;font-size:13.5px}
+#console-side .q0-backfwd[hidden]{display:none}
+#console-side .q6-next[hidden]{display:none}
 /* Q1's 2D scene section is an empty label husk in the output
    monitor once the 3D stage carries the scene (stage3d.css hides
    the svg itself under the same body class); hide the husk too.
    Without the stage, section and scene stay as the fallback. */
 body.stage3d-on #console-sub #q1 .real:has(> #q1-scene){display:none}
-/* Q3's stage label duplicates the main monitor in console mode;
-   the notes under it carry the section. */
-#console-sub #q3 .real > .section-label:first-child{display:none}
 .answer-toggle{margin:5px 0 0;font-size:13.5px;min-height:38px;padding:7px 14px}
 /* Guided flow: numbered steps for Q0 (in the output monitor), and
    exactly one glowing primary action at a time. The main CTAs live
@@ -182,18 +223,15 @@ body.stage3d-on #console-sub #q1 .real:has(> #q1-scene){display:none}
 .q0-steps li.current::before{background:var(--cyan);color:#09262b;border-color:var(--cyan);font-weight:700}
 .q0-steps li.done{border-color:rgba(98,230,224,.35)}
 .q0-steps li.done::before{content:'✓';color:var(--cyan);border-color:rgba(98,230,224,.35)}
-#console-deck .nextq{display:none;margin:0}
-#console-deck .nextq.show{display:block}
-#console-deck .nextq a{display:block;text-align:center;background:var(--cyan);color:#09262b;border:1px solid var(--cyan);border-radius:10px;padding:12px 16px;font-size:15px;font-weight:650;text-decoration:none;box-shadow:0 0 18px rgba(98,230,224,.35);white-space:nowrap}
-#console-deck .nextq a:hover{background:#93f4ee}
+#console-side .nextq{display:none;margin:0}
 .q0-flowcta{margin-top:8px}
 .q0-flowcta:has(.primary[hidden]){margin-top:0}
 .q0-flowcta:has(.primary:not([hidden])){position:sticky;bottom:0;z-index:2;padding-top:8px;background:linear-gradient(180deg,transparent,var(--panel) 45%)}
 .q0-flowcta .primary{width:100%;font-size:15px;padding:11px 16px;min-height:46px}
 .q0-flowcta button[hidden]{display:none}
-#console-deck .q0-flowcta{margin:0}
-#console-deck .q0-flowcta:has(.primary:not([hidden])){position:static;background:none;padding-top:0}
-#console-deck .q0-flowcta .primary{width:auto;white-space:nowrap}
+#console-side .q0-flowcta{margin:0}
+#console-side .q0-flowcta:has(.primary:not([hidden])){position:static;background:none;padding-top:0}
+#console-side .q0-flowcta .primary{width:100%;white-space:nowrap}
 /* ---- Q0 output compaction: what stays in the output monitor
    (steps, sample note, short lead + details, chart down to its
    axis, status) fits without internal scroll. At the fixed 412px
@@ -208,66 +246,32 @@ body.stage3d-on #console-sub #q1 .real:has(> #q1-scene){display:none}
 /* Sample buttons (now in the input deck) size to their labels
    (flex-basis auto) instead of equal thirds, so the long labels
    stay on one line. */
-#console-deck .button-row:has(>button[data-q0-sample]){gap:6px}
-#console-deck .button-row:has(>button[data-q0-sample]) button{flex:1 1 auto;font-size:12px;padding:7px 8px}
+#console-side .button-row:has(>button[data-q0-sample]){gap:6px}
+#console-side .button-row:has(>button[data-q0-sample]) button{flex:1 1 auto;font-size:12px;padding:7px 8px}
 #console-sub #q0-sample-note{margin:4px 0;line-height:1.6}
 #console-sub #q0 .q0-lead{font-size:12.5px;line-height:1.6;margin:5px 0 0}
 #console-sub #q0 .q0-more{margin:2px 0 0;font-size:12.5px}
 #console-sub #q0 .q0-more summary{min-height:0;padding:3px 0}
 #console-sub #q0 .q0-more p{margin:4px 0 0;line-height:1.6}
 #console-sub #q0-status{font-size:13.5px;line-height:1.6;margin-top:7px}
-/* One-line picker groups in the deck: a grouped unit (group label +
-   button row, wrapped in a .ctl by console.js) is sized for the old
-   narrow sub column — the .ctl is 216px wide, but Q0's sample row
-   needs ~380px and Q4's atom row ~316px, so inside the deck both
-   wrapped into a two-storey stack (sample row: salt + metal on the
-   first line, the big-crystal button stretched full-width on the
-   second) and the Q0 deck grew to ~148px against its ~100px
-   budget, pushing the start button off the viewport's bottom edge.
-   In the deck these groups instead leave the .ctl width behind and
-   read as one line — label beside a never-wrapping row — so Q0's
-   deck line is: label, the three sample buttons, then the start
-   button, all 44px tall. Q1's planes group (~199px) fits the 216px
-   ctl as-is and keeps the stacked shape. Q5's preset row gets the
-   same never-wrap treatment (it has no fixed width, only a
-   wrapping flex). Desktop deck only: the single-column layout
-   (<=900px) keeps the wrapping stack that fits a phone. */
-@media(min-width:901px){
- #console-deck .ctl:has([data-q0-sample]),
- #console-deck .ctl:has([data-q4-atom]){width:auto;flex:0 0 auto;display:flex;align-items:center;gap:10px}
- #console-deck .ctl:has([data-q0-sample])>span,
- #console-deck .ctl:has([data-q4-atom])>span{white-space:nowrap}
- #console-deck .button-row:has(>button[data-q0-sample]),
- #console-deck .button-row:has(>button[data-q4-atom]){flex-wrap:nowrap}
- #console-deck .button-row:has(>button[data-q0-sample]) button,
- #console-deck .button-row:has(>button[data-q4-atom]) button{flex:0 0 auto}
- #console-deck .preset-row{flex-wrap:nowrap}
- #console-deck .preset-row button{flex:0 0 auto}
-}
-
-/* ---- input deck: the "touch" band under the monitors. console.js
-   builds one .deck-panel per question and moves that question's
-   controls into it (sliders arrive wrapped as .ctl units: label +
-   range + ends). The band stays display:none until the script marks
-   it ready, so the no-JS authored layout never shows an empty box.
-   Units bottom-align, so slider inputs, button rows and the quiet
-   reset buttons share one baseline; the main CTAs sit at the right
-   end of the band. ---- */
-#console-deck{display:none}
-#console-deck.ready{display:block;margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
-.deck-panel{display:flex;align-items:flex-end;gap:18px}
-.deck-panel[hidden]{display:none}
-.deck-inputs{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 18px;flex:1;min-width:0}
-.deck-ctas{display:flex;align-items:flex-end;gap:10px;margin-left:auto}
-#console-deck .ctl{width:216px;flex:0 1 216px}
-#console-deck .ctl label{display:block;font-size:12.5px;line-height:1.45}
-#console-deck .ctl output{color:var(--cyan);float:right;font-variant-numeric:tabular-nums}
-#console-deck .ctl .ends{font-size:11px}
-#console-deck .ctl>span{line-height:1.45}
-#console-deck input[type=range]{height:24px;margin:3px 0}
-#console-deck .button-row{margin-top:0}
-#console-deck .button-row button{white-space:nowrap;padding:8px 10px}
-#console-deck .preset-row{margin:0}
+/* ---- side column controls: sliders arrive wrapped as .ctl
+   units (label + range + ends, console.js). In the column they
+   are full width and stack; button rows wrap inside the column;
+   the quiet reset buttons sit under the controls they reset. ---- */
+#console-side .ctl label{display:block;font-size:12.5px;line-height:1.45}
+#console-side .ctl output{color:var(--cyan);float:right;font-variant-numeric:tabular-nums}
+#console-side .ctl .ends{font-size:11px}
+#console-side .ctl>span{line-height:1.45}
+#console-side input[type=range]{height:24px;margin:3px 0;width:100%}
+#console-side .button-row{margin-top:0;flex-wrap:wrap}
+#console-side .button-row button{white-space:nowrap;padding:8px 10px}
+#console-side .preset-row{margin:0;flex-direction:column;align-items:stretch}
+#console-side .preset-row button{text-align:left}
+#console-side .subnav{display:flex;flex-direction:column;gap:6px}
+#console-side .subnav button{text-align:left}
+#console-side .combined-controls{margin:0}
+#console-side .plane-presets{display:flex;flex-wrap:wrap;gap:6px}
+#console-side #controls{display:flex;flex-direction:column;gap:10px}
 
 /* ---- short wide screens: compress the page header and hand the
    freed height (~80px) to the output monitor, so the one-screen
@@ -281,37 +285,25 @@ body.stage3d-on #console-sub #q1 .real:has(> #q1-scene){display:none}
  #console .verify-head{padding-top:6px;margin-top:6px}
  #console .verify-head .controls-note{display:none}
  #qrail{margin:6px 0 8px;padding:5px 12px}
- #console-sub{max-height:calc(100vh - 272px)}
- /* Q0's last ~41px of internal scroll at this height came from the
-    post-measurement panel (longer status text + the answer toggle
-    arriving under the chart). Shrink the chart and tighten the
-    status spacing inside Q0's panel only — the monitors' shared
-    budget above is untouched. */
- #console-sub #q0-plot{height:184px}
- #console-sub #q0-status{margin-top:4px}
- #console-sub #q0 .answer-toggle{margin-top:2px}
- /* Sub-step panels (Q1, Q4) and the single-idea panels (Q2, Q3,
-    Q5) are budgeted to fit whole at this height too: the resident
-    chart slims a little and each step's star chart takes the
-    height its one idea needs, no more. Q1's detector panel draws
-    proportionally to its height (chain.js), so 152px is a clean
-    squeeze, not a crop. */
- #console-sub #qchart-mini{height:58px}
- #console-sub #q1-detector{height:152px}
- #console-sub #q1-stack{height:160px}
- #console-sub #q2-plot{height:180px}
- #console-sub #q3-plot{height:138px}
- #console-sub #q3-count{margin-top:4px}
- #console-sub #q4-plot{height:120px}
- #console-sub #q5-plot{height:200px}
+ #console{--stageh:clamp(240px,calc(100vh - 470px),560px)}
+ #console.band-lg #band-charts #q0-plot{height:196px}
+ #console.band-lg #band-charts #q1-detector{height:160px}
+ #console.band-lg #band-charts #q1-stack{height:150px}
+ #console.band-md #band-charts #q2-plot{height:170px}
+ #console.band-md #band-charts #q4-plot{height:170px}
+ #console.band-md #band-charts #q5-plot{height:190px}
+ #console.band-md #band-q6 #plot{height:170px}
+ #console.band-md #band-charts #origin-plot{height:176px}
+ #console.band-md #band-charts #origin-lattice{height:176px}
+ #band-charts #qchart-mini{height:96px}
 }
 @media(max-width:900px){
  .console-monitors{grid-template-columns:1fr}
  #console-main{position:static}
  #console-main #stage3d,
  #console-main #q0-stage{height:clamp(320px,64vh,620px)}
+ #console-band{grid-template-columns:1fr}
  #console-sub{max-height:none;overflow:visible}
+ .band-duo{flex-direction:column}
  .q0-flowcta:has(.primary:not([hidden])){position:static;background:none;padding-top:0}
- .deck-panel{flex-wrap:wrap}
- #console-deck .ctl{flex-basis:160px;width:160px}
 }
