@@ -247,15 +247,16 @@ function init(renderer) {
   }
   /* The words of the labelled figure, as a stage sprite: which
      family this is, and the spacing between its planes. Shared by
-     the origin / q2fig / q7 faces. */
-  function familyLabel(name, d, ls) {
+     the origin / q2fig / q7 faces (q7 names the family as a set:
+     its stage shows all of the family's sheets, not two). */
+  function familyLabel(name, d, ls, title) {
     const cv = document.createElement('canvas');
     cv.width = 768; cv.height = 224;
     const cx2 = cv.getContext('2d');
     cx2.textAlign = 'center';
     cx2.font = 'bold 64px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
     cx2.fillStyle = '#ffd166';
-    cx2.fillText(`(${name}) の平行な2枚`, 384, 84);
+    cx2.fillText(title || `(${name}) の平行な2枚`, 384, 84);
     cx2.font = 'bold 58px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
     cx2.fillStyle = '#e8f1f8';
     cx2.fillText(`面間隔 d = ${d.toFixed(2)} Å`, 384, 176);
@@ -686,16 +687,21 @@ function init(renderer) {
           cap.position.copy(p);
           sheetGroup.add(cap);
         }
-        const C0 = new THREE.Vector3(-ls, -ls, -ls);
+        /* The axis triad stands at the block's front-bottom-left
+           corner: from the back corner the y axis would spear the
+           title sprite and its letter would hide behind the words
+           (seen in the r61 shots). The directions are the crystal's
+           +x/+y/+z either way; only the triad's footing moves. */
+        const C0 = new THREE.Vector3(-ls, -ls, ls);
         const axisCols = [0x57c7d4, 0xb48ce8, 0xe8b34b], axisCss = ['#57c7d4', '#b48ce8', '#e8b34b'];
         for (let ax = 0; ax < 3; ax++) {
           const dir = new THREE.Vector3(ax === 0 ? 1 : 0, ax === 1 ? 1 : 0, ax === 2 ? 1 : 0);
-          const end = C0.clone().addScaledVector(dir, ls * 2.8);
+          const end = C0.clone().addScaledVector(dir, ls * 2.5);
           const axTube = tube(C0, end, 0.011, new THREE.MeshBasicMaterial({ color: axisCols[ax] }));
           axTube.userData.ownMat = true;
           sheetGroup.add(axTube);
           const lab = letterSprite('xyz'[ax], axisCss[ax]);
-          lab.position.copy(end).addScaledVector(dir, 0.17);
+          lab.position.copy(end).addScaledVector(dir, 0.19);
           sheetGroup.add(lab);
         }
         sheetGroup.add(familyLabel(s.name, s.d, ls));
@@ -719,7 +725,7 @@ function init(renderer) {
             else mat.opacity = MAT.cyan.opacity;
           } else addSheets(hkl, ls, MAT.faint);
         });
-        sheetGroup.add(familyLabel(s.name, XRD.spacing(a, ...hklOf(s.name)), ls));
+        sheetGroup.add(familyLabel(s.name, XRD.spacing(a, ...hklOf(s.name)), ls, `(${s.name}) の面の組`));
       } else if (mode === 'origin') {
         addSheets(hklOf(s.name), ls, MAT.gold);
         /* The words of the 2D figure live in the 3D too: which
