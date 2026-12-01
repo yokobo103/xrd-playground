@@ -282,16 +282,23 @@
   let re=0, im=0; for(const p of phases){ re+=Math.cos(p); im+=Math.sin(p); }
   const frac=Math.hypot(re,im)/N;
   const stackPct=Math.round(frac*frac*(N/6)**2*100);
-  const rowH=13, topPad=8, gap=10, sumHalf=24, statusH=18;
-  el0.style.height=(topPad+N*rowH+gap+sumHalf*2+statusH)+'px';
   const f=frame('q1-waves'); if(!f) return; const {el,w,h}=f;
+  /* The strip takes whatever height the band gives it — it never
+     grows with the layer count. Rows compress as layers stack
+     (row pitch and wave amplitude scale to the space), so the
+     stack chart below stays inside the band at any layer count. */
+  const gap=8, statusH=15;
+  const sumHalf=Math.max(13, Math.min(24, (h-gap-statusH)*0.16));
+  const rowH=Math.min(15, Math.max(3, (h-gap-statusH-sumHalf*2-6)/N));
+  const topPad=Math.max(3, (h-(rowH*N+gap+sumHalf*2+statusH))/2);
+  const amp=Math.min(4.2, Math.max(1.1, rowH*0.32));
   const left=58,right=w-12,span=right-left;
-  const wave=(cy,amp,ph)=>{ let d=''; for(let i=0;i<=120;i++){ const u=i/120; d+=(i?'L':'M')+(left+u*span).toFixed(1)+' '+(cy-amp*Math.sin(u*4*Math.PI+ph-q1.time)).toFixed(1); } return path(d,cyan,1.4); };
+  const wave=(cy,a,ph)=>{ let d=''; for(let i=0;i<=120;i++){ const u=i/120; d+=(i?'L':'M')+(left+u*span).toFixed(1)+' '+(cy-a*Math.sin(u*4*Math.PI+ph-q1.time)).toFixed(1); } return path(d,cyan,1.4); };
   let svg='';
   for(let j=0;j<N;j++){
    const cy=topPad+j*rowH+rowH/2;
    svg+=seg([left,cy],[right,cy],lineC);
-   svg+=wave(cy,4.2,phases[j]);
+   svg+=wave(cy,amp,phases[j]);
    if(j===0) svg+=text(left-6,cy+3,'1枚目','text-anchor="end" style="font-size:10px;fill:#a8bbce"');
    if(j===N-1&&N>1) svg+=text(left-6,cy+3,N+'枚目','text-anchor="end" style="font-size:10px;fill:#a8bbce"');
   }
@@ -404,7 +411,11 @@
   if(window.Stage3D) Stage3D.q2({a:q2.a}); }
  if($('q2-a')){
   $('q2-a').oninput=e=>{ q2.a=+e.target.value; q2Render(); };
-  $('q2-a').onchange=e=>{ q2.ghostA=q2.a; q2Plot(); };
+  /* No re-baselining on release: the grey ghost IS the baseline,
+     and it survives letting go of the slider — that is the whole
+     point of the scene (a shift is only visible against a
+     baseline that stays). The baseline moves only when the
+     learner presses 「この位置を基準にする」 (or resets). */
   $('q2-commit').onclick=()=>{ q2.ghostA=q2.a; q2Plot(); };
   // ghost semantics: while dragging, ghostA is the last committed a; on release it re-baselines.
   $('q2-reset').onclick=()=>{ q2.a=4; q2.ghostA=4; $('q2-a').value=4; q2Render(); };
