@@ -404,7 +404,10 @@ function init(renderer) {
        this is and its wavelength, riding above the source box. */
     if (o.srcLabel) {
       const lab = textSprite(o.srcLabel, 2.1);
-      lab.position.copy(src.position).add(new THREE.Vector3(0, 0.95, 0));
+      /* Offset right and up from the box: centred over the source
+         it slides under the stage's HTML chip at the Cu angle
+         (seen in the r65 shots). */
+      lab.position.copy(src.position).add(new THREE.Vector3(0.8, 1.02, 0));
       g.add(lab);
     }
     const S = P1.clone().addScaledVector(dirIn, -2.45); // ray origin, at the snout tip

@@ -201,8 +201,8 @@
   for(const x of dots){ if(x<range[0]||x>range[1]) continue;
    svg+=`<circle cx="${xx(x).toFixed(1)}" cy="${yy(XRD.intensity(x,peaks)).toFixed(1)}" r="3.2" fill="${gold}"/>`; }
   for(const x of dead){ if(x<range[0]||x>range[1]) continue;
-   svg+=seg([xx(x),top+4],[xx(x),bottom],grey,'stroke-dasharray="3 5" opacity=".55"');
-   svg+=text(xx(x),bottom-3,'消','text-anchor="middle" style="font-size:9px;fill:#8fa3b8"'); }
+   svg+=seg([xx(x),top+4],[xx(x),bottom],grey,'stroke-dasharray="3 5" opacity=".75"');
+   svg+=text(xx(x),top+13,'消','text-anchor="middle" style="font-size:12px;font-weight:700;fill:#d7e5f2"'); }
   for(const x of crosses){ if(x<range[0]||x>range[1]) continue;
    const cx=xx(x);
    svg+=seg([cx-3.4,bottom-10.4],[cx+3.4,bottom-3.6],gold,'stroke-width="1.8"')+seg([cx-3.4,bottom-3.6],[cx+3.4,bottom-10.4],gold,'stroke-width="1.8"'); }
