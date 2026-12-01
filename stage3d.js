@@ -25,7 +25,7 @@
                -> Stage3D.q2({a})
                -> Stage3D.q2fig({a, name, d})
                -> Stage3D.q3({groups, count, higher, mode})
-               -> Stage3D.q4({a, center, escale})
+               -> Stage3D.q4({a, center, levels})
                -> Stage3D.q5({a, center})
      origin.js -> Stage3D.origin({a, center, name})
                -> Stage3D.q7({a, center, name, families, added})
@@ -55,6 +55,7 @@ function init(renderer) {
   container.id = 'stage3d';
   container.innerHTML = '<div class="stage-chip" id="stage3d-chip">結晶の舞台</div><div class="stage-hint">ドラッグで回転</div>';
   const chip = container.querySelector('#stage3d-chip');
+  const hint = container.querySelector('.stage-hint');
   const slots = {};
   document.querySelectorAll('[data-stage-slot]').forEach(s => { slots[s.dataset.stageSlot] = s; });
   (slots.main || slots.origin || document.body).appendChild(container);
@@ -208,11 +209,17 @@ function init(renderer) {
     familySheets(hkl, ls, mat).forEach(m => sheetGroup.add(m));
   }
   /* ONE sheet of a family at ONE level (the two parallel planes of
-     the labelled figure), same geometry code as familySheets. */
+     the labelled figure), same geometry code as familySheets. The
+     labelled figure presents the cell the way the user's own
+     drawing (and its 2D twin) does — z up, x to the right, y out
+     toward the lower left — so cell (x, y, z) maps to world
+     (x, z, y) in this face only; the d segment and the axis triad
+     in the q2fig branch use the same presentation, so the whole
+     figure agrees with the 2D one. */
   function oneSheet(hkl, level, ls, mat) {
     const poly = XRD.planePolygon(hkl, level, 2);
     if (poly.length < 3) return null;
-    const pts = poly.map(p => new THREE.Vector3((p[0] - 1) * ls, (p[1] - 1) * ls, (p[2] - 1) * ls));
+    const pts = poly.map(p => new THREE.Vector3((p[0] - 1) * ls, (p[2] - 1) * ls, (p[1] - 1) * ls));
     const ring = [];
     pts.forEach(p => ring.push(p.x, p.y, p.z));
     const geo = new THREE.BufferGeometry();
@@ -242,6 +249,22 @@ function init(renderer) {
     c.fillText(ch, 48, 52);
     const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthTest: false }));
     spr.scale.set(0.26, 0.26, 1);
+    spr.userData.ownMat = true;
+    return spr;
+  }
+  /* A one-line stage label sprite (the X-ray source's name and
+     wavelength in the wavelength scene). */
+  function textSprite(text, scale) {
+    const cv = document.createElement('canvas');
+    cv.width = 768; cv.height = 128;
+    const c = cv.getContext('2d');
+    c.font = 'bold 60px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = '#ffd166';
+    c.fillText(text, 384, 68);
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthTest: false }));
+    const w = scale || 2.2;
+    spr.scale.set(w, w * 128 / 768, 1);
     spr.userData.ownMat = true;
     return spr;
   }
@@ -377,6 +400,13 @@ function init(renderer) {
     src.position.copy(P1).addScaledVector(dirIn, -3.1);
     src.lookAt(P1);
     g.add(src);
+    /* The source's name tag (the wavelength scene): which tube
+       this is and its wavelength, riding above the source box. */
+    if (o.srcLabel) {
+      const lab = textSprite(o.srcLabel, 2.1);
+      lab.position.copy(src.position).add(new THREE.Vector3(0, 0.95, 0));
+      g.add(lab);
+    }
     const S = P1.clone().addScaledVector(dirIn, -2.45); // ray origin, at the snout tip
     /* detector box, upper right, fully outside the atom field: its
        centre sits along dirOut past BOTH reflection points (the deeper
@@ -410,9 +440,12 @@ function init(renderer) {
     const face = own(new THREE.Mesh(new THREE.BoxGeometry(spanX + 0.65, spanY + 0.65, 0.05), detMat));
     face.position.set(midX, midY, 0.37);
     det.add(face);
-    /* the two wavy ray paths */
-    const pathA = rayPath(S, P1, endA, 0.46);
-    const pathB = rayPath(S, P2, endB, 0.46);
+    /* the two wavy ray paths — the drawn wavelength follows the
+       source (o.lamDisp, the wavelength scene passes the tube's
+       own λ against Cu's): change the tube and the wave itself
+       visibly stretches or tightens on the main stage. */
+    const pathA = rayPath(S, P1, endA, o.lamDisp || 0.46);
+    const pathB = rayPath(S, P2, endB, o.lamDisp || 0.46);
     function tube(path, color) {
       const curve = new THREE.CatmullRomCurve3(path.pts);
       const geo = new THREE.TubeGeometry(curve, 240, 0.021, 6, false);
@@ -502,10 +535,10 @@ function init(renderer) {
     q2fig: { a: 4, name: '101', d: 2.83 },
     q7: { a: 4, center: 0, name: '100', families: [], added: 0 },
     q3: { groups: [], count: 1, higher: false, mode: 'cubic' },
-    q4: { a: 4, center: 0, escale: 1 },
+    q4: { a: 4, center: 0, levels: new Array(27).fill(1) },
     origin: { a: 4, center: 0, name: '100' },
     q5: { a: 4, center: 0 },
-    q6: { lambda: 1.5406 },
+    q6: { lambda: 1.5406, srcLabel: 'Cu Kα ・ 1.54 Å' },
     q8: { a: 4, center: 0 }
   };
   const CHIP = {
@@ -586,28 +619,36 @@ function init(renderer) {
       setAtoms(list, atoms);
       buildRayDiagram({ P1, P2, twoTheta: XRD.angle(a, 1), glow: 1 });
     } else if (mode === 'q6') {
-      /* The source scene: the same lattice as measured, the ray
-         diagram re-aimed at the first family's angle for the new
-         wavelength — 2θ = 2 asin(λ√2 / 2a), a = 4. */
+      /* The source scene (round-3 ruling): what changes with the
+         tube is the WAVELENGTH itself — the incoming wave's drawn
+         wavelength follows the tube's λ (against Cu's display
+         wavelength), and the source box carries its name tag.
+         The re-aimed angle (2θ = 2 asin(λ√2 / 2a), a = 4) stays,
+         as the consequence the chart shows. */
       const lam = S.q6.lambda;
       const { list, P1, P2 } = rayLattice(4);
       setAtoms(list, atoms);
-      buildRayDiagram({ P1, P2, twoTheta: 2 * Math.asin(lam * Math.SQRT2 / 8) * 180 / Math.PI, glow: 1 });
+      buildRayDiagram({ P1, P2, twoTheta: 2 * Math.asin(lam * Math.SQRT2 / 8) * 180 / Math.PI, glow: 1, lamDisp: 0.46 * lam / XRD.wavelength, srcLabel: S.q6.srcLabel });
     } else {
       /* cubic modes q3/q4/origin/q5/q8 */
       const a = mode === 'q3' ? (s.mode === 'nacl' ? 5.64 : 4) : (s.a != null ? s.a : 4);
       const center = mode === 'q3' ? 0 : (s.center || 0);
       const checker = mode === 'q3' && s.mode === 'nacl';
-      /* Q4's electron count, read on the atoms themselves: the
-         radius follows escale almost linearly (the old sqrt curve
-         moved it by barely ±10%, which read as no change at all)
-         and the atoms' brightness follows too — more electrons,
-         visibly bigger and brighter cloud; fewer, smaller and dimmer. */
-      const r = mode === 'q4' ? 0.16 * Math.min(1.25, Math.max(0.6, s.escale || 1)) : 0.16;
-      const color = mode === 'q4'
-        ? '#' + new THREE.Color(0x62e6e0).multiplyScalar(0.7 + 0.3 * (s.escale || 1)).getHexString()
-        : undefined;
-      const { ls, corners, centres } = cubicAtoms(a, { checker, r, color });
+      const { ls, corners, centres } = cubicAtoms(a, { checker });
+      if (mode === 'q4') {
+        /* Every atom carries its OWN electron amount (round-3
+           ruling): the core's size and brightness follow that
+           atom's level （大/中/小）, set by clicking the atom
+           itself (see the picking code below). cubicAtoms emits
+           the 27 corners in (i, j, k) loop order — the same order
+           as S.q4.levels and chain.js's structure-factor grid. */
+        const CORE_S = [0.8, 1, 1.22], CORE_C = [0.7, 1, 1.15];
+        corners.forEach((p, idx) => {
+          const lv = S.q4.levels[idx] != null ? S.q4.levels[idx] : 1;
+          p[3] = 0.16 * CORE_S[lv];
+          p[4] = '#' + tmpColor.copy(COL.atom).multiplyScalar(CORE_C[lv]).getHexString();
+        });
+      }
       setAtoms(corners, atoms);
       if (center > 0.001) { centerMat.opacity = center; setAtoms(centres, centerAtoms); }
       if (mode === 'q3') {
@@ -640,26 +681,28 @@ function init(renderer) {
         });
       } else if (mode === 'q4') {
         addSheets([1, 0, 0], ls, MAT.gold);
-        /* The electron cloud, drawn as itself (round-2 ruling): a
-           translucent halo around every atom whose size and density
-           follow the electron count, over the FIXED lattice — swap
-           the atom species and the cloud, the core size and the
-           chart's peak heights all move together, while no atom
-           position and no spacing changes. */
-        const es = s.escale || 1;
-        const factor = 1.5 + (es - 0.6) * (1.1 / 0.6);
+        /* The electron cloud, per atom (round-3 ruling): a
+           translucent halo around every atom whose size and
+           brightness follow THAT atom's electron level, over the
+           fixed lattice — positions and spacings never move; only
+           the clouds, the cores and the chart's peak heights
+           answer to the levels. */
+        const CK = [1.7, 2.3, 3.0], CC = [0.45, 0.8, 1.2];
         const cloud = new THREE.InstancedMesh(
           new THREE.SphereGeometry(1, 20, 14),
-          new THREE.MeshBasicMaterial({ color: 0x8fb8ff, transparent: true, opacity: 0.10 + (es - 0.6) * 0.2, blending: THREE.AdditiveBlending, depthWrite: false }),
+          new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.13, blending: THREE.AdditiveBlending, depthWrite: false }),
           corners.length);
         corners.forEach((p, i) => {
+          const lv = S.q4.levels[i] != null ? S.q4.levels[i] : 1;
           dummy.position.set(p[0], p[1], p[2]);
-          dummy.scale.setScalar((p[3] || 0.16) * factor);
+          dummy.scale.setScalar((p[3] || 0.16) * CK[lv]);
           dummy.rotation.set(0, 0, 0);
           dummy.updateMatrix();
           cloud.setMatrixAt(i, dummy.matrix);
+          cloud.setColorAt(i, tmpColor.set(0x8fb8ff).multiplyScalar(CC[lv]));
         });
         cloud.instanceMatrix.needsUpdate = true;
+        if (cloud.instanceColor) cloud.instanceColor.needsUpdate = true;
         cloud.userData.ownMat = true;
         sheetGroup.add(cloud);
       } else if (mode === 'q2fig') {
@@ -680,7 +723,7 @@ function init(renderer) {
         edges.userData.ownMat = true;
         sheetGroup.add(edges);
         for (const L of [m, m + 1]) { const sh = oneSheet(n, L, ls, MAT.gold); if (sh) sheetGroup.add(sh); }
-        const tip = new THREE.Vector3(n[0] / q * ls, n[1] / q * ls, n[2] / q * ls);
+        const tip = new THREE.Vector3(n[0] / q * ls, n[2] / q * ls, n[1] / q * ls);
         sheetGroup.add(tube(new THREE.Vector3(0, 0, 0), tip, 0.014, MAT.solid));
         for (const p of [new THREE.Vector3(0, 0, 0), tip]) {
           const cap = new THREE.Mesh(new THREE.SphereGeometry(0.032, 12, 8), MAT.solid);
@@ -690,12 +733,19 @@ function init(renderer) {
         /* The axis triad stands at the block's front-bottom-left
            corner: from the back corner the y axis would spear the
            title sprite and its letter would hide behind the words
-           (seen in the r61 shots). The directions are the crystal's
-           +x/+y/+z either way; only the triad's footing moves. */
+           (seen in the r61 shots). The lettered axes are the
+           CELL's axes, drawn through the same (x, z, y)
+           presentation as the sheets (round-3 ruling): x to the
+           right, y out toward the viewer (the lower left of the
+           screen), z straight up — the main stage and the 2D
+           figure now show the same axes, at near the 2D figure's
+           arm length. They are the crystal's own directions, so
+           orbiting carries them with the block. */
         const C0 = new THREE.Vector3(-ls, -ls, ls);
         const axisCols = [0x57c7d4, 0xb48ce8, 0xe8b34b], axisCss = ['#57c7d4', '#b48ce8', '#e8b34b'];
+        const axisDirs = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0)]; /* cell x, y, z as world directions */
         for (let ax = 0; ax < 3; ax++) {
-          const dir = new THREE.Vector3(ax === 0 ? 1 : 0, ax === 1 ? 1 : 0, ax === 2 ? 1 : 0);
+          const dir = axisDirs[ax];
           const end = C0.clone().addScaledVector(dir, ls * 2.5);
           const axTube = tube(C0, end, 0.011, new THREE.MeshBasicMaterial({ color: axisCols[ax] }));
           axTube.userData.ownMat = true;
@@ -740,6 +790,7 @@ function init(renderer) {
       /* q5: bare lattice morph only */
     }
     chip.textContent = CHIP[mode] || '結晶の舞台';
+    if (hint) hint.textContent = mode === 'q4' ? 'ドラッグで回転 ／ 原子をクリックすると電子の多さが変わる' : 'ドラッグで回転';
   }
 
   /* ---- host tracking: the console's main monitor is the permanent
@@ -798,6 +849,34 @@ function init(renderer) {
     if (org) io.observe(org);
     const con = document.getElementById('console');
     if (con) io.observe(con);
+  }
+
+  /* ---- Q4 picking: a click (not a drag) on an atom cycles that
+     atom's electron level 中 -> 大 -> 小 -> 中. chain.js owns the
+     pattern; the stage applies the new level to the atom and its
+     cloud, then reports the levels so chain.js re-renders the
+     chart and the readout. ---- */
+  {
+    const ray = new THREE.Raycaster();
+    const ndc = new THREE.Vector2();
+    let downAt = null;
+    renderer.domElement.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; });
+    renderer.domElement.addEventListener('pointerup', e => {
+      if (!downAt || mode !== 'q4') { downAt = null; return; }
+      const moved = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]);
+      downAt = null;
+      if (moved > 7) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+      const hits = ray.intersectObject(atoms);
+      if (!hits.length || hits[0].instanceId == null || hits[0].instanceId >= 27) return;
+      const levels = S.q4.levels.slice();
+      levels[hits[0].instanceId] = ((levels[hits[0].instanceId] != null ? levels[hits[0].instanceId] : 1) + 1) % 3;
+      S.q4.levels = levels;
+      rebuild();
+      window.dispatchEvent(new CustomEvent('q4-levels', { detail: { levels: levels.slice() } }));
+    });
   }
 
   /* ---- public API ---- */

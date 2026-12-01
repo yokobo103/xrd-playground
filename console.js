@@ -237,7 +237,11 @@
     if (cube) { cube.classList.add('band-figure'); bandPut('q2', cube); }
   }
   if (panels.q4) {
-    put('q4', grouped(rowOf(panels.q4.querySelector('[data-q4-atom]'))));
+    /* The whole controls block travels (round-3: the per-atom
+       experiment is explained where it is operated — the click
+       instruction, the starting-example presets and the level
+       count all live with the buttons). */
+    put('q4', panels.q4.querySelector('.controls'));
     put('q4', $('q4-reset'));
   }
   if (panels.q8) {

@@ -126,7 +126,7 @@
  var chartMap=null; /* click geometry for the planes scenes */
  var chartNotes={
   q1:'いまの角度が金色の線、重ねた層の強さが紫の曲線です',
-  q2:'金色 ＝ 選んだ面の組のピーク',
+  q2:'金色 ＝ 選んだ面の組のピーク（消えている組は破線と「消」の目印）',
   q7:'ピークをクリックすると、その面の組が選べます',
   q4:'灰色の破線は変える前の高さ。今の高さと見比べられます',
   q8:'消えたピークの位置に目印が残ります',
@@ -147,11 +147,15 @@
    ymax=Math.max(1.15, pk*1.12);
    lines=[q1.twoTheta];
   } else if(miniQ==='q2'){
+   /* A family whose peak is extinct gets the same dashed + 消
+      marker as the families scene — never a solid gold peak,
+      which would contradict the readout saying it vanished. */
    const x=q2Angle();
-   if(Number.isFinite(x)) live=[{x, area:0.85, fwhm:XRD.width(x,60)}];
-   liveColor=gold; liveWidth=2.6;
    const g0=peaks.find(g=>g.q===q2Q(q2.name));
-   if(g0 && g0.area>1e-6) dots=[g0.x]; else if(Number.isFinite(x)) crosses=[x];
+   if(g0 && g0.area>1e-6){
+    if(Number.isFinite(x)){ live=[{x, area:0.85, fwhm:XRD.width(x,60)}]; liveColor=gold; liveWidth=2.6; }
+    dots=[g0.x];
+   } else if(Number.isFinite(x)) dead=[x];
   } else if(miniQ==='q7' && window.Q7View){
    const v=Q7View.state();
    live=v.peaks; liveColor=cyan;
@@ -160,8 +164,8 @@
    dead=v.peaks.filter(p=>p.area<=1e-6).map(p=>p.x);
    peakLabels=v.peaks.filter(p=>p.area>1e-6).map(p=>({x:p.x, y:XRD.intensity(p.x, v.peaks), t:'('+p.labels[0]+')'}));
   } else if(miniQ==='q4'){
-   live=XRD.reflections(4,0,60).filter(p=>p.x<=90).map(g=>({...g, area:g.area*q4.escale*q4.escale}));
-   if(q4.escale!==1) ghost=XRD.reflections(4,0,60).filter(p=>p.x<=90);
+   live=q4Pattern(q4.levels);
+   if(!q4IsBase()) ghost=q4Pattern(Q4BASE);
   } else if(miniQ==='q8'){
    const raw=XRD.reflections(4,q8.center,60).filter(p=>p.x<=90);
    live=raw; dead=raw.filter(g=>g.area<=1e-6).map(g=>g.x);
@@ -473,22 +477,83 @@
   q2Select('101');
  }
 
- /* ================= Q4: peak heights — the electron count.
-    Same families, same spacings: only the heights move. ========== */
- const q4={ escale:1 };
- function q4Render(){
+ /* ================= Q4: peak heights — every atom's electrons.
+    The stage's 27 atoms are one unit cell's arrangement: each sits
+    at a fractional position (i/2, j/2, k/2) of the a = 4 cell, so
+    its wave reaches a plane family (hkl) with the phase
+    exp(iπ(hi+kj+lk)) = ±1. A peak's height is the square of the
+    sum over all 27 atoms (electron amount × phase) — the
+    structure factor itself, computed here in the scene (physics.js
+    untouched). Positions and widths come from the same Bragg /
+    Scherrer frame as everywhere else (XRD.angle / XRD.width) and
+    the sum is evaluated at the usual reflections, so no peak ever
+    moves: only heights change. The normalisation pins the all-中
+    baseline's tallest peak to the height this scene has always
+    shown (~0.46). Extinction — the next scene — is the special
+    case where the sum cancels exactly. ======================== */
+ const Q4W=[1,2,3], Q4NAMES=['小','中','大'];
+ const Q4GRID=[]; for(let i=0;i<3;i++)for(let j=0;j<3;j++)for(let k=0;k<3;k++)Q4GRID.push([i,j,k]);
+ function q4F(levels,h,k,l){ let s=0; for(let n=0;n<27;n++){ const g=Q4GRID[n]; s+=Q4W[levels[n]]*((h*g[0]+k*g[1]+l*g[2])%2===0?1:-1); } return s; }
+ function q4Groups(levels){
+  const groups=new Map();
+  for(let h=-4;h<=4;h++)for(let k=-4;k<=4;k++)for(let l=-4;l<=4;l++){
+   const q=h*h+k*k+l*l; if(!q) continue;
+   if(XRD.wavelength*Math.sqrt(q)/(2*4)>=1) continue;
+   const x=XRD.angle(4,q); if(x<15||x>90) continue;
+   if(!groups.has(q)) groups.set(q,{q,x,raw:0,labels:new Set()});
+   const g=groups.get(q), f=q4F(levels,h,k,l); g.raw+=f*f;
+   g.labels.add([Math.abs(h),Math.abs(k),Math.abs(l)].sort((a,b)=>b-a).join(''));
+  }
+  return [...groups.values()].sort((a,b)=>a.x-b.x);
+ }
+ const Q4BASE=new Array(27).fill(1);
+ const Q4RAW=q4Groups(Q4BASE);
+ const Q4C=(()=>{ const mx=Math.max(...Q4RAW.map(g=>g.raw/XRD.width(g.x,60))); return 0.46/(0.15*mx); })();
+ function q4Pattern(levels){
+  return q4Groups(levels).map((g,i)=>({ q:g.q, x:g.x, area:g.raw*Q4C, fwhm:XRD.width(g.x,60), labels:[...g.labels], ratio:Q4RAW[i].raw>0?g.raw/Q4RAW[i].raw:1 }));
+ }
+ window.Q4Model={ names:Q4NAMES, weights:Q4W, grid:Q4GRID, F:q4F, pattern:q4Pattern, baseline:()=>q4Pattern(Q4BASE) };
+ const q4={ levels:Q4BASE.slice() };
+ function q4IsBase(){ return q4.levels.every(v=>v===1); }
+ function q4ReadText(){
+  if(q4IsBase()) return '全部の原子が「中」でそろっている。いまの高さは、27個の原子の波が、面の組ごとに強め合った結果。舞台の原子をクリックすると、その原子の電子の多さが 中 → 大 → 小 → 中 と切り替わる。';
+  const pat=q4Pattern(q4.levels);
+  const parts=[];
+  const dead=pat.filter(g=>g.ratio<0.005);
+  if(dead.length) parts.push('<strong>('+dead.map(g=>g.labels[0]).join(')・(')+')</strong> は、27個の波の合計がちょうど打ち消し合って、ピークが消えた ― 次の場面の「消えるピーク」と同じ仕組み。');
+  const ratios=pat.map(g=>g.ratio);
+  const uniform=ratios.every(r=>Math.abs(r-ratios[0])<0.01);
+  if(uniform && ratios[0]>1.005) parts.push('全部の原子がそろって大きくなったので、ピーク全体の高さがそろって上がった。');
+  else if(uniform && ratios[0]<0.995) parts.push('全部の原子がそろって小さくなったので、ピーク全体の高さがそろって下がった。');
+  else {
+   const up=pat.filter(g=>g.ratio>=0.005).reduce((a,g)=>g.ratio>(a?a.ratio:-1)?g:a,null);
+   const dn=pat.filter(g=>g.ratio>=0.005).reduce((a,g)=>g.ratio<(a?a.ratio:9)?g:a,null);
+   const seg=[];
+   if(up && up.ratio>1.02) seg.push('('+up.labels[0]+') は基準の '+Math.round(up.ratio*100)+'% まで上がり');
+   if(dn && dn.ratio<0.98) seg.push('('+dn.labels[0]+') は '+Math.round(dn.ratio*100)+'% まで下がった');
+   if(seg.length) parts.push('電子の量を変えた原子の波が、面の組ごとに強め合ったり弱め合ったりして、'+seg.join('、')+'。');
+   else parts.push('高さの出入りが小さい組み合わせ。原子をもう何個か変えてみると、差が見えてくる。');
+  }
+  parts.push('位置は1つも動いていない。');
+  return parts.join('');
+ }
+ function q4Render(pushStage=true){
   miniChart('q4');
-  document.querySelectorAll('[data-q4-atom]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.q4Atom===q4.escale));
+  const counts=[0,0,0]; q4.levels.forEach(v=>counts[v]++);
+  const cnt=$('q4-count');
+  if(cnt) cnt.textContent='大 '+counts[2]+'個 ・ 中 '+counts[1]+'個 ・ 小 '+counts[0]+'個';
   const rd=$('q4-read');
-  if(rd) rd.innerHTML = q4.escale===1
-   ? 'ふつうの原子。いまの高さは、面の組ごとの波の強め合い方で決まっている。'
-   : q4.escale>1 ? '電子が多い原子に変えた。ピーク全体の高さが上がった。位置は1つも動いていない。'
-   : '電子が少ない原子に変えた。ピーク全体の高さが下がった。位置は1つも動いていない。';
-  if(window.Stage3D) Stage3D.q4({a:4, center:0, escale:q4.escale});
+  if(rd) rd.innerHTML=q4ReadText();
+  if(pushStage && window.Stage3D) Stage3D.q4({a:4, center:0, levels:q4.levels.slice()});
  }
  if($('q4-read')){
-  document.querySelectorAll('[data-q4-atom]').forEach(b=>b.onclick=()=>{ q4.escale=+b.dataset.q4Atom; q4Render(); });
-  $('q4-reset').onclick=()=>{ q4.escale=1; q4Render(); };
+  const apply=levels=>{ q4.levels=levels.slice(); q4Render(); };
+  window.Q4Apply=apply;
+  $('q4-preset-center-big').onclick=()=>{ const L=Q4BASE.slice(); L[13]=2; apply(L); };
+  $('q4-preset-center-small').onclick=()=>{ const L=Q4BASE.slice(); L[13]=0; apply(L); };
+  $('q4-preset-layer-big').onclick=()=>apply(Q4GRID.map(g=>g[1]===1?2:1));
+  $('q4-reset').onclick=()=>apply(Q4BASE.slice());
+  window.addEventListener('q4-levels', e=>{ if(e.detail && Array.isArray(e.detail.levels) && e.detail.levels.length===27){ q4.levels=e.detail.levels.slice(); q4Render(false); } });
   new ResizeObserver(()=>{ if(!$('q4').hidden) q4Render(); }).observe($('q4'));
   window.addEventListener('resize', ()=>{ if(!$('q4').hidden) q4Render(); });
   q4Render();
@@ -535,9 +600,9 @@
     physics core's structure-factor weights via XRD.factor.
     physics.js itself is untouched. =============================== */
  const q6srcs={
-  cu:{label:'銅 Cu Kα', lam:1.5406},
-  co:{label:'コバルト Co Kα', lam:1.7889},
-  mo:{label:'モリブデン Mo Kα', lam:0.7107}
+  cu:{label:'銅 Cu Kα', short:'Cu Kα', lam:1.5406},
+  co:{label:'コバルト Co Kα', short:'Co Kα', lam:1.7889},
+  mo:{label:'モリブデン Mo Kα', short:'Mo Kα', lam:0.7107}
  };
  const q6={ src:'cu' };
  const rad=Math.PI/180;
@@ -567,7 +632,7 @@
   msg+= q6.src==='cu' ? '。これが入口で測ったときの線源。'
    : `。銅のとき（${firstCu?firstCu.x.toFixed(2)+'°':''}）と比べて、全体が${first&&firstCu&&first.x>firstCu.x?'高角度':'低角度'}側へ動いた。結晶は変えていない。`;
   $('q6-read').innerHTML=msg;
-  if(window.Stage3D && Stage3D.q6) Stage3D.q6({lambda:lam});
+  if(window.Stage3D && Stage3D.q6) Stage3D.q6({lambda:lam, srcLabel:q6srcs[q6.src].short+' ・ '+lam.toFixed(2)+' Å'});
  }
  if($('q6-read')){
   document.querySelectorAll('[data-q6-src]').forEach(b=>b.onclick=()=>{ q6.src=b.dataset.q6Src; q6Render(); });

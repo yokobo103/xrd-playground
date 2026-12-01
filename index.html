@@ -107,10 +107,11 @@
  <div class="task"><div><span class="eyebrow">強さの正体</span><h2 id="q4-title">なんで高さが違うん？</h2></div><button id="q4-reset" class="quiet">最初に戻す</button></div>
  <div class="workspace">
   <section class="real"><div class="section-label"><span>結晶の中（舞台）</span><span>原子と、電子の雲</span></div><div class="stage-slot" data-stage-slot="q4"></div>
-   <div class="controls">
-    <span style="font-size:14px">原子の電子の多さ</span>
-    <div class="button-row"><button data-q4-atom="0.6" aria-pressed="false">電子が少ない原子</button><button data-q4-atom="1" aria-pressed="true">ふつう</button><button data-q4-atom="1.2" aria-pressed="false">電子が多い原子</button></div>
-    <p class="controls-note">並びと間隔はそのままに、原子だけを取り替える実験。電子の多さを変えると、舞台の電子の雲と、下のチャートのピーク全体の高さが変わる。位置は動かない。現実には、原子を取り替えると間隔も変わって、ピークの位置も動く。</p>
+   <div class="controls" id="q4-controls">
+    <span style="font-size:14px">原子ごとの電子の多さ</span>
+    <p class="controls-note">舞台の原子をクリックすると、その原子の電子の多さが 中 → 大 → 小 → 中 と切り替わる。並びと間隔は固定のまま、電子の多さだけを原子ごとに変える実験。ピークの高さは、27個の原子が出す波の合計で決まる。</p>
+    <div class="button-row"><button type="button" id="q4-preset-center-big">中心だけ「大」</button><button type="button" id="q4-preset-center-small">中心だけ「小」</button><button type="button" id="q4-preset-layer-big">真ん中の層だけ「大」</button></div>
+    <p id="q4-count" class="controls-note" aria-live="polite"></p>
    </div>
   </section>
   <section class="reciprocal"><div class="section-label"><span>読み取り</span><span>高さの変化</span></div>
@@ -118,7 +119,7 @@
    <p class="controls-note">X線が見るのは、原子核ではなく原子のまわりの電子の雲。電子が多い原子ほど強く散らす（補足の「そもそも、X線は原子の何を見ている？」につながる話）。</p>
   </section>
  </div>
- <div class="answer"><b>答え：</b>ピークの高さは、原子がどれだけ強くX線を散らすかで決まる。散らすのは原子核ではなく、原子のまわりの電子の雲。だから電子が多い原子ほど散乱が強く、面の数が同じなら、ピーク全体が高くなる。逆に言えば、高さは「電子の多さ」のものさしでもある。</div>
+ <div class="answer"><b>答え：</b>ピークの高さは、27個の原子それぞれが出す波の合計で決まる。1個の原子は、電子が多いほど強い波を出す。ただし合計は単純な足し算ではなく、面の組ごとに、原子の位置で波の山と谷がずれる。だから、中心の原子だけ電子を増やしても、増える組と減る組に分かれる。そして合計がちょうど打ち消し合うと、ピークは消える ― 次の場面の「消えるピーク」は、その特別な場合。</div>
  <div class="nextq"><a href="#q8">次の問い：消えるピークがあるのは、なぜ？ →</a></div>
 </section>
 <section id="q8" class="qsection" aria-labelledby="q8-title">

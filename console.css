@@ -351,3 +351,20 @@ body.stage3d-on #console-sub #q1 .real:has(> #q1-scene){display:none}
  #console{--bandh:244px}
  #console.band-md{--bandh:210px}
 }
+
+/* ---- round-3 fixes: the families scene (Q7) and the band ----
+   (a) The cell-size controls arrive in the side column as a
+   .combined-controls grid whose two columns squeeze the note
+   into an unreadable strip at 320px; in the side column the
+   label and its note stack, at full width.
+   (b) The families scene's reading zone is tightened to fit the
+   one-viewport budget instead of scrolling internally.
+   (c) The 2D planes figure MOVED to the main stage in round 2;
+   its band twin is fallback only — while the 3D stage is live
+   it leaves the band (the chart takes the whole panel). */
+#console-side .combined-controls{grid-template-columns:1fr;gap:6px;padding:0}
+#console-sub #origin .origin-chain{padding:8px 0;gap:6px 22px}
+#console-sub #origin .origin-chain b{font-size:16px}
+#console-sub #origin .readout{min-height:0}
+#console-sub #origin-diff{margin-top:6px}
+body.stage3d-on #band-q7 .band-figure{display:none}
