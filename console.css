@@ -314,7 +314,7 @@ body.stage3d-on #console-sub #q1 .real:has(> #q1-scene){display:none}
  .screen{height:calc(100vh - 12px);height:calc(100dvh - 12px);display:flex;flex-direction:column}
  .screen>header,.screen>.intro,.screen>.pc-note{flex:0 0 auto}
  #console{--bandh:272px;flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
- #console.band-md{--bandh:252px}
+ #console.band-md{--bandh:236px}
  #console .verify-head{flex:0 0 auto}
  #qrail{flex:0 0 auto}
  .console-monitors{flex:1 1 auto;min-height:0}
@@ -349,5 +349,5 @@ body.stage3d-on #console-sub #q1 .real:has(> #q1-scene){display:none}
 }
 @media(min-width:901px) and (max-height:1000px){
  #console{--bandh:244px}
- #console.band-md{--bandh:226px}
+ #console.band-md{--bandh:210px}
 }
