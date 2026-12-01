@@ -126,7 +126,7 @@
  var chartMap=null; /* click geometry for the planes scenes */
  var chartNotes={
   q1:'いまの角度が金色の線、重ねた層の強さが紫の曲線です',
-  q2:'金色 ＝ 選んだ面の組のピーク（消えている組は破線と「消」の目印）',
+  q2:'紹介する面の組のピークを並べています。金色 ＝ 選んでいる組（入口で測った金属で消えている組は破線と「消」）',
   q7:'ピークをクリックすると、その面の組が選べます',
   q4:'灰色の破線は変える前の高さ。今の高さと見比べられます',
   q8:'消えたピークの位置に目印が残ります',
@@ -137,9 +137,10 @@
   if(q) miniQ=q;
   const f=frame('qchart-mini'); if(!f) return; const {el,w,h}=f;
   if(!w||!h) return;
-  const range=[15,90], left=34,right=w-10,top=10,bottom=h-18;
+  let range=[15,90], ticks=[20,40,60,80];
+  const left=34,right=w-10,top=10,bottom=h-18;
   const peaks=basePeaks();
-  let live=null, liveColor=cyan, liveWidth=2, ymax=1.15, dots=[], dead=[], lines=[], crosses=[], peakLabels=[], ghost=null;
+  let live=null, liveColor=cyan, liveWidth=2, ymax=1.15, dots=[], dead=[], lines=[], crosses=[], peakLabels=[], ghost=null, liveSel=null, famLabels=[];
   if(miniQ==='q1'){
    const rel=(q1.layers/6)**2;
    live=TOYS.stackCurve(q1.layers, q1.d, q1.jitter, 1234, range[0], range[1], 600).map(p=>[p[0], p[1]*rel]);
@@ -147,15 +148,27 @@
    ymax=Math.max(1.15, pk*1.12);
    lines=[q1.twoTheta];
   } else if(miniQ==='q2'){
-   /* A family whose peak is extinct gets the same dashed + 消
-      marker as the families scene — never a solid gold peak,
-      which would contradict the readout saying it vanished. */
-   const x=q2Angle();
-   const g0=peaks.find(g=>g.q===q2Q(q2.name));
-   if(g0 && g0.area>1e-6){
-    if(Number.isFinite(x)){ live=[{x, area:0.85, fwhm:XRD.width(x,60)}]; liveColor=gold; liveWidth=2.6; }
-    dots=[g0.x];
-   } else if(Number.isFinite(x)) dead=[x];
+   /* This scene's chart is its own (the user's ruling): NOT the
+      pattern measured at the entrance, but the peaks of the six
+      families this scene introduces, side by side and labelled —
+      the families scene's chart style — on an axis trimmed to
+      the range the peaks actually occupy, ticks shown. A family
+      extinct in the measured metal gets the same dashed + 消
+      marker as the families scene — never a solid peak, which
+      would contradict the readout saying it vanished. (101) and
+      (110) share one position in a cubic crystal: one peak, two
+      stacked labels. */
+   const fams=q2ChartFamilies();
+   const xs=fams.map(fm=>fm.x);
+   range=[Math.max(0, Math.floor(Math.min(...xs))-4), Math.ceil(Math.max(...xs))+4];
+   ticks=[]; for(let t=Math.ceil(range[0]/10)*10; t<=range[1]; t+=10) ticks.push(t);
+   const seenQ=new Set();
+   live=fams.filter(fm=>{ if(!fm.present || seenQ.has(fm.q)) return false; seenQ.add(fm.q); return true; })
+            .map(fm=>({x:fm.x, area:fm.area, fwhm:fm.fwhm}));
+   const selF=fams.find(fm=>fm.name===q2.name);
+   if(selF && selF.present) liveSel=[{x:selF.x, area:selF.area, fwhm:selF.fwhm}];
+   dead=fams.filter(fm=>!fm.present).map(fm=>fm.x);
+   famLabels=fams.map(fm=>({ x:fm.x, t:'('+fm.name+')', sel:fm.name===q2.name, dead:!fm.present, stack:fm.name==='110'?1:0 }));
   } else if(miniQ==='q7' && window.Q7View){
    const v=Q7View.state();
    live=v.peaks; liveColor=cyan;
@@ -175,13 +188,18 @@
   const xx=x=>left+(x-range[0])/(range[1]-range[0])*(right-left), yy=v=>bottom-v/ymax*(bottom-top);
   let svg='';
   svg+=seg([left,yy(0)],[right,yy(0)],lineC);
-  for(const t of [20,40,60,80]) svg+=text(xx(t),bottom+13,String(t),'text-anchor="middle" style="font-size:10px"');
-  if(q0.trace){
-   let d=''; for(const pt of q0.trace){ d+=(d?'L':'M')+xx(pt[0]).toFixed(1)+' '+yy(Math.min(pt[1],ymax)).toFixed(1); }
-   if(d) svg+=path(d, live?grey:cyan, live?1.2:1.5, live?'opacity=".65"':'');
-  } else {
-   let d=''; for(let i=0;i<=300;i++){ const x=range[0]+(range[1]-range[0])*i/300; d+=(i?'L':'M')+xx(x).toFixed(1)+' '+yy(XRD.intensity(x,peaks)).toFixed(1); }
-   svg+=path(d,grey,1.2,'stroke-dasharray="4 3" opacity=".7"');
+  for(const t of ticks) svg+=text(xx(t),bottom+13,String(t),'text-anchor="middle" style="font-size:10px"');
+  if(miniQ!=='q2'){
+   /* Every scene but Q2 keeps the measured pattern as its base.
+      Q2's chart is dedicated (see its branch above): no measured
+      base under the families' peaks. */
+   if(q0.trace){
+    let d=''; for(const pt of q0.trace){ d+=(d?'L':'M')+xx(pt[0]).toFixed(1)+' '+yy(Math.min(pt[1],ymax)).toFixed(1); }
+    if(d) svg+=path(d, live?grey:cyan, live?1.2:1.5, live?'opacity=".65"':'');
+   } else {
+    let d=''; for(let i=0;i<=300;i++){ const x=range[0]+(range[1]-range[0])*i/300; d+=(i?'L':'M')+xx(x).toFixed(1)+' '+yy(XRD.intensity(x,peaks)).toFixed(1); }
+    svg+=path(d,grey,1.2,'stroke-dasharray="4 3" opacity=".7"');
+   }
   }
   if(live && miniQ==='q1'){
    let d=''; for(const p of live){ d+=(d?'L':'M')+xx(p[0]).toFixed(1)+' '+yy(p[1]).toFixed(1); }
@@ -192,9 +210,14 @@
     svg+=path(gd,grey,1.2,'stroke-dasharray="4 3" opacity=".65"'); }
    let d=''; for(let i=0;i<=1200;i++){ const x=range[0]+(range[1]-range[0])*i/1200; d+=(i?'L':'M')+xx(x).toFixed(1)+' '+yy(XRD.intensity(x,live)).toFixed(1); }
    svg+=path(d,liveColor,liveWidth);
+   if(liveSel){ let sd=''; for(let i=0;i<=1200;i++){ const x=range[0]+(range[1]-range[0])*i/1200; sd+=(i?'L':'M')+xx(x).toFixed(1)+' '+yy(XRD.intensity(x,liveSel)).toFixed(1); }
+    svg+=path(sd,gold,2.6); }
   }
   for(const lb of peakLabels){ if(lb.x<range[0]||lb.x>range[1]) continue;
    svg+=text(xx(lb.x), Math.max(top+9, yy(lb.y)-7), lb.t, 'text-anchor="middle" style="font-size:9.5px;fill:#9fd8e8"'); }
+  for(const lb of famLabels){ if(lb.x<range[0]||lb.x>range[1]) continue;
+   if(lb.dead) svg+=text(xx(lb.x), bottom-5, lb.t, `text-anchor="middle" style="font-size:9.5px;fill:${lb.sel?'#ffd166':'#8fa8bd'}${lb.sel?';font-weight:700':''}"`);
+   else svg+=text(xx(lb.x), Math.max(top+9, yy(XRD.intensity(lb.x, live))-7-(lb.stack||0)*11), lb.t, `text-anchor="middle" style="font-size:9.5px;fill:${lb.sel?'#ffd166':'#9fd8e8'}${lb.sel?';font-weight:700':''}"`); }
   for(const x of lines){ if(x<range[0]||x>range[1]) continue;
    svg+=seg([xx(x),top],[xx(x),bottom],gold,'stroke-dasharray="3 3" opacity=".9"');
    svg+=`<circle cx="${xx(x).toFixed(1)}" cy="${yy(XRD.intensity(x,peaks)).toFixed(1)}" r="3" fill="${gold}"/>`; }
@@ -208,8 +231,15 @@
    svg+=seg([cx-3.4,bottom-10.4],[cx+3.4,bottom-3.6],gold,'stroke-width="1.8"')+seg([cx-3.4,bottom-3.6],[cx+3.4,bottom-10.4],gold,'stroke-width="1.8"'); }
   el.innerHTML=svg;
   chartMap={left,right,range};
+  /* The window's name follows its contents: in Q2 the chart is
+     the families' own, so it is not called the measured chart. */
+  const titleEl=document.querySelector('#qchart-wrap .section-label span');
+  if(titleEl) titleEl.textContent=miniQ==='q2'?'紹介する面の組のピーク':'最初に測ったチャート';
+  el.setAttribute('aria-label', miniQ==='q2'
+   ? '紹介する6つの面の組のピークを並べたチャート。選んでいる組は金色、消えている組は破線と「消」の目印'
+   : '最初に測ったチャート。いまの場面で触っている角度やピークが、このチャートの上で対応づく');
   const note=$('qchart-note');
-  if(note) note.textContent=!q0.trace?'まだ測っていません（計算上の形）':((typeof chartNotes!=='undefined'&&chartNotes&&chartNotes[miniQ])||'いま触っている所が対応づきます');
+  if(note) note.textContent=miniQ==='q2'?chartNotes.q2:(!q0.trace?'まだ測っていません（計算上の形）':((typeof chartNotes!=='undefined'&&chartNotes&&chartNotes[miniQ])||'いま触っている所が対応づきます'));
  }
  if($('qchart-mini')){
   new ResizeObserver(()=>miniChart()).observe($('qchart-wrap'));
@@ -225,7 +255,7 @@
     const p=all.reduce((a,b)=>Math.abs(b.x-ang)<Math.abs(a.x-ang)?b:a);
     OriginSelect(p.q===st.q ? st.name : (p.q===2?'101':p.labels[0]));
    } else if(miniQ==='q2'){
-    const fams=q2Families();
+    const fams=q2ChartFamilies();
     if(!fams.length) return;
     const p=fams.reduce((a,b)=>Math.abs(b.x-ang)<Math.abs(a.x-ang)?b:a);
     q2Select(p.name);
@@ -408,10 +438,17 @@
  const q2D0=name=>XRD.spacing(4, ...q2Of(name)); /* the spacing in the measured crystal (a = 4) */
  const q2={ name:'101', d:q2D0('101') };
  function q2Angle(){ return TOYS.alignedAngle(q2.d, 1); }
- function q2Families(){
-  return basePeaks().filter(g=>g.area>1e-6)
-   .map(g=>({ x:g.x, name: g.q===2 ? (q2.name==='110'?'110':'101') : g.labels.find(l=>q2Presets.includes(l)) }))
-   .filter(c=>c.name);
+ /* The six families this scene introduces, as chart data: each
+    family's peak position in the a = 4 crystal, and whether its
+    peak stands in the measured crystal (basePeaks) or is
+    extinct there. Shared by the scene's dedicated chart and by
+    the chart's click handling. */
+ function q2ChartFamilies(){
+  return q2Presets.map(name=>{
+   const x=TOYS.alignedAngle(q2D0(name),1), g=basePeaks().find(p=>p.q===q2Q(name));
+   const present=!!(g && g.area>1e-6);
+   return { name, q:q2Q(name), x, present, area:present?g.area:0, fwhm:present?g.fwhm:XRD.width(x,60) };
+  });
  }
  function q2Cube(){
   const f=frame('q2-cube'); if(!f) return; const {el,w,h}=f;

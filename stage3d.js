@@ -733,28 +733,41 @@ function init(renderer) {
           cap.position.copy(p);
           sheetGroup.add(cap);
         }
-        /* The axis triad stands at the block's front-bottom-left
-           corner: from the back corner the y axis would spear the
-           title sprite and its letter would hide behind the words
-           (seen in the r61 shots). The lettered axes are the
-           CELL's axes, drawn through the same (x, z, y)
-           presentation as the sheets (round-3 ruling): x to the
-           right, y out toward the viewer (the lower left of the
-           screen), z straight up — the main stage and the 2D
-           figure now show the same axes, at near the 2D figure's
-           arm length. They are the crystal's own directions, so
-           orbiting carries them with the block. */
+        /* The axis triad stands ON the block's front-bottom
+           corner — the corner the user's own figure uses — and
+           is drawn the way his 2D drawing draws it: as annotation
+           lines OVER the cell, never hidden behind it. (The
+           round-3 version only fixed the axis CORRESPONDENCE:
+           hair-thin depth-tested tubes ran exactly along the
+           atom rows of the front-bottom and front-left edges, so
+           the atoms swallowed them — x buried in the bottom
+           edge, z a stub above the top-left atom, only the
+           outward y arm surviving. The user judged it
+           "not fixed".) So: the tubes are noticeably thicker
+           and depth-test-free, the arms run 1.25–1.45 times the
+           cell edge (2·ls) so their tips clear the block on
+           every side, and each letter rides just past its tip —
+           z's letter a touch left of the line, as in his figure,
+           so it stays clear of the family label above. The axes
+           are the crystal's own directions (the same (x, z, y)
+           presentation as the sheets), so orbiting carries
+           them with the block. */
         const C0 = new THREE.Vector3(-ls, -ls, ls);
         const axisCols = [0x57c7d4, 0xb48ce8, 0xe8b34b], axisCss = ['#57c7d4', '#b48ce8', '#e8b34b'];
         const axisDirs = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0)]; /* cell x, y, z as world directions */
+        const axisLens = [2.9, 2.5, 2.85]; /* arm lengths in units of ls, for x, y, z */
         for (let ax = 0; ax < 3; ax++) {
           const dir = axisDirs[ax];
-          const end = C0.clone().addScaledVector(dir, ls * 2.5);
-          const axTube = tube(C0, end, 0.011, new THREE.MeshBasicMaterial({ color: axisCols[ax] }));
+          const end = C0.clone().addScaledVector(dir, ls * axisLens[ax]);
+          const axMat = new THREE.MeshBasicMaterial({ color: axisCols[ax], transparent: true, depthWrite: false, depthTest: false });
+          const axTube = tube(C0, end, 0.02, axMat);
+          axTube.renderOrder = 20;
           axTube.userData.ownMat = true;
           sheetGroup.add(axTube);
           const lab = letterSprite('xyz'[ax], axisCss[ax]);
-          lab.position.copy(end).addScaledVector(dir, 0.19);
+          lab.position.copy(end).addScaledVector(dir, 0.24);
+          if (ax === 2) lab.position.x -= 0.22; /* z's letter rides left of the tip, as in his figure */
+          lab.renderOrder = 21;
           sheetGroup.add(lab);
         }
         /* The label rides half a cell higher in this face: at the
