@@ -16,7 +16,7 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  const QS = ['q0', 'q1', 'q2', 'q7', 'q4', 'q8', 'q6'];
+  const QS = ['q0', 'q1', 'q2', 'q4', 'q8', 'q6'];
   const consoleEl = $('console'), sub = $('console-sub'), main = $('console-main');
   if (!consoleEl || !sub || !main) return;
   const q0view = $('console-q0view'), mainSlot = main.querySelector('[data-stage-slot="main"]');
@@ -88,30 +88,23 @@
     if (inst2d) q0view.appendChild(inst2d);
   }
 
-  /* ---- the chain continues past Q5: the former deep dive, taken
-     apart. The experiments (A/B/C) and the final quiz become
-     scene q6 — a synthetic panel built here from the authored
-     pieces (its stage picker moves to the deck below) — and the
-     planes section (#origin) becomes scene q7: its panel-side
-     stage slot is removed, because its 3D stage plays on the
-     main monitor like every other scene's (Stage3D.show('q7')
-     hosts the origin mode there). The remaining deep-dive reading
-     (geometry, orientation, the model notes) moves into the
-     supplements, folded like the rest of the reference matter.
-     The emptied #deepdive shell is removed. ---- */
   /* ---- the deep dive stays below the console: the experiments
      (A/B/C) and the final quiz live there as a separate place for
      digging deeper, outside the chain (app.js drives them in
-     place). Only the planes section (#origin) is lifted out of
-     it to become scene q7 — the planes are a main scene now, not
-     a deep-dive extra. ---- */
+     place). The planes section (#origin) is NOT lifted any more:
+     its scene folded into Q2 as that scene's second step (the
+     user's ruling), so in console mode the authored section
+     retires — hidden where it stands, its stage slot removed.
+     origin.js keeps working for the no-JS authored layout and
+     the supplements' indices bonus; its console-era state
+     (Q7Groups & friends) simply goes quiet, because the merged
+     scene drives the same stage face from chain.js. ---- */
   const deepEl = $('deepdive');
   if (deepEl) {
     const org = $('origin');
     if (org) {
       org.querySelectorAll('[data-stage-slot]').forEach(s => s.remove());
-      sub.appendChild(org);
-      panels.q7 = org;
+      org.hidden = true;
     }
   }
   const qdeepEl = $('qdeep');
@@ -231,10 +224,21 @@
     if (wav) { wav.dataset.ss = '1 2'; bandPut('q1', wav); }
   }
   if (panels.q2) {
-    put('q2', grouped(rowOf(panels.q2.querySelector('[data-plane2]'))));
+    /* The merged planes scene's deck: the family switcher serves
+       both steps (focus in step 1, focus-or-add in step 2), the
+       add-a-family group belongs to step 2 alone, and the reset
+       is always there. The labelled 2D figure is step 1's band
+       companion; in step 2 the band carries the chart alone,
+       which is where the accumulation is read. */
+    const famCtl = grouped(rowOf(panels.q2.querySelector('[data-plane2]')));
+    if (famCtl) { famCtl.dataset.ss = '0 1'; put('q2', famCtl); }
+    const addCtl = grouped(rowOf($('q2-add')));
+    if (addCtl) { addCtl.dataset.ss = '1'; put('q2', addCtl); }
+    const notes = panels.q2.querySelectorAll('.controls .controls-note');
+    if (notes.length > 1) { notes[1].dataset.ss = '1'; put('q2', notes[1]); }
     put('q2', $('q2-reset'));
     const cube = chartBlock('q2-cube');
-    if (cube) { cube.classList.add('band-figure'); bandPut('q2', cube); }
+    if (cube) { cube.classList.add('band-figure'); cube.dataset.ss = '0'; bandPut('q2', cube); }
   }
   if (panels.q4) {
     /* The whole controls block travels (round-3: the per-atom
@@ -261,60 +265,6 @@
   if (panels.q6) {
     put('q6', grouped(rowOf(panels.q6.querySelector('[data-q6-src]'))));
     put('q6', $('q6-reset'));
-  }
-  /* Q7: the plane presets lead the side column, then the
-     add-a-family controls (the former Q3 idea, now Q7's centre:
-     the count of families is the count of peaks), then the three
-     crystal sliders together (a was already travelling; centre
-     and size join it out of their fold), then the reset. The
-     chart — with its peak-count readout — and the 2D cube figure
-     (read-only now: no orbit control) go to the band; the peak
-     click stays on the chart itself, the one sanctioned
-     exception, since the thing you look at is the thing you pick. */
-  if (panels.q7) {
-    put('q7', $('plane-controls'));
-    const addRow = document.createElement('div');
-    addRow.className = 'ctl';
-    const addLabel = document.createElement('span');
-    addLabel.textContent = '並べる面の組（間隔の広い順）';
-    const addBtns = document.createElement('div');
-    addBtns.className = 'button-row';
-    const q7Btns = {};
-    const mkBtn = (id, text, fn) => {
-      const b = document.createElement('button');
-      b.type = 'button'; b.id = id; b.textContent = text;
-      b.addEventListener('click', () => { if (window.Q7Groups) window.Q7Groups[fn](); });
-      q7Btns[fn] = b;
-      return b;
-    };
-    addBtns.appendChild(mkBtn('q7-add', '面の組を足す', 'add'));
-    addBtns.appendChild(mkBtn('q7-remove', '1つ戻す', 'remove'));
-    addBtns.appendChild(mkBtn('q7-all', '全部足す', 'all'));
-    /* The buttons disable at their limits — a press that cannot
-       change anything must not look available. origin.js reports
-       every render (slider moves change the family total too). */
-    const syncQ7Btns = () => {
-      if (!window.Q7Groups) return;
-      const st = window.Q7Groups.state();
-      q7Btns.add.disabled = st.count >= st.total;
-      q7Btns.all.disabled = st.count >= st.total;
-      q7Btns.remove.disabled = st.count <= 1;
-    };
-    window.addEventListener('q7-groups-changed', syncQ7Btns);
-    syncQ7Btns();
-    addRow.appendChild(addLabel);
-    addRow.appendChild(addBtns);
-    put('q7', addRow);
-    put('q7', panels.q7.querySelector('.combined-controls'));
-    put('q7', $('origin-reset'));
-    const lat = chartBlock('origin-lattice');
-    if (lat) {
-      lat.classList.add('band-figure');
-      const lh = panels.q7.querySelector('.real .origin-hint');
-      if (lh) lat.appendChild(lh);
-      bandPut('q7', lat);
-    }
-    bandPanels.q7.classList.add('band-duo');
   }
   /* The next-question CTA is a main action: it lives at the side
      column's foot, next to Q0's dive CTA. */
@@ -368,6 +318,10 @@
       }
     }
     window.dispatchEvent(new Event('resize'));
+    /* The scene's own module hears the step change too (the
+       merged planes scene swaps its stage face and its readout
+       between its two steps). */
+    window.dispatchEvent(new CustomEvent('substep', { detail: { q, step: st.step } }));
     /* Arriving at the last step completes the scene's arrival:
        the next scene may be born on this movement alone. */
     if (typeof maybeTraverse === 'function') maybeTraverse(q);
@@ -451,6 +405,19 @@
       tagSS($('q1-reset'), 'all');
     }
     buildSubsteps('q1', ['角度で重なりが変わる', '面が増えるとピークが大きくなる', '並びが乱れるとピークは消える']);
+  }
+  if (panels.q2) {
+    /* The merged planes scene carries its two ideas as steps:
+       step 1 focuses ONE family (its spacing sets its angle),
+       step 2 adds families (each peak IS a family). The two
+       authored answers split one per step; the workspace itself
+       (stage + readout) serves both. */
+    const sec = panels.q2;
+    const answers = sec.querySelectorAll('.answer');
+    tagSS(answers[0], '0');
+    if (answers[1]) tagSS(answers[1], '1');
+    if ($('q2-reset')) tagSS($('q2-reset'), 'all');
+    buildSubsteps('q2', ['角度は、面の間隔で決まる', 'ピークの正体は、面の組']);
   }
   /* ---- arising and the record are two separate things. A
      scene gives birth to the next scene by ARRIVAL alone:
@@ -586,13 +553,12 @@
      the dive, so it gets no NEXT entry and Q1 is born at the
      landing), and the last scene has no successor at all — the
      chain simply ends there, like the last page of a book. */
-  const ORDER = ['q0', 'q1', 'q2', 'q7', 'q4', 'q8', 'q6'];
+  const ORDER = ['q0', 'q1', 'q2', 'q4', 'q8', 'q6'];
   const NEXT = {};
   ORDER.forEach((q, i) => { if (i + 1 < ORDER.length) NEXT[q] = ORDER[i + 1]; });
   delete NEXT.q0;
   const ARISE = {
     q2: 'このピークの角度って、どう決まってる？',
-    q7: 'ピークが何本もあるのは、なぜ？',
     q4: '高さがバラバラなのは、なぜ？',
     q8: '消えてしまうピークもある。なぜ？',
     q6: '角度を決めるのは、結晶だけ？'
@@ -828,7 +794,6 @@
     q0: '装置で測ってみる',
     q1: 'ピークってそもそもなんなん？',
     q2: '角度は、面の間隔で決まる',
-    q7: 'ピークの正体は、面の組',
     q4: 'なんで高さが違うん？',
     q8: '消えるピークがあるのは、なぜ？',
     q6: 'X線源を変えると、どうなる？'
@@ -879,10 +844,13 @@
     }
     for (const id of QS) if (bandPanels[id]) bandPanels[id].hidden = id !== q;
     /* The band's height step: Q0/Q1 are the chart scenes (large),
-       the rest are reference-sized (medium). The band's place
-       never moves; only its height step changes. */
-    consoleEl.classList.toggle('band-lg', q === 'q0' || q === 'q1');
-    consoleEl.classList.toggle('band-md', !(q === 'q0' || q === 'q1'));
+       the rest are reference-sized (medium) — except Q4, whose
+       chart IS the scene (peak heights are its whole subject),
+       so it takes the large step too and its chart stretches to
+       fill it. The band's place never moves; only its height
+       step changes. */
+    consoleEl.classList.toggle('band-lg', q === 'q0' || q === 'q1' || q === 'q4');
+    consoleEl.classList.toggle('band-md', !(q === 'q0' || q === 'q1' || q === 'q4'));
     /* The mini chart is resident for Q2..Q7; during Q0 the full
        chart is already in the band, and during Q1 the scene's
        own live charts (the wave strip and the stack chart) are
@@ -953,15 +921,19 @@
   });
   window.addEventListener('q0-returned', () => { if (current !== 'q0') select('q0'); });
   window.addEventListener('q0three-ready', () => select(current));
-  /* The experiment scene's "next" button (app.js) hands over to
-     the planes scene through origin.js's showOrigin, which was
-     written for the old scroll layout (unhide + scroll). In the
-     console the planes are a scene like any other: select it
-     first — which unhides its panel — then let the original call
-     render into it. */
+  /* origin.js's showOrigin was written for the old scroll
+     layout (unhide + scroll to the planes section). The planes
+     content lives on as the merged Q2 scene's second step now:
+     select that scene and land on the step, then let the
+     original call do whatever it still does (in console mode
+     the authored section is hidden, so it renders nothing). */
   if (typeof window.showOrigin === 'function') {
     const showOrigin0 = window.showOrigin;
-    window.showOrigin = (opts) => { select('q7', { scroll: true }); showOrigin0(opts); };
+    window.showOrigin = (opts) => {
+      select('q2', { scroll: true });
+      if (subState.q2 && subState.q2.step !== 1) { subState.q2.step = 1; applySubstep('q2'); }
+      showOrigin0(opts);
+    };
   }
   setTimeout(() => {
     let dirty = false;
@@ -978,15 +950,20 @@
 
   /* Deep links: #qN opens the console at that scene. Retired
      addresses land on the scene that inherited their content
-     (#q3 and #origin -> the planes scene; #deepdive -> the
-     experiments), never silently on the entrance. */
+     (#q3, #q7 and #origin -> the merged planes scene, on its
+     families step; #q5 -> the vanishing-peaks scene; #deepdive
+     -> the experiments), never silently on the entrance. */
   const h = (location.hash || '').slice(1);
-  const alias = { q3: 'q7', origin: 'q7', q5: 'q8' };
+  const alias = { q3: 'q2', origin: 'q2', q7: 'q2', q5: 'q8' };
   if (h === 'deepdive') {
     select('q0');
     const dd = $('deepdive');
     if (dd) dd.scrollIntoView();
   } else {
     select(QS.includes(h) ? h : (alias[h] || 'q0'));
+    if ((h === 'q3' || h === 'origin' || h === 'q7') && subState.q2 && subState.q2.step !== 1) {
+      subState.q2.step = 1;
+      applySubstep('q2');
+    }
   }
 })();

@@ -93,6 +93,9 @@
     <span style="font-size:14px">面の組を選ぶ</span>
     <div class="button-row" id="q2-families"><button type="button" data-plane2="100" aria-pressed="false">(100)</button><button type="button" data-plane2="101" aria-pressed="true">(101)</button><button type="button" data-plane2="110" aria-pressed="false">(110)</button><button type="button" data-plane2="111" aria-pressed="false">(111)</button><button type="button" data-plane2="200" aria-pressed="false">(200)</button><button type="button" data-plane2="210" aria-pressed="false">(210)</button></div>
     <p class="controls-note">面の組を切り替えると、舞台の2枚と間隔が変わる。間隔は組ごとに決まっていて、触って変える量ではない。その組のピークは、その間隔で決まる場所に出る。面の間隔は、ここで初めて「読む量」として登場する。</p>
+    <span style="font-size:14px">並べる面の組（間隔の広い順）</span>
+    <div class="button-row"><button type="button" id="q2-add">面の組を足す</button><button type="button" id="q2-remove">1つ戻す</button><button type="button" id="q2-all">全部足す</button></div>
+    <p class="controls-note">組を足すと、舞台にその組の面が重なり、下のチャートにその組のピークが増える。ピークの本数は、面の組の数と対応している。</p>
    </div>
   </section>
   <section class="reciprocal"><div class="section-label"><span>読み取り</span><span>間隔 → そろう角度</span></div>
@@ -101,7 +104,8 @@
   </section>
  </div>
  <div class="answer"><b>答え：</b>ピークの位置は、そのピークを作る面の組の間隔 d で決まる。間隔が狭いほど、波がそろう角度は大きくなる。横軸の <b>2θ</b> は検出器の角度そのものだから、チャートの横位置は、結晶の中の間隔を角度に翻訳したものだと言える。</div>
- <div class="nextq"><a href="#q7">次の問い：ピークの正体は、面の組 →</a></div>
+ <div class="answer"><b>答え：</b>ピーク1本ずつに「作った面の組」がある。だからピークを指せば、結晶の中の面を指せる。そして、最初のチャートにピークが何本もあった理由もこれだ ― 結晶の中には向きも間隔も違う面の組がたくさんあり、組の数だけピークが立つ。「なんでいっぱいあるのか」の答えは、面の組がたくさんあるから。面の組につける名前が (100) や (110) ― 名札は、実物を見たあとで初めて意味を持つ。</div>
+ <div class="nextq"><a href="#q4">次の問い：なんで高さが違うん？ →</a></div>
 </section>
 <section id="q4" class="qsection" aria-labelledby="q4-title">
  <div class="task"><div><span class="eyebrow">強さの正体</span><h2 id="q4-title">なんで高さが違うん？</h2></div><button id="q4-reset" class="quiet">最初に戻す</button></div>
@@ -109,8 +113,8 @@
   <section class="real"><div class="section-label"><span>結晶の中（舞台）</span><span>原子と、電子の雲</span></div><div class="stage-slot" data-stage-slot="q4"></div>
    <div class="controls" id="q4-controls">
     <span style="font-size:14px">原子ごとの電子の多さ</span>
-    <p class="controls-note">舞台の原子をクリックすると、その原子の電子の多さが 中 → 大 → 小 → 中 と切り替わる。並びと間隔は固定のまま、電子の多さだけを原子ごとに変える実験。ピークの高さは、27個の原子が出す波の合計で決まる。</p>
-    <div class="button-row"><button type="button" id="q4-preset-center-big">中心だけ「大」</button><button type="button" id="q4-preset-center-small">中心だけ「小」</button><button type="button" id="q4-preset-layer-big">真ん中の層だけ「大」</button></div>
+    <p class="controls-note">舞台の原子をクリックすると、その原子の電子の多さが「大」と「小」で切り替わる（雲の大きさと色が変わる）。並びと間隔は固定のまま、電子の多さだけを原子ごとに変える実験。ピークの高さは、27個の原子が出す波の合計で決まる。</p>
+    <div class="button-row"><button type="button" id="q4-preset-center-big">中心だけ「大」</button><button type="button" id="q4-preset-layer-big">真ん中の層だけ「大」</button></div>
     <p id="q4-count" class="controls-note" aria-live="polite"></p>
    </div>
   </section>

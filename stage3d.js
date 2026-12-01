@@ -538,7 +538,7 @@ function init(renderer) {
     q2fig: { a: 4, name: '101', d: 2.83 },
     q7: { a: 4, center: 0, name: '100', families: [], added: 0 },
     q3: { groups: [], count: 1, higher: false, mode: 'cubic' },
-    q4: { a: 4, center: 0, levels: new Array(27).fill(1) },
+    q4: { a: 4, center: 0, levels: new Array(27).fill(0) },
     origin: { a: 4, center: 0, name: '100' },
     q5: { a: 4, center: 0 },
     q6: { lambda: 1.5406, srcLabel: 'Cu Kα ・ 1.54 Å' },
@@ -639,15 +639,17 @@ function init(renderer) {
       const checker = mode === 'q3' && s.mode === 'nacl';
       const { ls, corners, centres } = cubicAtoms(a, { checker });
       if (mode === 'q4') {
-        /* Every atom carries its OWN electron amount (round-3
-           ruling): the core's size and brightness follow that
-           atom's level （大/中/小）, set by clicking the atom
-           itself (see the picking code below). cubicAtoms emits
-           the 27 corners in (i, j, k) loop order — the same order
-           as S.q4.levels and chain.js's structure-factor grid. */
-        const CORE_S = [0.8, 1, 1.22], CORE_C = [0.7, 1, 1.15];
+        /* Every atom carries its OWN electron amount: the core's
+           size and brightness follow that atom's level — two
+           levels only, 小 / 大 (the three-level model retired
+           with the merged-chain batch) — set by clicking the
+           atom itself (see the picking code below). cubicAtoms
+           emits the 27 corners in (i, j, k) loop order — the
+           same order as S.q4.levels and chain.js's
+           structure-factor grid. */
+        const CORE_S = [0.85, 1.18], CORE_C = [0.75, 1.2];
         corners.forEach((p, idx) => {
-          const lv = S.q4.levels[idx] != null ? S.q4.levels[idx] : 1;
+          const lv = S.q4.levels[idx] != null ? S.q4.levels[idx] : 0;
           p[3] = 0.16 * CORE_S[lv];
           p[4] = '#' + tmpColor.copy(COL.atom).multiplyScalar(CORE_C[lv]).getHexString();
         });
@@ -684,25 +686,28 @@ function init(renderer) {
         });
       } else if (mode === 'q4') {
         addSheets([1, 0, 0], ls, MAT.gold);
-        /* The electron cloud, per atom (round-3 ruling): a
-           translucent halo around every atom whose size and
-           brightness follow THAT atom's electron level, over the
-           fixed lattice — positions and spacings never move; only
-           the clouds, the cores and the chart's peak heights
-           answer to the levels. */
-        const CK = [1.7, 2.3, 3.0], CC = [0.45, 0.8, 1.2];
+        /* The electron cloud, per atom: a translucent halo
+           around every atom whose SIZE and COLOUR follow THAT
+           atom's electron level, over the fixed lattice —
+           positions and spacings never move; only the clouds,
+           the cores and the chart's peak heights answer to the
+           levels. Two levels, told apart at a glance: 小 is a
+           small pale-blue cloud, 大 a large warm-gold one (the
+           user's ruling: colour changes with size, so the state
+           reads without counting). */
+        const CK = [1.7, 3.0], CCOL = [0x7fa8e0, 0xffb84d], CC = [0.5, 1.15];
         const cloud = new THREE.InstancedMesh(
           new THREE.SphereGeometry(1, 20, 14),
           new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.13, blending: THREE.AdditiveBlending, depthWrite: false }),
           corners.length);
         corners.forEach((p, i) => {
-          const lv = S.q4.levels[i] != null ? S.q4.levels[i] : 1;
+          const lv = S.q4.levels[i] != null ? S.q4.levels[i] : 0;
           dummy.position.set(p[0], p[1], p[2]);
           dummy.scale.setScalar((p[3] || 0.16) * CK[lv]);
           dummy.rotation.set(0, 0, 0);
           dummy.updateMatrix();
           cloud.setMatrixAt(i, dummy.matrix);
-          cloud.setColorAt(i, tmpColor.set(0x8fb8ff).multiplyScalar(CC[lv]));
+          cloud.setColorAt(i, tmpColor.set(CCOL[lv]).multiplyScalar(CC[lv]));
         });
         cloud.instanceMatrix.needsUpdate = true;
         if (cloud.instanceColor) cloud.instanceColor.needsUpdate = true;
@@ -733,18 +738,37 @@ function init(renderer) {
           cap.position.copy(p);
           sheetGroup.add(cap);
         }
-        /* The axis triad stands ON the block's front-bottom
-           corner — the corner the user's own figure uses — and
-           is drawn the way his 2D drawing draws it: as annotation
-           lines OVER the cell, never hidden behind it. (The
-           round-3 version only fixed the axis CORRESPONDENCE:
-           hair-thin depth-tested tubes ran exactly along the
-           atom rows of the front-bottom and front-left edges, so
-           the atoms swallowed them — x buried in the bottom
-           edge, z a stub above the top-left atom, only the
-           outward y arm surviving. The user judged it
-           "not fixed".) So: the tubes are noticeably thicker
-           and depth-test-free, the arms run 1.25–1.45 times the
+        /* The axis triad stands ON the cell origin corner —
+           cell (0, 0, 0), the corner the user's own figure uses —
+           and is drawn the way his 2D drawing draws it: as
+           annotation lines OVER the cell, never hidden behind
+           it. In this face's (x, z, y) presentation the origin
+           corner sits at world (-ls, -ls, -ls): the arms leave
+           it along the cell's own edges — z up the back-left
+           edge, x along the back-bottom edge, y along the
+           bottom-left edge and out toward the viewer.
+           DIAGNOSIS (2026-12-02, the user's "the axes look
+           mirrored across the xz plane"): the crystal, the
+           sheets, the d segment and the arm DIRECTIONS were
+           verified numerically against the figure (screen
+           projections of the sheet step, the d segment and the
+           three arm directions agree within a few degrees) —
+           the one thing out of place was the triad's ORIGIN,
+           which stood at world (-ls, -ls, +ls) = cell
+           (0, 2, 0), one full cell extent along +y from the
+           figure's corner. A tripod displaced by exactly one
+           extent along y lands on the same corner as a tripod
+           mirrored across the xz plane, which is why the whole
+           figure read as mirrored; the fix is the translation,
+           not a reflection of anything. (The round-3 version
+           also only fixed the axis CORRESPONDENCE: hair-thin
+           depth-tested tubes ran exactly along the atom rows
+           of the front-bottom and front-left edges, so the
+           atoms swallowed them — x buried in the bottom edge,
+           z a stub above the top-left atom, only the outward
+           y arm surviving. The user judged it "not fixed".)
+           So: the tubes are noticeably thicker and
+           depth-test-free, the arms run 1.25–1.45 times the
            cell edge (2·ls) so their tips clear the block on
            every side, and each letter rides just past its tip —
            z's letter a touch left of the line, as in his figure,
@@ -752,7 +776,7 @@ function init(renderer) {
            are the crystal's own directions (the same (x, z, y)
            presentation as the sheets), so orbiting carries
            them with the block. */
-        const C0 = new THREE.Vector3(-ls, -ls, ls);
+        const C0 = new THREE.Vector3(-ls, -ls, -ls);
         const axisCols = [0x57c7d4, 0xb48ce8, 0xe8b34b], axisCss = ['#57c7d4', '#b48ce8', '#e8b34b'];
         const axisDirs = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0)]; /* cell x, y, z as world directions */
         const axisLens = [2.9, 2.5, 3.05]; /* arm lengths in units of ls, for x, y, z */
@@ -820,6 +844,13 @@ function init(renderer) {
      which is the origin mode hosted in the main monitor. ---- */
   let host = 'main';   // 'main' | 'origin'
   let selected = 'q1'; // the console-selected question for the stage
+  /* The merged planes scene (q2) has two stage faces: 'q2fig'
+     (one family, the labelled figure) for its first step and
+     'q7' (families accumulating) for its second. Which face the
+     scene shows is decided by the last state pushed into it
+     (chain.js pushes q2fig state in step 1, q7 state in step 2),
+     never by the selection alone. */
+  let q2Face = 'q2fig';
   function occupy(slotEl, name) {
     if (!slotEl) return;
     if (container.parentElement !== slotEl) slotEl.appendChild(container);
@@ -829,13 +860,14 @@ function init(renderer) {
   function toMain(q) {
     if (q && (S[q] || q === 'q7') && q !== 'origin') selected = q;
     /* Each console scene has its own stage face (round-2 ruling):
-       q2 plays 'q2fig' (one family, the labelled figure) and q7
-       plays 'q7' (families accumulating); 'origin' is only the
-       deep-dive visit. A change of question (or the return from
-       the deep-dive visit) is staged: camera home + one chip
-       pulse. Re-selecting the question already on stage changes
-       nothing. */
-    const targetMode = selected === 'q7' ? 'q7' : selected === 'q2' ? 'q2fig' : selected;
+       the merged planes scene (q2) plays 'q2fig' (one family, the
+       labelled figure) in its first step and 'q7' (families
+       accumulating) in its second — q2Face tracks which; 'origin'
+       is only the deep-dive visit. A change of question (or the
+       return from the deep-dive visit) is staged: camera home +
+       one chip pulse. Re-selecting the question already on stage
+       changes nothing. */
+    const targetMode = selected === 'q7' ? 'q7' : selected === 'q2' ? q2Face : selected;
     const changed = mode !== targetMode || host !== 'main';
     mode = targetMode;
     occupy(slots.main, 'main');
@@ -869,11 +901,11 @@ function init(renderer) {
     if (con) io.observe(con);
   }
 
-  /* ---- Q4 picking: a click (not a drag) on an atom cycles that
-     atom's electron level 中 -> 大 -> 小 -> 中. chain.js owns the
-     pattern; the stage applies the new level to the atom and its
-     cloud, then reports the levels so chain.js re-renders the
-     chart and the readout. ---- */
+  /* ---- Q4 picking: a click (not a drag) on an atom toggles
+     that atom's electron level 小 <-> 大 (two levels only).
+     chain.js owns the pattern; the stage applies the new level
+     to the atom and its cloud, then reports the levels so
+     chain.js re-renders the chart and the readout. ---- */
   {
     const ray = new THREE.Raycaster();
     const ndc = new THREE.Vector2();
@@ -890,7 +922,7 @@ function init(renderer) {
       const hits = ray.intersectObject(atoms);
       if (!hits.length || hits[0].instanceId == null || hits[0].instanceId >= 27) return;
       const levels = S.q4.levels.slice();
-      levels[hits[0].instanceId] = ((levels[hits[0].instanceId] != null ? levels[hits[0].instanceId] : 1) + 1) % 3;
+      levels[hits[0].instanceId] = ((levels[hits[0].instanceId] != null ? levels[hits[0].instanceId] : 0) + 1) % 2;
       S.q4.levels = levels;
       rebuild();
       window.dispatchEvent(new CustomEvent('q4-levels', { detail: { levels: levels.slice() } }));
@@ -902,8 +934,11 @@ function init(renderer) {
     show(q) { toMain(q); },
     q1(st) { Object.assign(S.q1, st); if (mode === 'q1') rebuild(); },
     q2(st) { Object.assign(S.q2, st); if (mode === 'q2') rebuild(); },
-    q2fig(st) { Object.assign(S.q2fig, st); if (mode === 'q2fig') rebuild(); },
-    q7(st) { Object.assign(S.q7, st); if (mode === 'q7') rebuild(); },
+    q2fig(st) { Object.assign(S.q2fig, st); if (mode === 'q2fig') rebuild();
+      else if (selected === 'q2' && host === 'main') { q2Face = 'q2fig'; mode = 'q2fig'; rebuild(); } },
+    q7(st) { Object.assign(S.q7, st);
+      if (selected === 'q2' && host === 'main') { q2Face = 'q7'; if (mode !== 'q7') { mode = 'q7'; } rebuild(); }
+      else if (mode === 'q7') rebuild(); },
     q3(st) { Object.assign(S.q3, st); if (mode === 'q3') rebuild(); },
     q4(st) { Object.assign(S.q4, st); if (mode === 'q4') rebuild(); },
     q5(st) { const wasBig = S.q5.a >= 8; Object.assign(S.q5, st);

@@ -41,6 +41,10 @@
   const rank=groupsOf(peaks).indexOf(qOf(name));
   if(rank>=groupCount) groupCount=rank+1;
   render();
+  /* In console mode the section is retired (render() returns
+     early), but the supplements' indices bonus reads the same
+     selection — keep it following the preset clicks. */
+  bonus();
  }
  function chart(peaks){
   /* The scene's own plot element is retired: the one unified chart
