@@ -139,7 +139,7 @@
   let range=[15,90], ticks=[20,40,60,80];
   const left=34,right=w-10,top=10,bottom=h-18;
   const peaks=basePeaks();
-  let live=null, liveColor=cyan, liveWidth=2, ymax=1.15, dots=[], dead=[], lines=[], crosses=[], peakLabels=[], ghost=null, liveSel=null, famLabels=[], deadSelX=null;
+  let live=null, liveColor=cyan, liveWidth=2, ymax=1.15, dots=[], dead=[], lines=[], crosses=[], peakLabels=[], ghost=null, liveSel=null, famLabels=[], deadSelX=null, topNotes=[];
   if(miniQ==='q1'){
    const rel=(q1.layers/6)**2;
    live=TOYS.stackCurve(q1.layers, q1.d, q1.jitter, 1234, range[0], range[1], 600).map(p=>[p[0], p[1]*rel]);
@@ -189,6 +189,10 @@
    live=raw; dead=raw.filter(g=>g.area<=1e-6).map(g=>g.x);
   } else if(miniQ==='q6'){
    live=q6Pattern();
+   /* Families with no angle at this wavelength are named ON
+      the chart, not just in the readout: they have no position
+      to mark, so the note itself is the marker. */
+   topNotes=q6Unmeasurable().map(p=>`(${p.labels[0]}) はこの波長では測れない`);
   }
   const xx=x=>left+(x-range[0])/(range[1]-range[0])*(right-left), yy=v=>bottom-v/ymax*(bottom-top);
   let svg='';
@@ -222,6 +226,8 @@
     let sd=''; for(let i=0;i<=120;i++){ const x=lo+(hi-lo)*i/120; sd+=(i?'L':'M')+xx(x).toFixed(1)+' '+yy(XRD.intensity(x,liveSel)).toFixed(1); }
     svg+=path(sd,gold,2.6); }
   }
+  for(let ni=0; ni<topNotes.length; ni++)
+   svg+=text(left+2, top+10+ni*12, topNotes[ni], 'style="font-size:10px;fill:#ffb3a0"');
   for(const lb of peakLabels){ if(lb.x<range[0]||lb.x>range[1]) continue;
    svg+=text(xx(lb.x), Math.max(top+9, yy(lb.y)-7), lb.t, 'text-anchor="middle" style="font-size:9.5px;fill:#9fd8e8"'); }
   for(const lb of famLabels){ if(lb.x<range[0]||lb.x>range[1]) continue;
@@ -718,13 +724,21 @@
     for another wavelength: positions and widths are local to this
     scene (2θ = 2 asin(λ√q / 2a)); the peak areas reuse the
     physics core's structure-factor weights via XRD.factor.
-    physics.js itself is untouched. =============================== */
+    physics.js itself is untouched.
+    The wavelength is a continuous state (lam), not just the
+    three source buttons: the buttons set lam to their source's
+    value, and the slider moves lam freely (the drawn wave on
+    the main stage follows it). A family whose spacing obeys
+    λ > 2d (sinθ > 1) has NO angle at all at that wavelength —
+    the chart and the readout say so in words. This whole λ
+    layer is an independent addition: remove it and the scene
+    is the three buttons again. =============================== */
  const q6srcs={
   cu:{label:'銅 Cu Kα', short:'Cu Kα', lam:1.5406},
   co:{label:'コバルト Co Kα', short:'Co Kα', lam:1.7889},
   mo:{label:'モリブデン Mo Kα', short:'Mo Kα', lam:0.7107}
  };
- const q6={ src:'cu' };
+ const q6={ src:'cu', lam:1.5406 };
  const rad=Math.PI/180;
  function q6Groups(lam){
   const a=4, groups=new Map();
@@ -739,24 +753,44 @@
   return [...groups.values()].sort((a,b)=>a.x-b.x)
    .map(p=>({...p, labels:[...p.labels], fwhm:Math.hypot(.12, .9*lam/(600*Math.cos(p.x*rad/2))/rad)}));
  }
- function q6Pattern(){ return q6Groups(q6srcs[q6.src].lam); }
+ function q6Pattern(){ return q6Groups(q6.lam); }
+ /* Families that stand in the pattern at Cu but have no angle
+    at the current λ (λ√q / 2a >= 1, i.e. λ exceeds twice the
+    spacing): they do not slide off the chart — they cease to
+    be measurable at all. */
+ function q6Unmeasurable(){
+  return q6Groups(q6srcs.cu.lam).filter(p=>p.area>1e-6 && q6.lam*Math.sqrt(p.q)/(2*4)>=1);
+ }
  function q6Render(){
   if($('q6') && $('q6').hidden) return;
   miniChart('q6');
   document.querySelectorAll('[data-q6-src]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.q6Src===q6.src));
-  const {label, lam}=q6srcs[q6.src], peaks=q6Pattern().filter(p=>p.area>1e-6);
+  const lam=q6.lam, peaks=q6Pattern().filter(p=>p.area>1e-6);
   const cu=q6Groups(q6srcs.cu.lam).filter(p=>p.area>1e-6);
   const first=peaks[0], firstCu=cu[0];
-  let msg=`<strong>${label}</strong>（波長 λ = <strong>${lam.toFixed(4)} Å</strong>）。ピークは <strong>${peaks.length} 本</strong>、最初のピークは <strong>${first?first.x.toFixed(2)+'°':'—'}</strong>`;
+  const lamEl=$('q6-lam'); if(lamEl && Math.abs(+lamEl.value-lam)>1e-9) lamEl.value=lam;
+  const lamVal=$('q6-lam-value'); if(lamVal) lamVal.textContent=lam.toFixed(3)+' Å';
+  let msg= q6.src==='custom'
+   ? `波長 λ = <strong>${lam.toFixed(4)} Å</strong>（自分で合わせた波長）。`
+   : `<strong>${q6srcs[q6.src].label}</strong>（波長 λ = <strong>${lam.toFixed(4)} Å</strong>）。`;
+  msg+=`ピークは <strong>${peaks.length} 本</strong>、最初のピークは <strong>${first?first.x.toFixed(2)+'°':'—'}</strong>`;
   if(first && first.x<15) msg+='（チャートの表示範囲 15° の少し外）';
-  msg+= q6.src==='cu' ? '。これが入口で測ったときの線源。'
+  msg+= Math.abs(lam-q6srcs.cu.lam)<1e-9 ? '。これが入口で測ったときの線源。'
    : `。銅のとき（${firstCu?firstCu.x.toFixed(2)+'°':''}）と比べて、全体が${first&&firstCu&&first.x>firstCu.x?'高角度':'低角度'}側へ動いた。結晶は変えていない。`;
+  const un=q6Unmeasurable();
+  if(un.length) msg+=` なお <strong>(${un.map(p=>p.labels[0]).join(')・(')})</strong> は、λ が面の間隔の2倍を超えたので、<strong>この波長では測れない</strong>（波がそろう角度そのものがない）。`;
   $('q6-read').innerHTML=msg;
-  if(window.Stage3D && Stage3D.q6) Stage3D.q6({lambda:lam, srcLabel:q6srcs[q6.src].short+' ・ '+lam.toFixed(2)+' Å'});
+  if(window.Stage3D && Stage3D.q6) Stage3D.q6({lambda:lam, srcLabel:q6.src==='custom'?('λ = '+lam.toFixed(2)+' Å'):(q6srcs[q6.src].short+' ・ '+lam.toFixed(2)+' Å')});
  }
  if($('q6-read')){
-  document.querySelectorAll('[data-q6-src]').forEach(b=>b.onclick=()=>{ q6.src=b.dataset.q6Src; q6Render(); });
-  $('q6-reset').onclick=()=>{ q6.src='cu'; q6Render(); };
+  document.querySelectorAll('[data-q6-src]').forEach(b=>b.onclick=()=>{ q6.src=b.dataset.q6Src; q6.lam=q6srcs[q6.src].lam; q6Render(); });
+  if($('q6-lam')) $('q6-lam').oninput=e=>{
+   q6.lam=+e.target.value;
+   const hit=Object.keys(q6srcs).find(k=>Math.abs(q6srcs[k].lam-q6.lam)<0.0005);
+   q6.src=hit||'custom';
+   q6Render();
+  };
+  $('q6-reset').onclick=()=>{ q6.src='cu'; q6.lam=q6srcs.cu.lam; q6Render(); };
   new ResizeObserver(()=>{ if(!$('q6').hidden) q6Render(); }).observe($('q6'));
   window.addEventListener('resize', ()=>{ if(!$('q6').hidden) q6Render(); });
   q6Render();

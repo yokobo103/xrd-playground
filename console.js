@@ -264,6 +264,12 @@
      advance (#next) is mirrored at the side foot further down. */
   if (panels.q6) {
     put('q6', grouped(rowOf(panels.q6.querySelector('[data-q6-src]'))));
+    /* The wavelength slider unit (label + slider + source
+       markers + note) travels as one block, under the source
+       buttons: choosing a source and sliding the wavelength are
+       the same act in two forms, so they sit together. */
+    const lamCtl = panels.q6.querySelector('.q6-lamctl');
+    if (lamCtl) put('q6', lamCtl);
     put('q6', $('q6-reset'));
   }
   /* The next-question CTA is a main action: it lives at the side

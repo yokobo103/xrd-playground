@@ -50,3 +50,8 @@ nav.chain-toc a span{color:var(--muted);font-size:12px;margin-left:auto;text-ali
  #q3-plot{height:230px}#q5-plot{height:230px}
  .answer{font-size:14px}
 }
+
+/* Q6 lambda slider: real-source markers under the track */
+.q6-marks{position:relative;height:15px;font-size:10px;color:#a8bbce}
+.q6-marks span{position:absolute;top:1px;transform:translateX(-50%);white-space:nowrap}
+.q6-lamctl{margin-top:14px}
