@@ -249,7 +249,7 @@ function init(renderer) {
      family this is, and the spacing between its planes. Shared by
      the origin / q2fig / q7 faces (q7 names the family as a set:
      its stage shows all of the family's sheets, not two). */
-  function familyLabel(name, d, ls, title) {
+  function familyLabel(name, d, ls, title, yOff) {
     const cv = document.createElement('canvas');
     cv.width = 768; cv.height = 224;
     const cx2 = cv.getContext('2d');
@@ -262,7 +262,7 @@ function init(renderer) {
     cx2.fillText(`面間隔 d = ${d.toFixed(2)} Å`, 384, 176);
     const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthTest: false }));
     spr.scale.set(2.6 * (ls / 0.62), 0.76 * (ls / 0.62), 1);
-    spr.position.set(0, ls * 1.95, 0);
+    spr.position.set(0, ls * 1.95 + (yOff || 0), 0);
     spr.userData.ownMat = true;
     return spr;
   }
@@ -704,7 +704,10 @@ function init(renderer) {
           lab.position.copy(end).addScaledVector(dir, 0.19);
           sheetGroup.add(lab);
         }
-        sheetGroup.add(familyLabel(s.name, s.d, ls));
+        /* The label rides half a cell higher in this face: at the
+           shared height its second line grazes the y-axis letter
+           (measured on the r62 shots). */
+        sheetGroup.add(familyLabel(s.name, s.d, ls, undefined, ls * 0.5));
       } else if (mode === 'q7') {
         /* The families scene: every family in play spreads its
            sheets over the block — faint for the ones already
