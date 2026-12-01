@@ -128,7 +128,7 @@
   q1:'いまの角度が金色の線、重ねた層の強さが紫の曲線です',
   q2:'金色 ＝ 選んだ面の組のピーク',
   q7:'ピークをクリックすると、その面の組が選べます',
-  q4:'高さが変わります（位置は動きません）',
+  q4:'灰色の破線は変える前の高さ。今の高さと見比べられます',
   q8:'消えたピークの位置に目印が残ります',
   q6:'結晶は同じ。波長だけが違います'
  };
@@ -139,7 +139,7 @@
   if(!w||!h) return;
   const range=[15,90], left=34,right=w-10,top=10,bottom=h-18;
   const peaks=basePeaks();
-  let live=null, liveColor=cyan, liveWidth=2, ymax=1.15, dots=[], dead=[], lines=[], crosses=[];
+  let live=null, liveColor=cyan, liveWidth=2, ymax=1.15, dots=[], dead=[], lines=[], crosses=[], peakLabels=[], ghost=null;
   if(miniQ==='q1'){
    const rel=(q1.layers/6)**2;
    live=TOYS.stackCurve(q1.layers, q1.d, q1.jitter, 1234, range[0], range[1], 600).map(p=>[p[0], p[1]*rel]);
@@ -158,8 +158,10 @@
    const sel=v.peaksAll.find(p=>p.q===v.q);
    if(sel) lines=[sel.x];
    dead=v.peaks.filter(p=>p.area<=1e-6).map(p=>p.x);
+   peakLabels=v.peaks.filter(p=>p.area>1e-6).map(p=>({x:p.x, y:XRD.intensity(p.x, v.peaks), t:'('+p.labels[0]+')'}));
   } else if(miniQ==='q4'){
    live=XRD.reflections(4,0,60).filter(p=>p.x<=90).map(g=>({...g, area:g.area*q4.escale*q4.escale}));
+   if(q4.escale!==1) ghost=XRD.reflections(4,0,60).filter(p=>p.x<=90);
   } else if(miniQ==='q8'){
    const raw=XRD.reflections(4,q8.center,60).filter(p=>p.x<=90);
    live=raw; dead=raw.filter(g=>g.area<=1e-6).map(g=>g.x);
@@ -182,9 +184,13 @@
    svg+=path(d,violet,1.8);
    svg+=text(left+2,top+9,`縦軸 最大 ${ymax<2?ymax.toFixed(2):ymax.toFixed(1)}`,'style="font-size:9px;fill:#a8bbce"');
   } else if(live){
+   if(ghost){ let gd=''; for(let i=0;i<=1200;i++){ const x=range[0]+(range[1]-range[0])*i/1200; gd+=(i?'L':'M')+xx(x).toFixed(1)+' '+yy(XRD.intensity(x,ghost)).toFixed(1); }
+    svg+=path(gd,grey,1.2,'stroke-dasharray="4 3" opacity=".65"'); }
    let d=''; for(let i=0;i<=1200;i++){ const x=range[0]+(range[1]-range[0])*i/1200; d+=(i?'L':'M')+xx(x).toFixed(1)+' '+yy(XRD.intensity(x,live)).toFixed(1); }
    svg+=path(d,liveColor,liveWidth);
   }
+  for(const lb of peakLabels){ if(lb.x<range[0]||lb.x>range[1]) continue;
+   svg+=text(xx(lb.x), Math.max(top+9, yy(lb.y)-7), lb.t, 'text-anchor="middle" style="font-size:9.5px;fill:#9fd8e8"'); }
   for(const x of lines){ if(x<range[0]||x>range[1]) continue;
    svg+=seg([xx(x),top],[xx(x),bottom],gold,'stroke-dasharray="3 3" opacity=".9"');
    svg+=`<circle cx="${xx(x).toFixed(1)}" cy="${yy(XRD.intensity(x,peaks)).toFixed(1)}" r="3" fill="${gold}"/>`; }
