@@ -8,9 +8,11 @@
    layout: while that section is centred the stage visits it in
    'origin' mode, and returns to the console, restoring the selected
    question, when the console is centred again. In console mode the
-   planes are a scene of the chain (show('q7')) and the stage stays
-   in the main monitor in 'origin' mode — it never shrinks into
-   the panel's slot.
+   planes scenes have their own stage faces (round-2 ruling):
+   show('q2') plays 'q2fig' (the labelled one-family figure) and
+   show('q7') plays 'q7' (families accumulating over the block) —
+   the stage stays in the main monitor and never shrinks into
+   the panel's slot; 'origin' remains the deep-dive visit mode.
    The crystal the learner dived into in Q0 stays on stage throughout.
    The 2D toys in chain.js / origin.js remain as the supplements (charts,
    wave sums, ghosts) and as the fallback: if this module fails to load
@@ -18,13 +20,15 @@
    stay visible.
    Coordination:
      console.js -> Stage3D.show('q1'..'q5', 'q7')   rail selection
-                   ('q7' = the planes scene: origin mode, main monitor)
+                   (each scene morphs the stage to its own face)
      chain.js  -> Stage3D.q1({d, planes, jitter, twoTheta})
                -> Stage3D.q2({a})
+               -> Stage3D.q2fig({a, name, d})
                -> Stage3D.q3({groups, count, higher, mode})
                -> Stage3D.q4({a, center, escale})
                -> Stage3D.q5({a, center})
      origin.js -> Stage3D.origin({a, center, name})
+               -> Stage3D.q7({a, center, name, families, added})
    On activation this module dispatches 'stage3d-ready' so chain.js and
    origin.js can push their current state into the stage. */
 import * as THREE from 'three';
@@ -126,6 +130,7 @@ function init(renderer) {
   world.add(waveGroup);
 
   const MAT = {
+    solid: new THREE.MeshStandardMaterial({ color: 0xffc66b, emissive: 0x8a5a10, emissiveIntensity: 0.6, roughness: 0.4, metalness: 0.1 }),
     gold:  new THREE.MeshStandardMaterial({ color: 0xffc66b, emissive: 0x8a5a10, emissiveIntensity: 0.55, transparent: true, opacity: 0.34, roughness: 0.4, metalness: 0, side: THREE.DoubleSide, depthWrite: false }),
     cyan:  new THREE.MeshStandardMaterial({ color: 0x62e6e0, emissive: 0x0d4a4a, emissiveIntensity: 0.4, transparent: true, opacity: 0.13, roughness: 0.4, metalness: 0, side: THREE.DoubleSide, depthWrite: false }),
     faint: new THREE.MeshStandardMaterial({ color: 0x62e6e0, transparent: true, opacity: 0.07, roughness: 0.4, metalness: 0, side: THREE.DoubleSide, depthWrite: false })
@@ -201,6 +206,64 @@ function init(renderer) {
   }
   function addSheets(hkl, ls, mat) {
     familySheets(hkl, ls, mat).forEach(m => sheetGroup.add(m));
+  }
+  /* ONE sheet of a family at ONE level (the two parallel planes of
+     the labelled figure), same geometry code as familySheets. */
+  function oneSheet(hkl, level, ls, mat) {
+    const poly = XRD.planePolygon(hkl, level, 2);
+    if (poly.length < 3) return null;
+    const pts = poly.map(p => new THREE.Vector3((p[0] - 1) * ls, (p[1] - 1) * ls, (p[2] - 1) * ls));
+    const ring = [];
+    pts.forEach(p => ring.push(p.x, p.y, p.z));
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(ring, 3));
+    const fan = [];
+    for (let i = 1; i < pts.length - 1; i++) fan.push(0, i, i + 1);
+    geo.setIndex(fan);
+    geo.computeVertexNormals();
+    return new THREE.Mesh(geo, mat);
+  }
+  /* A thin cylinder between two points (axes, the d segment). */
+  function tube(a, b, r, mat) {
+    const dir = new THREE.Vector3().subVectors(b, a);
+    const len = dir.length();
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 8), mat);
+    mesh.position.copy(a).addScaledVector(dir, 0.5);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+    return mesh;
+  }
+  function letterSprite(ch, css) {
+    const cv = document.createElement('canvas');
+    cv.width = 96; cv.height = 96;
+    const c = cv.getContext('2d');
+    c.font = 'bold 62px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = css;
+    c.fillText(ch, 48, 52);
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthTest: false }));
+    spr.scale.set(0.26, 0.26, 1);
+    spr.userData.ownMat = true;
+    return spr;
+  }
+  /* The words of the labelled figure, as a stage sprite: which
+     family this is, and the spacing between its planes. Shared by
+     the origin / q2fig / q7 faces. */
+  function familyLabel(name, d, ls) {
+    const cv = document.createElement('canvas');
+    cv.width = 768; cv.height = 224;
+    const cx2 = cv.getContext('2d');
+    cx2.textAlign = 'center';
+    cx2.font = 'bold 64px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
+    cx2.fillStyle = '#ffd166';
+    cx2.fillText(`(${name}) の平行な2枚`, 384, 84);
+    cx2.font = 'bold 58px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
+    cx2.fillStyle = '#e8f1f8';
+    cx2.fillText(`面間隔 d = ${d.toFixed(2)} Å`, 384, 176);
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthTest: false }));
+    spr.scale.set(2.6 * (ls / 0.62), 0.76 * (ls / 0.62), 1);
+    spr.position.set(0, ls * 1.95, 0);
+    spr.userData.ownMat = true;
+    return spr;
   }
 
   /* Cubic block: 3x3x3 corner atoms (+ optional checkerboard colours),
@@ -435,6 +498,8 @@ function init(renderer) {
   const S = {
     q1: { d: 4, planes: 16, jitter: 0, twoTheta: 22.21 },
     q2: { a: 4 },
+    q2fig: { a: 4, name: '101', d: 2.83 },
+    q7: { a: 4, center: 0, name: '100', families: [], added: 0 },
     q3: { groups: [], count: 1, higher: false, mode: 'cubic' },
     q4: { a: 4, center: 0, escale: 1 },
     origin: { a: 4, center: 0, name: '100' },
@@ -445,8 +510,10 @@ function init(renderer) {
   const CHIP = {
     q1: '舞台：結晶格子と波の経路',
     q2: '舞台：波の経路と格子の間隔',
+    q2fig: '舞台：面の組を1つ見る',
+    q7: '舞台：面の組が増えていく',
     q3: '舞台：面の組が増えていく',
-    q4: '舞台：結晶格子',
+    q4: '舞台：原子と、電子の雲',
     origin: '舞台：結晶格子と面の組',
     q5: '舞台：結晶格子の姿',
     q6: '舞台：結晶格子とX線源',
@@ -572,26 +639,92 @@ function init(renderer) {
         });
       } else if (mode === 'q4') {
         addSheets([1, 0, 0], ls, MAT.gold);
+        /* The electron cloud, drawn as itself (round-2 ruling): a
+           translucent halo around every atom whose size and density
+           follow the electron count, over the FIXED lattice — swap
+           the atom species and the cloud, the core size and the
+           chart's peak heights all move together, while no atom
+           position and no spacing changes. */
+        const es = s.escale || 1;
+        const factor = 1.5 + (es - 0.6) * (1.1 / 0.6);
+        const cloud = new THREE.InstancedMesh(
+          new THREE.SphereGeometry(1, 20, 14),
+          new THREE.MeshBasicMaterial({ color: 0x8fb8ff, transparent: true, opacity: 0.10 + (es - 0.6) * 0.2, blending: THREE.AdditiveBlending, depthWrite: false }),
+          corners.length);
+        corners.forEach((p, i) => {
+          dummy.position.set(p[0], p[1], p[2]);
+          dummy.scale.setScalar((p[3] || 0.16) * factor);
+          dummy.rotation.set(0, 0, 0);
+          dummy.updateMatrix();
+          cloud.setMatrixAt(i, dummy.matrix);
+        });
+        cloud.instanceMatrix.needsUpdate = true;
+        cloud.userData.ownMat = true;
+        sheetGroup.add(cloud);
+      } else if (mode === 'q2fig') {
+        /* The labelled figure, on the main stage (round-2 ruling):
+           ONE family in focus — the block outline, the family's
+           two parallel planes, the d segment between them, the
+           x/y/z axes and the words — with the atoms kept as the
+           stage's 3D spheres. */
+        const n = hklOf(s.name), q = n[0] * n[0] + n[1] * n[1] + n[2] * n[2], m = n[0] + n[1] + n[2];
+        const edgePts = [];
+        [[-1, -1, -1], [1, -1, -1], [1, -1, -1], [1, 1, -1], [1, 1, -1], [-1, 1, -1], [-1, 1, -1], [-1, -1, -1],
+         [-1, -1, 1], [1, -1, 1], [1, -1, 1], [1, 1, 1], [1, 1, 1], [-1, 1, 1], [-1, 1, 1], [-1, -1, 1],
+         [-1, -1, -1], [-1, -1, 1], [1, -1, -1], [1, -1, 1], [1, 1, -1], [1, 1, 1], [-1, 1, -1], [-1, 1, 1]]
+          .forEach(p => edgePts.push(p[0] * ls, p[1] * ls, p[2] * ls));
+        const edgeGeo = new THREE.BufferGeometry();
+        edgeGeo.setAttribute('position', new THREE.Float32BufferAttribute(edgePts, 3));
+        const edges = new THREE.LineSegments(edgeGeo, new THREE.LineBasicMaterial({ color: 0x8fa3bf, transparent: true, opacity: 0.5 }));
+        edges.userData.ownMat = true;
+        sheetGroup.add(edges);
+        for (const L of [m, m + 1]) { const sh = oneSheet(n, L, ls, MAT.gold); if (sh) sheetGroup.add(sh); }
+        const tip = new THREE.Vector3(n[0] / q * ls, n[1] / q * ls, n[2] / q * ls);
+        sheetGroup.add(tube(new THREE.Vector3(0, 0, 0), tip, 0.014, MAT.solid));
+        for (const p of [new THREE.Vector3(0, 0, 0), tip]) {
+          const cap = new THREE.Mesh(new THREE.SphereGeometry(0.032, 12, 8), MAT.solid);
+          cap.position.copy(p);
+          sheetGroup.add(cap);
+        }
+        const C0 = new THREE.Vector3(-ls, -ls, -ls);
+        const axisCols = [0x57c7d4, 0xb48ce8, 0xe8b34b], axisCss = ['#57c7d4', '#b48ce8', '#e8b34b'];
+        for (let ax = 0; ax < 3; ax++) {
+          const dir = new THREE.Vector3(ax === 0 ? 1 : 0, ax === 1 ? 1 : 0, ax === 2 ? 1 : 0);
+          const end = C0.clone().addScaledVector(dir, ls * 2.8);
+          const axTube = tube(C0, end, 0.011, new THREE.MeshBasicMaterial({ color: axisCols[ax] }));
+          axTube.userData.ownMat = true;
+          sheetGroup.add(axTube);
+          const lab = letterSprite('xyz'[ax], axisCss[ax]);
+          lab.position.copy(end).addScaledVector(dir, 0.17);
+          sheetGroup.add(lab);
+        }
+        sheetGroup.add(familyLabel(s.name, s.d, ls));
+      } else if (mode === 'q7') {
+        /* The families scene: every family in play spreads its
+           sheets over the block — faint for the ones already
+           counted, gold for the selected family, the newest
+           arrival fading in lit — so the stage itself fills up
+           as families are added, while the chart's labelled
+           peaks carry the count. */
+        const fams = s.families || [];
+        fams.forEach(f => {
+          if (!f.label) return;
+          const hkl = hklOf(f.label);
+          if (f.label === s.name) addSheets(hkl, ls, MAT.gold);
+          else if (f.q === s.added && fams.length > 1) {
+            const mat = MAT.cyan.clone();
+            mat.opacity = 0;
+            familySheets(hkl, ls, mat).forEach(mm => { mm.userData.ownMat = true; sheetGroup.add(mm); });
+            if (!reduceMotion) fadeIns.push({ mat, target: MAT.cyan.opacity, t: 0 });
+            else mat.opacity = MAT.cyan.opacity;
+          } else addSheets(hkl, ls, MAT.faint);
+        });
+        sheetGroup.add(familyLabel(s.name, XRD.spacing(a, ...hklOf(s.name)), ls));
       } else if (mode === 'origin') {
         addSheets(hklOf(s.name), ls, MAT.gold);
         /* The words of the 2D figure live in the 3D too: which
            family this is, and the spacing between its planes. */
-        const dHere = XRD.spacing(a, ...hklOf(s.name));
-        const cv = document.createElement('canvas');
-        cv.width = 768; cv.height = 224;
-        const cx2 = cv.getContext('2d');
-        cx2.textAlign = 'center';
-        cx2.font = 'bold 64px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
-        cx2.fillStyle = '#ffd166';
-        cx2.fillText(`(${s.name}) の平行な2枚`, 384, 84);
-        cx2.font = 'bold 58px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
-        cx2.fillStyle = '#e8f1f8';
-        cx2.fillText(`面間隔 d = ${dHere.toFixed(2)} Å`, 384, 176);
-        const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthTest: false }));
-        spr.scale.set(2.6 * (ls / 0.62), 0.76 * (ls / 0.62), 1);
-        spr.position.set(0, ls * 1.95, 0);
-        spr.userData.ownMat = true;
-        sheetGroup.add(spr);
+        sheetGroup.add(familyLabel(s.name, XRD.spacing(a, ...hklOf(s.name)), ls));
       } else if (mode === 'q8') {
         addSheets([1, 0, 0], ls, MAT.gold);
       }
@@ -617,12 +750,14 @@ function init(renderer) {
   }
   function toMain(q) {
     if (q && (S[q] || q === 'q7') && q !== 'origin') selected = q;
-    /* The console's planes scene (q7) is the origin mode hosted
-       here, in the main monitor. A change of question (or the
-       return from the deep-dive visit) is staged: camera home +
-       one chip pulse. Re-selecting the question already on
-       stage changes nothing. */
-    const targetMode = (selected === 'q7' || selected === 'q2') ? 'origin' : selected;
+    /* Each console scene has its own stage face (round-2 ruling):
+       q2 plays 'q2fig' (one family, the labelled figure) and q7
+       plays 'q7' (families accumulating); 'origin' is only the
+       deep-dive visit. A change of question (or the return from
+       the deep-dive visit) is staged: camera home + one chip
+       pulse. Re-selecting the question already on stage changes
+       nothing. */
+    const targetMode = selected === 'q7' ? 'q7' : selected === 'q2' ? 'q2fig' : selected;
     const changed = mode !== targetMode || host !== 'main';
     mode = targetMode;
     occupy(slots.main, 'main');
@@ -661,6 +796,8 @@ function init(renderer) {
     show(q) { toMain(q); },
     q1(st) { Object.assign(S.q1, st); if (mode === 'q1') rebuild(); },
     q2(st) { Object.assign(S.q2, st); if (mode === 'q2') rebuild(); },
+    q2fig(st) { Object.assign(S.q2fig, st); if (mode === 'q2fig') rebuild(); },
+    q7(st) { Object.assign(S.q7, st); if (mode === 'q7') rebuild(); },
     q3(st) { Object.assign(S.q3, st); if (mode === 'q3') rebuild(); },
     q4(st) { Object.assign(S.q4, st); if (mode === 'q4') rebuild(); },
     q5(st) { const wasBig = S.q5.a >= 8; Object.assign(S.q5, st);

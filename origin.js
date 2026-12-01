@@ -82,6 +82,9 @@
   cube('origin-lattice');chart(peaks);bonus();
   window.dispatchEvent(new Event('q7-groups-changed'));
   if(window.Stage3D)Stage3D.origin({a:model.a,center:model.center,name:model.name});
+  if(window.Stage3D&&Stage3D.q7)Stage3D.q7({a:model.a,center:model.center,name:model.name,
+   families:groups.slice(0,groupCount).map(q=>({q,label:(peaksAll.find(p=>p.q===q)||{labels:['']}).labels[0]||''})),
+   added:groups[groupCount-1]});
  }
  for(const id of ['plane-controls','indices-presets'])$(id).innerHTML=presets.map(name=>`<button type="button" data-plane="${name}" aria-pressed="${name===model.name}">(${name})</button>`).join('');
  document.querySelectorAll('[data-plane]').forEach(b=>b.onclick=()=>select(b.dataset.plane));

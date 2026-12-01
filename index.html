@@ -26,8 +26,8 @@
 </section>
 </div>
 <div id="qchart-wrap" hidden>
- <div class="section-label"><span>入口で測ったチャート</span><span id="qchart-note">いま触っている所が対応づきます</span></div>
- <svg id="qchart-mini" role="img" aria-label="入口で測ったチャート。いまの場面で触っている角度やピークが、このチャートの上で対応づく"></svg>
+ <div class="section-label"><span>最初に測ったチャート</span><span id="qchart-note">いま触っている所が対応づきます</span></div>
+ <svg id="qchart-mini" role="img" aria-label="最初に測ったチャート。いまの場面で触っている角度やピークが、このチャートの上で対応づく"></svg>
 </div>
 <section id="q0" class="qsection" aria-labelledby="q0-title">
  <div class="task"><div><span class="eyebrow">まず全体像</span><h2 id="q0-title">装置で測ってみる</h2></div></div>
@@ -59,7 +59,7 @@
  <div class="workspace">
   <section class="real"><div class="section-label"><span>結晶の中（舞台）</span><span>面の積み重なりと波</span></div><div class="stage-slot" data-stage-slot="q1"></div><svg id="q1-scene" role="img" aria-label="2枚の平行な面で散乱するX線の波。面に沿ってサイン波を描き、遠回りには波長の目盛りを刻んだ図"></svg>
    <div class="controls">
-    <label for="q1-ang">検出器の角度 2θ <output id="q1-ang-value"></output></label><input id="q1-ang" type="range" min="12" max="45" step=".01" value="22.21"><div class="ends"><span>12°</span><span>45°</span></div>
+    <label for="q1-ang">検出器の角度 2θ <output id="q1-ang-value"></output></label><input id="q1-ang" type="range" min="15" max="90" step=".01" value="22.21"><div class="ends"><span>15°</span><span>90°</span></div>
     <div class="button-row"><button id="q1-align">波がそろう角度へ</button><button id="q1-cancel">打ち消す角度へ</button></div>
    </div>
   </section>
@@ -92,13 +92,12 @@
    <div class="controls">
     <span style="font-size:14px">面の組を選ぶ</span>
     <div class="button-row" id="q2-families"><button type="button" data-plane2="100" aria-pressed="false">(100)</button><button type="button" data-plane2="101" aria-pressed="true">(101)</button><button type="button" data-plane2="110" aria-pressed="false">(110)</button><button type="button" data-plane2="111" aria-pressed="false">(111)</button><button type="button" data-plane2="200" aria-pressed="false">(200)</button><button type="button" data-plane2="210" aria-pressed="false">(210)</button></div>
-    <label for="q2-d">面の間隔 d <output id="q2-d-value"></output></label><input id="q2-d" type="range" min="1.76" max="3.68" step=".01" value="2.83"><div class="ends"><span>狭い</span><span>広い</span></div>
-    <p class="controls-note">面の組を切り替えると、舞台の2枚と間隔が変わる。間隔を変えると、その組のピークが動く。面の間隔は、ここで初めて触る量として登場する。</p>
+    <p class="controls-note">面の組を切り替えると、舞台の2枚と間隔が変わる。間隔は組ごとに決まっていて、触って変える量ではない。その組のピークは、その間隔で決まる場所に出る。面の間隔は、ここで初めて「読む量」として登場する。</p>
    </div>
   </section>
   <section class="reciprocal"><div class="section-label"><span>読み取り</span><span>間隔 → そろう角度</span></div>
    <p id="q2-read" class="diff-line" aria-live="polite"></p>
-   <p class="controls-note">下のチャートは、入口で測ったパターンが土台。金色の目印が、いま選んでいる面の組のピーク。間隔を変えると目印が動き、測ったピークから離れていくのが見える。</p>
+   <p class="controls-note">下のチャートは、入口で測ったパターンが土台。金色の目印が、いま選んでいる面の組のピーク。そのピークの横位置が、その組の間隔を角度に翻訳したもの。</p>
   </section>
  </div>
  <div class="answer"><b>答え：</b>ピークの位置は、そのピークを作る面の組の間隔 d で決まる。間隔が狭いほど、波がそろう角度は大きくなる。横軸の <b>2θ</b> は検出器の角度そのものだから、チャートの横位置は、結晶の中の間隔を角度に翻訳したものだと言える。</div>
@@ -111,7 +110,7 @@
    <div class="controls">
     <span style="font-size:14px">原子の電子の多さ</span>
     <div class="button-row"><button data-q4-atom="0.6" aria-pressed="false">電子が少ない原子</button><button data-q4-atom="1" aria-pressed="true">ふつう</button><button data-q4-atom="1.2" aria-pressed="false">電子が多い原子</button></div>
-    <p class="controls-note">面の組の数と間隔は変えていない。電子の多さを変えると、下のチャートのピーク全体の高さが変わる。位置は動かない。</p>
+    <p class="controls-note">並びと間隔はそのままに、原子だけを取り替える実験。電子の多さを変えると、舞台の電子の雲と、下のチャートのピーク全体の高さが変わる。位置は動かない。現実には、原子を取り替えると間隔も変わって、ピークの位置も動く。</p>
    </div>
   </section>
   <section class="reciprocal"><div class="section-label"><span>読み取り</span><span>高さの変化</span></div>

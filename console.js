@@ -232,7 +232,6 @@
   }
   if (panels.q2) {
     put('q2', grouped(rowOf(panels.q2.querySelector('[data-plane2]'))));
-    put('q2', sliderCtl('q2-d'));
     put('q2', $('q2-reset'));
     const cube = chartBlock('q2-cube');
     if (cube) { cube.classList.add('band-figure'); bandPut('q2', cube); }
@@ -434,13 +433,16 @@
     tagSS($('q1-stack-note'), '1 2');
     if (sidePanels.q1) {
       const inp = sidePanels.q1.inputs;
-      /* The angle stays on the deck in the layers step too: the
-         contrast that step exists for — sweep the layer count AT
-         the aligned angle and watch the peak grow — is impossible
-         if the angle is locked away in step 0. */
-      tagSS(inp.querySelector('#q1-ang').closest('.ctl'), '0 1');
-      tagSS($('q1-align').closest('.button-row'), '0 1');
-      tagSS(inp.querySelector('#q1-layers').closest('.ctl'), '1');
+      /* The deck ACCUMULATES (round-2 ruling): the angle stays
+         through every step — the layers step's contrast (sweep the
+         count AT the aligned angle) is impossible if the angle is
+         locked away in step 0 — the layers slider joins at step 1
+         and stays, and the disorder slider joins at step 2 in the
+         same slider form. Sliders grow 1 -> 2 -> 3; nothing that
+         appeared ever leaves the deck again. */
+      tagSS(inp.querySelector('#q1-ang').closest('.ctl'), '0 1 2');
+      tagSS($('q1-align').closest('.button-row'), '0 1 2');
+      tagSS(inp.querySelector('#q1-layers').closest('.ctl'), '1 2');
       tagSS(inp.querySelector('#q1-jitter').closest('.ctl'), '2');
       tagSS($('q1-reset'), 'all');
     }

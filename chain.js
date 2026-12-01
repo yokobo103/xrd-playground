@@ -396,7 +396,8 @@
  /* ================= Q2: the angle is set by the plane spacing.
     The planes step onto the main stage here — switchable families,
     a labelled figure (the 2D twin of the 3D stage), and the spacing
-    d as a parameter for the first time in the chain. =============== */
+    d for the first time in the chain: FIXED per family, read from
+    the figure and the readout — never a slider (round-2 ruling). == */
  const q2Presets=['100','101','110','111','200','210'];
  const q2Of=name=>name.split('').map(Number);
  const q2Q=name=>{ const n=q2Of(name); return n[0]*n[0]+n[1]*n[1]+n[2]*n[2]; };
@@ -447,29 +448,25 @@
  function q2Render(){
   if($('q2') && $('q2').hidden) return;
   q2Cube(); miniChart('q2');
-  $('q2-d-value').textContent=q2.d.toFixed(2)+' Å';
   document.querySelectorAll('[data-plane2]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.plane2===q2.name));
-  const ang=q2Angle(), d0=q2D0(q2.name), base=q0.peaks.find(g=>g.q===q2Q(q2.name));
+  const ang=q2Angle(), base=q0.peaks.find(g=>g.q===q2Q(q2.name));
   const present=!!(base && base.area>1e-6);
   let msg=`<strong>(${q2.name})</strong> の間隔 d = <strong>${q2.d.toFixed(2)} Å</strong> → 波がそろう角度 2θ = <strong>${Number.isFinite(ang)?ang.toFixed(2)+'°':'—'}</strong>。`;
-  if(Math.abs(q2.d-d0)>1e-9){
-   const a0=TOYS.alignedAngle(d0,1);
-   msg+=` 測った結晶の間隔（${d0.toFixed(2)} Å）のときは ${a0.toFixed(2)}° だった。間隔を${q2.d>d0?'広げる':'狭める'}と、ピークは${ang<a0?'低角度':'高角度'}側へ動く。`;
-  } else msg+=` これは入口で測った結晶（a = 4 Å）での間隔そのもの。`;
+  msg+=` これは入口で測った結晶（a = 4 Å）での間隔そのもの。`;
   if(!present) msg+=` なお、入口で測った金属（体心の並び）では、この組のピークは消えている ― 理由は後の場面で。舞台の結晶では、この位置に出る。`;
   $('q2-read').innerHTML=msg;
-  if(window.Stage3D && Stage3D.origin) Stage3D.origin({a:q2.d*Math.sqrt(q2Q(q2.name)), center:0, name:q2.name});
+  if(window.Stage3D){
+   if(Stage3D.q2fig) Stage3D.q2fig({a:q2.d*Math.sqrt(q2Q(q2.name)), name:q2.name, d:q2.d});
+   else if(Stage3D.origin) Stage3D.origin({a:q2.d*Math.sqrt(q2Q(q2.name)), center:0, name:q2.name});
+  }
  }
  function q2Select(name){
   if(!q2Presets.includes(name)) return;
   q2.name=name; q2.d=q2D0(name);
-  const sl=$('q2-d');
-  if(sl){ sl.min=Math.max(1.15, q2.d*0.62).toFixed(2); sl.max=Math.min(5.2, q2.d*1.3).toFixed(2); sl.value=q2.d; }
   q2Render();
  }
- if($('q2-d')){
+ if($('q2-read')){
   document.querySelectorAll('[data-plane2]').forEach(b=>b.onclick=()=>q2Select(b.dataset.plane2));
-  $('q2-d').oninput=e=>{ q2.d=+e.target.value; q2Render(); };
   $('q2-reset').onclick=()=>q2Select('101');
   new ResizeObserver(()=>{ if(!$('q2').hidden) q2Render(); }).observe($('q2'));
   window.addEventListener('resize', ()=>{ if(!$('q2').hidden) q2Render(); });
