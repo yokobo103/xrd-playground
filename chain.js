@@ -357,7 +357,7 @@
   const mx=Math.max(...pts.map(p=>p[1]))*(q1.layers/6)**2;
   const el=$('q1-stack-note'); if(!el) return;
   el.textContent = q1.jitter<=0.001
-   ? `層 ${q1.layers} 枚・乱れなし：そろう角度にだけ鋭いピークが立つ（帯のチャートの紫の曲線）。ピークの高さは ${mx.toFixed(2)}（層6枚のときを1として）。`
+   ? `層 ${q1.layers} 枚・乱れなし：そろう角度にだけ鋭いピークが立つ（下のチャートの紫の曲線）。ピークの高さは ${mx.toFixed(2)}（層6枚のときを1として）。`
    : `層 ${q1.layers} 枚・乱れ ${Math.round(q1.jitter*100)}%：いちばん高い所でも ${mx.toFixed(2)}（層6枚のときを1として）。そろう角度が定まらず、ピークがなだらかになる。`;
  }
  function q1Stage(){ if(window.Stage3D) Stage3D.q1({d:q1.d, planes:q1.layers, jitter:q1.jitter, twoTheta:q1.twoTheta});
@@ -512,7 +512,7 @@
   q8Waves(); miniChart('q8');
   $('q8-center-value').textContent=Math.round(q8.center*100)+'%';
   $('q8-read').innerHTML = q8.center>=0.999
-   ? '中央にも原子が入った。<strong>(100) のピークが消えた</strong>（帯のチャートの灰色の破線と「消」）。(110) など、ずれが1波長ぶんになる組は残っている。位置は動いていない。'
+   ? '中央にも原子が入った。<strong>(100) のピークが消えた</strong>（下のチャートの灰色の破線と「消」）。(110) など、ずれが1波長ぶんになる組は残っている。位置は動いていない。'
    : q8.center>0.001 ? `中央に原子が入りかけている（${Math.round(q8.center*100)}%）。(100) の波の合計が弱まり、ピークが下がっていく。`
    : '中央は空。(100) のピークは通常どおり出る。中央に原子を入れていくと、どうなるか。';
   if(window.Stage3D && Stage3D.q8) Stage3D.q8({a:4, center:q8.center});

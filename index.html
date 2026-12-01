@@ -98,7 +98,7 @@
   </section>
   <section class="reciprocal"><div class="section-label"><span>読み取り</span><span>間隔 → そろう角度</span></div>
    <p id="q2-read" class="diff-line" aria-live="polite"></p>
-   <p class="controls-note">下の帯のチャートは、入口で測ったパターンが土台。金色の目印が、いま選んでいる面の組のピーク。間隔を変えると目印が動き、測ったピークから離れていくのが見える。</p>
+   <p class="controls-note">下のチャートは、入口で測ったパターンが土台。金色の目印が、いま選んでいる面の組のピーク。間隔を変えると目印が動き、測ったピークから離れていくのが見える。</p>
   </section>
  </div>
  <div class="answer"><b>答え：</b>ピークの位置は、そのピークを作る面の組の間隔 d で決まる。間隔が狭いほど、波がそろう角度は大きくなる。横軸の <b>2θ</b> は検出器の角度そのものだから、チャートの横位置は、結晶の中の間隔を角度に翻訳したものだと言える。</div>
@@ -111,7 +111,7 @@
    <div class="controls">
     <span style="font-size:14px">原子の電子の多さ</span>
     <div class="button-row"><button data-q4-atom="0.6" aria-pressed="false">電子が少ない原子</button><button data-q4-atom="1" aria-pressed="true">ふつう</button><button data-q4-atom="1.2" aria-pressed="false">電子が多い原子</button></div>
-    <p class="controls-note">面の組の数と間隔は変えていない。電子の多さを変えると、帯のチャートのピーク全体の高さが変わる。位置は動かない。</p>
+    <p class="controls-note">面の組の数と間隔は変えていない。電子の多さを変えると、下のチャートのピーク全体の高さが変わる。位置は動かない。</p>
    </div>
   </section>
   <section class="reciprocal"><div class="section-label"><span>読み取り</span><span>高さの変化</span></div>
@@ -128,12 +128,12 @@
   <section class="real"><div class="section-label"><span>結晶の中（舞台）</span><span>中央の原子</span></div><div class="stage-slot" data-stage-slot="q8"></div>
    <div class="controls">
     <label for="q8-center">中央の原子の入り具合 <output id="q8-center-value"></output></label><input id="q8-center" type="range" min="0" max="1" step=".01" value="0"><div class="ends"><span>中央は空</span><span>中央にも原子</span></div>
-    <p class="controls-note">中央に原子が入ると、消えるピークが出る。なぜ消えるのかは、帯の波の図で確かめられる。</p>
+    <p class="controls-note">中央に原子が入ると、消えるピークが出る。なぜ消えるのかは、下の波の図で確かめられる。</p>
    </div>
   </section>
   <section class="reciprocal"><div class="section-label"><span>なぜ消えるのか（波で見る）</span><span>(100) の面の組の場合</span></div><svg id="q8-waves" role="img" aria-label="角の原子の波と中央の原子の波と、その合計。中央の原子が入ると半周期ずれて打ち消し合う"></svg>
    <p id="q8-read" class="diff-line" aria-live="polite"></p>
-   <p class="controls-note">帯のチャートでは、消えたピークの位置に灰色の破線と「消」の目印が残る。位置は動かないのに、そのピークだけが消える。</p>
+   <p class="controls-note">下のチャートでは、消えたピークの位置に灰色の破線と「消」の目印が残る。位置は動かないのに、そのピークだけが消える。</p>
   </section>
  </div>
  <div class="answer"><b>答え：</b>中央に原子が入ると、その原子からの波が増える。面の組によっては、その波が角の原子の波と半周期ずれて届く。(100) の組では、中央の原子はちょうど面と面の中間にいるため、遠回りが半波長ぶん変わり、山と谷が重なって打ち消し合う。だから原子が増えたのに、その組のピークだけが消える。(110) のような組ではずれが1波長ぶんになり、波はそろったまま残る。どのピークが消えるかのパターンが、中央に原子があるかどうかを教えてくれる。</div>
@@ -151,7 +151,7 @@
   </section>
   <section class="reciprocal"><div class="section-label"><span>読み取り</span><span>波長 → そろう角度</span></div>
    <p id="q6-read" class="diff-line" aria-live="polite"></p>
-   <p class="controls-note">帯のチャートは、入口で測った金属（体心の並び）のパターンを、いまの波長で計算し直したもの。結晶は変えていないのに、ピーク全体が動く。</p>
+   <p class="controls-note">下のチャートは、入口で測った金属（体心の並び）のパターンを、いまの波長で計算し直したもの。結晶は変えていないのに、ピーク全体が動く。</p>
   </section>
  </div>
  <div class="answer"><b>答え：</b>ピークの角度は、結晶の面の間隔だけで決まるのではない。波がそろう条件は「遠回りが波長の整数倍」だから、使うX線の波長が変われば、そろう角度も変わる。波長が長い線源ではピークは高角度側へ、短い線源では低角度側へ寄る。角度を決めているのは、結晶と線源の両方。だから測定の記録には、試料だけでなく線源（波長）も書く。</div>
@@ -182,11 +182,11 @@
 <div class="prediction"><span id="prediction-label">まず予想してみよう</span><div id="choices"></div><p id="feedback" role="status">予想を選んでも、そのままつまみを動かしてもOK。</p></div>
 <div class="bottom"><span id="takeaway">つまみを右へ動かして、最初のピークを追ってみよう。</span><button id="next" class="primary">次は「並び」を変える →</button></div></section>
 <section id="challenge" hidden><span class="eyebrow">最後に、初めての問題</span><h2>測ったピークが全部、少し右へ動いた。<br>結晶の中で何が起きた？</h2><div id="final-choices" class="choices"><button data-answer="0">原子の間隔が狭くなった</button><button data-answer="1">結晶子が小さくなった</button><button data-answer="2">中央に原子が増えた</button></div><p id="final-feedback" role="status">X線の波長は同じ、立方晶の格子が一様に変わったとします。</p><button id="back" class="quiet">実験に戻って確かめる</button></section>
-<details><summary>並び・結晶子サイズの話</summary><div class="combined-controls"><label for="combined-center">中央の原子の入り具合 <output id="combined-center-value"></output><input id="combined-center" type="range" min="0" max="1" step=".01" value="0"></label><label for="combined-size">結晶子サイズ L <output id="combined-size-value"></output><input id="combined-size" type="range" min="5" max="100" value="60"></label></div><p>消えたピークの位置にも選択目印を残します。帯の立方体の図は局所的な原子配置を拡大したもので、結晶子全体の大きさは表していません。</p></details>
+<details><summary>並び・結晶子サイズの話</summary><div class="combined-controls"><label for="combined-center">中央の原子の入り具合 <output id="combined-center-value"></output><input id="combined-center" type="range" min="0" max="1" step=".01" value="0"></label><label for="combined-size">結晶子サイズ L <output id="combined-size-value"></output><input id="combined-size" type="range" min="5" max="100" value="60"></label></div><p>消えたピークの位置にも選択目印を残します。下の立方体の図は局所的な原子配置を拡大したもので、結晶子全体の大きさは表していません。</p></details>
 <section id="origin" class="qsection" aria-labelledby="origin-question">
  <div class="task"><div><span class="eyebrow">ピークの正体</span><h2 id="origin-question">ピークの正体は、面の組</h2></div><button id="origin-reset" class="quiet">条件を戻す</button></div>
  <div class="workspace origin-workspace"><section class="real"><div class="section-label"><span>同じ結晶格子の中</span><span id="origin-structure">単純立方・2 × 2 × 2 単位格子</span></div><div class="stage-slot" data-stage-slot="origin"></div><svg id="origin-lattice" role="img" aria-label="選んだピークに対応する2枚の平行な面を示す結晶格子の立体図"></svg><p class="origin-hint">色の面が選択中の面。短い太線は、その2枚の間隔 d。番号を変えても、原子は同じ位置にある。</p><div id="plane-controls" class="plane-presets" aria-label="面を選ぶ"></div></section>
- <section class="reciprocal"><div class="section-label"><span>読み取り</span><span>帯のチャートと対応づく</span></div><p id="q7-count" class="diff-line" aria-live="polite"></p><div id="origin-readout" class="readout" aria-live="polite"></div></section></div>
+ <section class="reciprocal"><div class="section-label"><span>読み取り</span><span>下のチャートと対応づく</span></div><p id="q7-count" class="diff-line" aria-live="polite"></p><div id="origin-readout" class="readout" aria-live="polite"></div></section></div>
  <div class="origin-chain" id="origin-chain" aria-live="polite"></div>
  <p id="origin-diff" aria-live="polite"></p>
  <div class="combined-controls"><label for="combined-a">箱の大きさ（単位格子の一辺 a） <output id="combined-a-value"></output><input id="combined-a" type="range" min="3.2" max="5" step=".01" value="4"></label><p>面を選び直すだけなら結晶は変わらない。このつまみでは、結晶そのものを一様に伸び縮みさせる。</p></div>
