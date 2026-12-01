@@ -755,7 +755,7 @@ function init(renderer) {
         const C0 = new THREE.Vector3(-ls, -ls, ls);
         const axisCols = [0x57c7d4, 0xb48ce8, 0xe8b34b], axisCss = ['#57c7d4', '#b48ce8', '#e8b34b'];
         const axisDirs = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0)]; /* cell x, y, z as world directions */
-        const axisLens = [2.9, 2.5, 2.85]; /* arm lengths in units of ls, for x, y, z */
+        const axisLens = [2.9, 2.5, 3.05]; /* arm lengths in units of ls, for x, y, z */
         for (let ax = 0; ax < 3; ax++) {
           const dir = axisDirs[ax];
           const end = C0.clone().addScaledVector(dir, ls * axisLens[ax]);
@@ -770,10 +770,11 @@ function init(renderer) {
           lab.renderOrder = 21;
           sheetGroup.add(lab);
         }
-        /* The label rides half a cell higher in this face: at the
-           shared height its second line grazes the y-axis letter
-           (measured on the r62 shots). */
-        sheetGroup.add(familyLabel(s.name, s.d, ls, undefined, ls * 0.5));
+        /* The label rides higher in this face: at the shared
+           height its second line grazes the y-axis letter
+           (measured on the r62 shots), and the z arm's letter
+           needs the room below the label's second line too. */
+        sheetGroup.add(familyLabel(s.name, s.d, ls, undefined, ls * 0.8));
       } else if (mode === 'q7') {
         /* The families scene: every family in play spreads its
            sheets over the block — faint for the ones already
