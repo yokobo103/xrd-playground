@@ -368,3 +368,10 @@ body.stage3d-on #console-sub #q1 .real:has(> #q1-scene){display:none}
 #console-sub #origin .readout{min-height:0}
 #console-sub #origin-diff{margin-top:6px}
 body.stage3d-on #band-q7 .band-figure{display:none}
+
+/* Q6 wavelength markers: Cu (49.6%) and Co (61.4%) sit close on
+   the track, so the Co label drops to a second row instead of
+   colliding with Cu's. Lives here (not in the lambda commit's
+   files) so the lambda addition stays revertible on its own. */
+#console .q6-marks{height:27px}
+#console .q6-marks span:nth-child(3){top:13px}
