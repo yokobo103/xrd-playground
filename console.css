@@ -102,7 +102,7 @@ main{padding-top:12px;max-width:min(97vw,1680px)}
    (large for Q0/Q1, medium after) and the columns' contents are
    what change per scene. */
 #console{--stageh:clamp(280px,calc(100vh - 512px),560px)}
-.console-monitors{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:stretch}
+.console-monitors{display:grid;grid-template-columns:minmax(0,1fr) 360px 320px;gap:14px;align-items:stretch}
 #console-main{position:sticky;top:8px;min-width:0}
 #console-main #stage3d,
 #console-main #q0-stage{height:var(--stageh)}
@@ -119,8 +119,8 @@ main{padding-top:12px;max-width:min(97vw,1680px)}
 .side-ctas-inner{display:flex;flex-direction:column;gap:8px}
 .side-ctas-inner>button{width:100%}
 .side-ctas-inner .button-row{margin:0}
-/* ---- the band under the monitors: charts + reading zone ---- */
-#console-band{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;margin-top:12px;align-items:stretch}
+/* ---- the band under the monitors: the one chart + figures ---- */
+#console-band{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:12px;align-items:stretch}
 #band-charts{display:flex;gap:0;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;overflow:hidden}
 .band-panel{flex:1;min-width:0;display:flex;flex-direction:column}
 .band-panel[hidden]{display:none}
@@ -130,20 +130,19 @@ main{padding-top:12px;max-width:min(97vw,1680px)}
 .band-duo .band-chart{flex:1}
 .band-duo .band-figure{flex:0 1 300px}
 #console-sub{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:2px 16px 6px;overflow-y:auto}
-/* The reading zone scrolls internally past a cap, so the band —
-   and with it the one-screen shape — keeps its step even for
-   the tallest panel (Q6's experiments + quiz). Nothing needed
-   to move forward lives in this zone. */
-#console.band-lg #console-sub{max-height:392px}
-#console.band-md #console-sub{max-height:308px}
+/* The reading zone stands in the monitors row, beside the stage:
+   headings, readouts and answers are read in place, at the
+   stage's height — not in a box under the band. Its content is
+   sized to fit; the overflow rule is only a safety net. */
 #console-sub .qsection{border-top:0;margin-top:0;padding:5px 0 0;scroll-margin-top:0}
-/* Resident mini chart at the band's left end (Q2..Q7): a fixed
-   narrow strip — one label line and the chart — so it reads as
-   the reference axis beside the scene's own chart, never as
-   another panel. Its place never moves. */
-#band-charts #qchart-wrap{flex:0 0 248px;border-right:1px solid var(--line);padding:2px 12px 2px 0;margin-right:14px}
+/* The one chart, at the band's left end: the pattern measured
+   at the entrance, at a natural width (never stretched to the
+   band's full width), with each scene's live state drawn over
+   it. Its place never moves; it hides only during Q0, where
+   the measured chart is the scene itself. */
+#band-charts #qchart-wrap{flex:0 1 700px;border-right:1px solid var(--line);padding:2px 12px 2px 0;margin-right:14px}
 #band-charts #qchart-wrap .section-label{margin-bottom:2px}
-#band-charts #qchart-mini{width:100%;height:120px;display:block}
+#band-charts #qchart-mini{width:100%;height:170px;display:block}
 #qchart-wrap[hidden]{display:none}
 #console-sub .task{margin:0 0 2px}
 #console-sub .task h2{margin-top:2px}
@@ -155,23 +154,16 @@ main{padding-top:12px;max-width:min(97vw,1680px)}
 /* Chart heights inside the band, by the band's height step:
    large for the chart scenes (Q0/Q1), medium for the rest. The
    band's place is fixed; only the step changes. */
-#console.band-lg #band-charts #q0-plot{height:232px}
-#console.band-lg #band-charts #q1-detector{height:196px}
-#console.band-lg #band-charts #q1-stack{height:176px}
-#console.band-md #band-charts #q2-plot{height:196px}
-#console.band-md #band-charts #q4-plot{height:196px}
-#console.band-md #band-charts #q5-plot{height:216px}
-#console.band-md #band-q6 #plot{height:196px}
-#console.band-md #band-q6 #mechanism{height:118px}
-#console.band-md #band-charts #origin-plot{height:200px}
-#console.band-md #band-charts #origin-lattice{height:200px}
-/* Q6's stage on the main monitor: the experiment crystal diagram. */
-#console-expstage .section-label{margin-bottom:8px}
-#console-expstage #crystal{width:100%;height:calc(var(--stageh) - 36px);display:block}
-#console-expstage[hidden]{display:none}
-/* The experiments' own advance button retires inside the console:
-   its mirror lives at the side column's foot (console.js). */
-#console-sub #next{display:none}
+#console.band-lg #band-charts #q0-plot{height:210px}
+#console.band-lg #band-charts #q1-detector{height:170px}
+#console.band-lg #band-charts #q1-waves{height:190px}
+#console.band-md #band-charts #q2-cube{height:210px}
+#console.band-md #band-charts #q8-waves{height:190px}
+#console.band-md #band-charts #origin-lattice{height:210px}
+/* Band panels keep a natural width beside the one chart; only
+   Q0's panel (the measurement chart itself) takes the row. */
+#band-charts .band-panel{flex:0 1 660px}
+#band-charts #band-q0{flex:1 1 auto}
 /* ---- sub-steps (Q1, Q4): one star per step inside a question.
    Only the current step's blocks and deck controls are shown
    (.ss-hide, driven by console.js); the step's short heading sits
@@ -286,16 +278,13 @@ body.stage3d-on #console-sub #q1 .real:has(> #q1-scene){display:none}
  #console .verify-head .controls-note{display:none}
  #qrail{margin:6px 0 8px;padding:5px 12px}
  #console{--stageh:clamp(240px,calc(100vh - 470px),560px)}
- #console.band-lg #band-charts #q0-plot{height:196px}
- #console.band-lg #band-charts #q1-detector{height:160px}
- #console.band-lg #band-charts #q1-stack{height:150px}
- #console.band-md #band-charts #q2-plot{height:170px}
- #console.band-md #band-charts #q4-plot{height:170px}
- #console.band-md #band-charts #q5-plot{height:190px}
- #console.band-md #band-q6 #plot{height:170px}
- #console.band-md #band-charts #origin-plot{height:176px}
- #console.band-md #band-charts #origin-lattice{height:176px}
- #band-charts #qchart-mini{height:96px}
+ #console.band-lg #band-charts #q0-plot{height:180px}
+ #console.band-lg #band-charts #q1-detector{height:150px}
+ #console.band-lg #band-charts #q1-waves{height:165px}
+ #console.band-md #band-charts #q2-cube{height:180px}
+ #console.band-md #band-charts #q8-waves{height:165px}
+ #console.band-md #band-charts #origin-lattice{height:180px}
+ #band-charts #qchart-mini{height:140px}
 }
 @media(max-width:900px){
  .console-monitors{grid-template-columns:1fr}
@@ -324,8 +313,8 @@ body.stage3d-on #console-sub #q1 .real:has(> #q1-scene){display:none}
 @media(min-width:901px){
  .screen{height:calc(100vh - 12px);height:calc(100dvh - 12px);display:flex;flex-direction:column}
  .screen>header,.screen>.intro,.screen>.pc-note{flex:0 0 auto}
- #console{--bandh:300px;flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
- #console.band-md{--bandh:258px}
+ #console{--bandh:272px;flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+ #console.band-md{--bandh:252px}
  #console .verify-head{flex:0 0 auto}
  #qrail{flex:0 0 auto}
  .console-monitors{flex:1 1 auto;min-height:0}
@@ -338,9 +327,6 @@ body.stage3d-on #console-sub #q1 .real:has(> #q1-scene){display:none}
  #console-main #q0-instrument{flex:1 1 auto;min-height:0}
  #console-main>.stage-slot{flex:1 1 auto;min-height:0}
  #console-main #stage3d{height:100%;margin:0}
- #console-expstage{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
- #console-expstage[hidden]{display:none}
- #console-expstage #crystal{flex:1 1 auto;min-height:0;height:auto}
  #console-side{height:100%;min-height:0}
  #console-band{flex:0 0 var(--bandh);min-height:0}
  #band-charts{height:100%;min-height:0}
@@ -349,25 +335,19 @@ body.stage3d-on #console-sub #q1 .real:has(> #q1-scene){display:none}
  .band-chart{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
  .band-chart svg{flex:1 1 auto;min-height:0}
  #band-q1 .band-chart:has(> #q1-waves){flex-grow:1.35}
- #band-q6 .band-chart:has(> #plot){flex-grow:1.6}
  #band-charts #qchart-wrap{display:flex;flex-direction:column;min-height:0}
  #band-charts #qchart-mini{flex:1 1 auto;min-height:0;height:auto}
- #console.band-lg #console-sub,
- #console.band-md #console-sub{height:100%;max-height:none}
+ .console-monitors #console-sub{height:100%;max-height:none;min-height:0}
  /* the fixed per-chart heights of the previous budget are
     retired: inside the band, charts take the band's height */
  #console.band-lg #band-charts #q0-plot,
  #console.band-lg #band-charts #q1-detector,
- #console.band-lg #band-charts #q1-stack,
- #console.band-md #band-charts #q2-plot,
- #console.band-md #band-charts #q4-plot,
- #console.band-md #band-charts #q5-plot,
- #console.band-md #band-q6 #plot,
- #console.band-md #band-q6 #mechanism,
- #console.band-md #band-charts #origin-plot,
+ #console.band-lg #band-charts #q1-waves,
+ #console.band-md #band-charts #q2-cube,
+ #console.band-md #band-charts #q8-waves,
  #console.band-md #band-charts #origin-lattice{height:auto}
 }
 @media(min-width:901px) and (max-height:1000px){
- #console{--bandh:262px}
- #console.band-md{--bandh:228px}
+ #console{--bandh:244px}
+ #console.band-md{--bandh:226px}
 }

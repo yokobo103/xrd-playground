@@ -161,7 +161,7 @@ function init(renderer) {
       const c = g.children.pop();
       c.traverse(n => {
         if (n.geometry) n.geometry.dispose();
-        if (n.userData.ownMat && n.material) n.material.dispose();
+        if (n.userData.ownMat && n.material) { if (n.material.map) n.material.map.dispose(); n.material.dispose(); }
       });
       g.remove(c);
     }
@@ -438,15 +438,19 @@ function init(renderer) {
     q3: { groups: [], count: 1, higher: false, mode: 'cubic' },
     q4: { a: 4, center: 0, escale: 1 },
     origin: { a: 4, center: 0, name: '100' },
-    q5: { a: 4, center: 0 }
+    q5: { a: 4, center: 0 },
+    q6: { lambda: 1.5406 },
+    q8: { a: 4, center: 0 }
   };
   const CHIP = {
     q1: '舞台：結晶格子と波の経路',
     q2: '舞台：波の経路と格子の間隔',
     q3: '舞台：面の組が増えていく',
-    q4: '舞台：結晶格子と、中央の原子',
+    q4: '舞台：結晶格子',
     origin: '舞台：結晶格子と面の組',
-    q5: '舞台：結晶格子の姿'
+    q5: '舞台：結晶格子の姿',
+    q6: '舞台：結晶格子とX線源',
+    q8: '舞台：結晶格子と、中央の原子'
   };
   let mode = 'q1';
 
@@ -513,8 +517,16 @@ function init(renderer) {
       const { list, P1, P2 } = rayLattice(a);
       setAtoms(list, atoms);
       buildRayDiagram({ P1, P2, twoTheta: XRD.angle(a, 1), glow: 1 });
+    } else if (mode === 'q6') {
+      /* The source scene: the same lattice as measured, the ray
+         diagram re-aimed at the first family's angle for the new
+         wavelength — 2θ = 2 asin(λ√2 / 2a), a = 4. */
+      const lam = S.q6.lambda;
+      const { list, P1, P2 } = rayLattice(4);
+      setAtoms(list, atoms);
+      buildRayDiagram({ P1, P2, twoTheta: 2 * Math.asin(lam * Math.SQRT2 / 8) * 180 / Math.PI, glow: 1 });
     } else {
-      /* cubic modes q3/q4/origin/q5 */
+      /* cubic modes q3/q4/origin/q5/q8 */
       const a = mode === 'q3' ? (s.mode === 'nacl' ? 5.64 : 4) : (s.a != null ? s.a : 4);
       const center = mode === 'q3' ? 0 : (s.center || 0);
       const checker = mode === 'q3' && s.mode === 'nacl';
@@ -562,6 +574,26 @@ function init(renderer) {
         addSheets([1, 0, 0], ls, MAT.gold);
       } else if (mode === 'origin') {
         addSheets(hklOf(s.name), ls, MAT.gold);
+        /* The words of the 2D figure live in the 3D too: which
+           family this is, and the spacing between its planes. */
+        const dHere = XRD.spacing(a, ...hklOf(s.name));
+        const cv = document.createElement('canvas');
+        cv.width = 768; cv.height = 224;
+        const cx2 = cv.getContext('2d');
+        cx2.textAlign = 'center';
+        cx2.font = 'bold 64px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
+        cx2.fillStyle = '#ffd166';
+        cx2.fillText(`(${s.name}) の平行な2枚`, 384, 84);
+        cx2.font = 'bold 58px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
+        cx2.fillStyle = '#e8f1f8';
+        cx2.fillText(`面間隔 d = ${dHere.toFixed(2)} Å`, 384, 176);
+        const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthTest: false }));
+        spr.scale.set(2.6 * (ls / 0.62), 0.76 * (ls / 0.62), 1);
+        spr.position.set(0, ls * 1.95, 0);
+        spr.userData.ownMat = true;
+        sheetGroup.add(spr);
+      } else if (mode === 'q8') {
+        addSheets([1, 0, 0], ls, MAT.gold);
       }
       /* q5: bare lattice morph only */
     }
@@ -590,7 +622,7 @@ function init(renderer) {
        return from the deep-dive visit) is staged: camera home +
        one chip pulse. Re-selecting the question already on
        stage changes nothing. */
-    const targetMode = selected === 'q7' ? 'origin' : selected;
+    const targetMode = (selected === 'q7' || selected === 'q2') ? 'origin' : selected;
     const changed = mode !== targetMode || host !== 'main';
     mode = targetMode;
     occupy(slots.main, 'main');
@@ -633,7 +665,9 @@ function init(renderer) {
     q4(st) { Object.assign(S.q4, st); if (mode === 'q4') rebuild(); },
     q5(st) { const wasBig = S.q5.a >= 8; Object.assign(S.q5, st);
       if (mode === 'q5') { rebuild(); if (!reduceMotion && (S.q5.a >= 8) !== wasBig) flyHome(); } },
-    origin(st) { Object.assign(S.origin, st); if (mode === 'origin') rebuild(); }
+    origin(st) { Object.assign(S.origin, st); if (mode === 'origin') rebuild(); },
+    q6(st) { Object.assign(S.q6, st); if (mode === 'q6') rebuild(); },
+    q8(st) { Object.assign(S.q8, st); if (mode === 'q8') rebuild(); }
   };
 
   /* ---- resize + render loop (paused while the stage is off-screen) ---- */

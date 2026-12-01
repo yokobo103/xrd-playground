@@ -43,6 +43,11 @@
   render();
  }
  function chart(peaks){
+  /* The scene's own plot element is retired: the one unified chart
+     (chain.js) carries this scene's peaks now. When the element is
+     absent (console mode), there is nothing to draw here — the
+     state is exposed via Q7View instead. */
+  if(!$('origin-plot')){ plotMap=null; return; }
   const {el,w,h}=frame('origin-plot'),left=46,right=w-14,top=32,bottom=h-42,xx=x=>left+(x-15)/75*(right-left),yy=y=>bottom-y/1.3*(bottom-top),selected=peaks.find(p=>p.q===qOf(model.name));
   plotMap={left,right,peaks};let svg=`<defs><clipPath id="origin-clip"><rect x="${left}" y="${top}" width="${right-left}" height="${bottom-top}"/></clipPath><filter id="peak-glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
   svg+=text(left,16,'相対強度（尺度は固定）','style="font-size:12px;fill:#a8bbce"');
@@ -81,7 +86,16 @@
  for(const id of ['plane-controls','indices-presets'])$(id).innerHTML=presets.map(name=>`<button type="button" data-plane="${name}" aria-pressed="${name===model.name}">(${name})</button>`).join('');
  document.querySelectorAll('[data-plane]').forEach(b=>b.onclick=()=>select(b.dataset.plane));
  const reflSel=$('reflection-select'); if(reflSel) reflSel.onchange=e=>select(e.target.value);
- $('origin-plot').onclick=e=>{if(!plotMap)return;const bounds=e.currentTarget.getBoundingClientRect(),x=e.clientX-bounds.left;if(x<plotMap.left||x>plotMap.right)return;const angle=15+75*(x-plotMap.left)/(plotMap.right-plotMap.left),p=plotMap.peaks.reduce((a,b)=>Math.abs(b.x-angle)<Math.abs(a.x-angle)?b:a);select(p.q===qOf(model.name)?model.name:p.q===2?'101':p.labels[0]);};
+ const orgPlotEl=$('origin-plot'); if(orgPlotEl) orgPlotEl.onclick=e=>{if(!plotMap)return;const bounds=e.currentTarget.getBoundingClientRect(),x=e.clientX-bounds.left;if(x<plotMap.left||x>plotMap.right)return;const angle=15+75*(x-plotMap.left)/(plotMap.right-plotMap.left),p=plotMap.peaks.reduce((a,b)=>Math.abs(b.x-angle)<Math.abs(a.x-angle)?b:a);select(p.q===qOf(model.name)?model.name:p.q===2?'101':p.labels[0]);};
+ /* The unified chart (chain.js) reads this scene's state and
+    routes its peak clicks back here. */
+ window.OriginSelect=name=>select(name);
+ window.Q7View={ state(){
+  const peaksAll=XRD.reflections(model.a,model.center,model.size).filter(p=>p.x<=90);
+  const groups=groupsOf(peaksAll);
+  const peaks=peaksAll.filter(p=>groups.indexOf(p.q)<groupCount);
+  return { a:model.a, center:model.center, name:model.name, q:qOf(model.name), count:groupCount, total:groups.length, peaks, peaksAll };
+ } };
  for(const [id,key] of [['combined-a','a'],['combined-center','center'],['combined-size','size'],['orbit','orbit']]){const inp=$(id);if(inp)inp.oninput=e=>{model[key]=+e.target.value;render();};}
  $('indices-bonus').ontoggle=bonus;
  window.hideOrigin=()=>{};

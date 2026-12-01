@@ -117,70 +117,111 @@
   q0SetSample('metal');
  }
 
- /* ================= Resident mini chart: Q0's measured pattern stays
-    in the output monitor through Q1..Q5, with a gold marker on the
-    angle / peaks the current question is touching. console.js moves
-    #qchart-wrap into the output monitor and hides it during Q0
-    itself (the full chart is on screen there). Before a measurement
-    exists, the computed pattern is drawn faintly and labelled. ==== */
- function miniMarkers(){
-  if(miniQ==='q1') return { lines:[q1.twoTheta], dots:[], dead:[] };
-  if(miniQ==='q2') return { lines:[XRD.angle(q2.a,1)], dots:[], dead:[] };
-  if(miniQ==='q3'){ const inc=q3Groups().slice(0,q3.count); return { lines:[], dots:inc.filter(g=>g.area>1e-6).map(g=>g.x), dead:[] }; }
-  if(miniQ==='q4'){ const raw=XRD.reflections(4,q4.center,60).filter(p=>p.x<=90);
-   return { lines:[], dots:raw.filter(g=>g.area>1e-6).map(g=>g.x), dead:raw.filter(g=>g.area<=1e-6).map(g=>g.x) }; }
-  if(miniQ==='q5'){ const cur=q5presets[q5.key]; return { lines:[], dots:TOYS.families(cur.a,cur.center,60).filter(g=>g.area>1e-6).map(g=>g.x), dead:[] }; }
-  return { lines:[], dots:[], dead:[] };
- }
+ /* ================= The one chart: the pattern measured at the
+    entrance is the base for every scene. Each scene draws its live
+    state over the faint measured base — the angle being touched,
+    the peak being moved, the families in play, the peaks that
+    vanished — so the micro world always answers to the chart the
+    learner measured. There is no second chart anywhere. ============ */
+ var chartMap=null; /* click geometry for the planes scenes */
+ var chartNotes={
+  q1:'いまの角度が金色の線、重ねた層の強さが紫の曲線です',
+  q2:'金色 ＝ 選んだ面の組のピーク',
+  q7:'ピークをクリックすると、その面の組が選べます',
+  q4:'高さが変わります（位置は動きません）',
+  q8:'消えたピークの位置に目印が残ります',
+  q6:'結晶は同じ。波長だけが違います'
+ };
+ function basePeaks(){ return q0.peaks.length?q0.peaks:q0samples[q0.sample].peaks(); }
  function miniChart(q){
   if(q) miniQ=q;
   const f=frame('qchart-mini'); if(!f) return; const {el,w,h}=f;
   if(!w||!h) return;
-  const range=[15,90], left=30,right=w-8,top=8,bottom=h-16;
-  /* Q1: the live stack curve for the current layer count / spacing
-     is drawn on these same axes, and its peak drives the y scale —
-     labelled with its max, so the rescaling itself stays visible.
-     (Peak height runs (layers/6)^2: 0.11 at 2 layers, 4 at 12, so a
-     fixed scale would either clip or flatten it.) Other questions
-     keep the measured pattern's fixed scale. */
-  let live=null, ymax=1.15;
+  const range=[15,90], left=34,right=w-10,top=10,bottom=h-18;
+  const peaks=basePeaks();
+  let live=null, liveColor=cyan, liveWidth=2, ymax=1.15, dots=[], dead=[], lines=[], crosses=[];
   if(miniQ==='q1'){
    const rel=(q1.layers/6)**2;
    live=TOYS.stackCurve(q1.layers, q1.d, q1.jitter, 1234, range[0], range[1], 600).map(p=>[p[0], p[1]*rel]);
    let pk=0; for(const p of live) if(p[1]>pk) pk=p[1];
    ymax=Math.max(1.15, pk*1.12);
+   lines=[q1.twoTheta];
+  } else if(miniQ==='q2'){
+   const x=q2Angle();
+   if(Number.isFinite(x)) live=[{x, area:0.85, fwhm:XRD.width(x,60)}];
+   liveColor=gold; liveWidth=2.6;
+   const g0=peaks.find(g=>g.q===q2Q(q2.name));
+   if(g0 && g0.area>1e-6) dots=[g0.x]; else if(Number.isFinite(x)) crosses=[x];
+  } else if(miniQ==='q7' && window.Q7View){
+   const v=Q7View.state();
+   live=v.peaks; liveColor=cyan;
+   const sel=v.peaksAll.find(p=>p.q===v.q);
+   if(sel) lines=[sel.x];
+   dead=v.peaks.filter(p=>p.area<=1e-6).map(p=>p.x);
+  } else if(miniQ==='q4'){
+   live=XRD.reflections(4,0,60).filter(p=>p.x<=90).map(g=>({...g, area:g.area*q4.escale*q4.escale}));
+  } else if(miniQ==='q8'){
+   const raw=XRD.reflections(4,q8.center,60).filter(p=>p.x<=90);
+   live=raw; dead=raw.filter(g=>g.area<=1e-6).map(g=>g.x);
+  } else if(miniQ==='q6'){
+   live=q6Pattern();
   }
   const xx=x=>left+(x-range[0])/(range[1]-range[0])*(right-left), yy=v=>bottom-v/ymax*(bottom-top);
   let svg='';
   svg+=seg([left,yy(0)],[right,yy(0)],lineC);
   for(const t of [20,40,60,80]) svg+=text(xx(t),bottom+13,String(t),'text-anchor="middle" style="font-size:10px"');
-  const peaks=q0.peaks.length?q0.peaks:q0samples[q0.sample].peaks();
   if(q0.trace){
-   let d=''; for(const pt of q0.trace){ d+=(d?'L':'M')+xx(pt[0]).toFixed(1)+' '+yy(pt[1]).toFixed(1); }
-   if(d) svg+=path(d,cyan,1.4);
+   let d=''; for(const pt of q0.trace){ d+=(d?'L':'M')+xx(pt[0]).toFixed(1)+' '+yy(Math.min(pt[1],ymax)).toFixed(1); }
+   if(d) svg+=path(d, live?grey:cyan, live?1.2:1.5, live?'opacity=".65"':'');
   } else {
    let d=''; for(let i=0;i<=300;i++){ const x=range[0]+(range[1]-range[0])*i/300; d+=(i?'L':'M')+xx(x).toFixed(1)+' '+yy(XRD.intensity(x,peaks)).toFixed(1); }
    svg+=path(d,grey,1.2,'stroke-dasharray="4 3" opacity=".7"');
   }
-  if(live){
+  if(live && miniQ==='q1'){
    let d=''; for(const p of live){ d+=(d?'L':'M')+xx(p[0]).toFixed(1)+' '+yy(p[1]).toFixed(1); }
    svg+=path(d,violet,1.8);
    svg+=text(left+2,top+9,`縦軸 最大 ${ymax<2?ymax.toFixed(2):ymax.toFixed(1)}`,'style="font-size:9px;fill:#a8bbce"');
+  } else if(live){
+   let d=''; for(let i=0;i<=1200;i++){ const x=range[0]+(range[1]-range[0])*i/1200; d+=(i?'L':'M')+xx(x).toFixed(1)+' '+yy(XRD.intensity(x,live)).toFixed(1); }
+   svg+=path(d,liveColor,liveWidth);
   }
-  const mk=miniMarkers();
-  for(const x of mk.lines){ if(x<range[0]||x>range[1]) continue;
+  for(const x of lines){ if(x<range[0]||x>range[1]) continue;
    svg+=seg([xx(x),top],[xx(x),bottom],gold,'stroke-dasharray="3 3" opacity=".9"');
    svg+=`<circle cx="${xx(x).toFixed(1)}" cy="${yy(XRD.intensity(x,peaks)).toFixed(1)}" r="3" fill="${gold}"/>`; }
-  for(const x of mk.dots){ if(x<range[0]||x>range[1]) continue;
-   svg+=`<circle cx="${xx(x).toFixed(1)}" cy="${yy(XRD.intensity(x,peaks)).toFixed(1)}" r="3" fill="${gold}"/>`; }
-  for(const x of mk.dead){ if(x<range[0]||x>range[1]) continue;
-   const cx=xx(x), cy=yy(XRD.intensity(x,peaks));
-   svg+=seg([cx-3.4,cy-3.4],[cx+3.4,cy+3.4],grey,'stroke-width="1.6"')+seg([cx-3.4,cy+3.4],[cx+3.4,cy-3.4],grey,'stroke-width="1.6"'); }
+  for(const x of dots){ if(x<range[0]||x>range[1]) continue;
+   svg+=`<circle cx="${xx(x).toFixed(1)}" cy="${yy(XRD.intensity(x,peaks)).toFixed(1)}" r="3.2" fill="${gold}"/>`; }
+  for(const x of dead){ if(x<range[0]||x>range[1]) continue;
+   svg+=seg([xx(x),top+4],[xx(x),bottom],grey,'stroke-dasharray="3 5" opacity=".55"');
+   svg+=text(xx(x),bottom-3,'消','text-anchor="middle" style="font-size:9px;fill:#8fa3b8"'); }
+  for(const x of crosses){ if(x<range[0]||x>range[1]) continue;
+   const cx=xx(x);
+   svg+=seg([cx-3.4,bottom-10.4],[cx+3.4,bottom-3.6],gold,'stroke-width="1.8"')+seg([cx-3.4,bottom-3.6],[cx+3.4,bottom-10.4],gold,'stroke-width="1.8"'); }
   el.innerHTML=svg;
+  chartMap={left,right,range};
   const note=$('qchart-note');
-  if(note) note.textContent=q0.trace?'いま触っている所が光ります':'まだ測っていません（計算上の形）';
+  if(note) note.textContent=!q0.trace?'まだ測っていません（計算上の形）':((typeof chartNotes!=='undefined'&&chartNotes&&chartNotes[miniQ])||'いま触っている所が対応づきます');
  }
- if($('qchart-mini')) new ResizeObserver(()=>miniChart()).observe($('qchart-wrap'));
+ if($('qchart-mini')){
+  new ResizeObserver(()=>miniChart()).observe($('qchart-wrap'));
+  window.addEventListener('q7-groups-changed', ()=>{ const o=$('origin'); if(o && !o.hidden) miniChart('q7'); });
+  $('qchart-mini').addEventListener('click', e=>{
+   if(!chartMap) return;
+   const bounds=e.currentTarget.getBoundingClientRect(), px=e.clientX-bounds.left;
+   if(px<chartMap.left||px>chartMap.right) return;
+   const ang=chartMap.range[0]+(chartMap.range[1]-chartMap.range[0])*(px-chartMap.left)/(chartMap.right-chartMap.left);
+   if(miniQ==='q7' && window.Q7View && window.OriginSelect){
+    const st=Q7View.state(), all=st.peaksAll;
+    if(!all.length) return;
+    const p=all.reduce((a,b)=>Math.abs(b.x-ang)<Math.abs(a.x-ang)?b:a);
+    OriginSelect(p.q===st.q ? st.name : (p.q===2?'101':p.labels[0]));
+   } else if(miniQ==='q2'){
+    const fams=q2Families();
+    if(!fams.length) return;
+    const p=fams.reduce((a,b)=>Math.abs(b.x-ang)<Math.abs(a.x-ang)?b:a);
+    q2Select(p.name);
+   }
+  });
+ }
 
  /* ================= Q1: Bragg two-plane toy + regularity strip ================= */
  let q1={ d:4, twoTheta:TOYS.alignedAngle(4,1), layers:6, jitter:0, time:0 }; /* let, not const: the reset handler reassigns the whole state object */
@@ -311,32 +352,13 @@
   svg+=text(right,h-3,`${state} ／ 合計の強さ ${stackPct}%（6枚のピークを100%として）`,'text-anchor="end" style="font-size:11px;fill:#a8bbce"');
   el.innerHTML=svg;
  }
- function q1Stack(){
-  const f=frame('q1-stack'); if(!f) return; const {el,w,h}=f;
-  /* Height is the coherent stack intensity (peak = 1 per stack) scaled
-     by (layers/6)^2: a stack's peak grows with the square of its layer
-     count, so heights are quoted against the 6-layer peak = 1 and the
-     axis runs to 4.5 (12 layers reach 4). The shape — and its
-     sharpening — comes straight from TOYS.stackCurve. */
-  const rel=(q1.layers/6)**2, ymax=4.5;
-  const left=44,right=w-12,top=14,bottom=h-34, x=t=>left+(t-10)/30*(right-left), y=v=>bottom-Math.min(v,ymax)/ymax*(bottom-top);
-  let svg='';
-  for(const v of [0,1,2,4]){ svg+=seg([left,y(v)],[right,y(v)],lineC)+text(left-7,y(v)+4,String(v),'text-anchor="end" style="font-size:12px"'); }
-  for(const t of [10,20,30,40]) svg+=text(x(t),bottom+19,String(t),'text-anchor="middle" style="font-size:12px"');
-  svg+=text((left+right)/2,h-2,'検出器の角度 2θ（°）','text-anchor="middle" style="font-size:12px"');
+ function q1StackNote(){
   const pts=TOYS.stackCurve(q1.layers, q1.d, q1.jitter, 1234, 10, 40, 300);
-  let d=''; pts.forEach((p,i)=>{ d+=(i?'L':'M')+x(p[0]).toFixed(1)+' '+y(p[1]*rel).toFixed(1); });
-  svg+=path(d,cyan,2.2);
-  const pk=TOYS.alignedAngle(q1.d,1); svg+=seg([x(pk),top],[x(pk),bottom],gold,'stroke-dasharray="3 4" opacity=".7"');
-  // marks of every aligning angle (orders 1..3): they accumulate on the axis
-  // and stand exactly where the curve's peaks rise.
-  for(let n=1;n<=3;n++){ const a=TOYS.alignedAngle(q1.d,n); if(!Number.isFinite(a)||a<10||a>40) continue;
-    svg+=seg([x(a),bottom-9],[x(a),bottom],gold,'stroke-width="2.6"'); }
-  el.innerHTML=svg;
-  const mx=Math.max(...pts.map(p=>p[1]))*rel;
-  $('q1-stack-note').textContent = q1.jitter<=0.001
-    ? `層 ${q1.layers} 枚・乱れなし：そろう角度（金色の破線）にだけ、鋭いピークが立つ。ピークの高さは ${mx.toFixed(2)}（層6枚のときを1として）。`
-    : `層 ${q1.layers} 枚・乱れ ${Math.round(q1.jitter*100)}%：いちばん高い所でも ${mx.toFixed(2)}（層6枚のときを1として）。そろう角度が定まらず、ピークがなだらかになる。`;
+  const mx=Math.max(...pts.map(p=>p[1]))*(q1.layers/6)**2;
+  const el=$('q1-stack-note'); if(!el) return;
+  el.textContent = q1.jitter<=0.001
+   ? `層 ${q1.layers} 枚・乱れなし：そろう角度にだけ鋭いピークが立つ（帯のチャートの紫の曲線）。ピークの高さは ${mx.toFixed(2)}（層6枚のときを1として）。`
+   : `層 ${q1.layers} 枚・乱れ ${Math.round(q1.jitter*100)}%：いちばん高い所でも ${mx.toFixed(2)}（層6枚のときを1として）。そろう角度が定まらず、ピークがなだらかになる。`;
  }
  function q1Stage(){ if(window.Stage3D) Stage3D.q1({d:q1.d, planes:q1.layers, jitter:q1.jitter, twoTheta:q1.twoTheta});
   /* The landed Q0 view is Q1's stage now: its rays, detector angle
@@ -345,213 +367,224 @@
      current layer count, so stacking layers is visible on the main
      monitor itself, not only in the 2D stack curve. */
   if(window.Q0Three&&Q0Three.q1) Q0Three.q1({d:q1.d, twoTheta:q1.twoTheta, layers:q1.layers, jitter:q1.jitter}); }
- function q1Render(){ q1Scene(); q1Detector(); q1Waves(); q1Stack(); q1Stage(); miniChart('q1');
-  $('q1-d-value').textContent=q1.d.toFixed(2)+' Å';
+ function q1Render(){ q1Scene(); q1Detector(); q1Waves(); q1StackNote(); q1Stage(); miniChart('q1');
   $('q1-ang-value').textContent=q1.twoTheta.toFixed(2)+'°';
   $('q1-layers-value').textContent=q1.layers+' 枚';
   $('q1-jitter-value').textContent=Math.round(q1.jitter*100)+'%';
  }
- if($('q1-d')){
-  $('q1-d').oninput=e=>{ q1.d=+e.target.value; q1Render(); };
+ if($('q1-ang')){
   $('q1-ang').oninput=e=>{ q1.twoTheta=+e.target.value; q1Scene(); q1Detector(); q1Waves(); q1Stage(); miniChart('q1');
     $('q1-ang-value').textContent=q1.twoTheta.toFixed(2)+'°'; };
   $('q1-align').onclick=()=>{ q1.twoTheta=TOYS.nearestAligned(q1.d,q1.twoTheta); $('q1-ang').value=q1.twoTheta; q1Render(); };
   $('q1-cancel').onclick=()=>{ q1.twoTheta=TOYS.nearestCancelled(q1.d,q1.twoTheta); $('q1-ang').value=q1.twoTheta; q1Render(); };
   $('q1-layers').oninput=e=>{ q1.layers=+e.target.value; q1Render(); };
-  $('q1-jitter').oninput=e=>{ q1.jitter=+e.target.value; q1Stack(); q1Detector(); q1Waves(); q1Stage(); miniChart('q1'); $('q1-jitter-value').textContent=Math.round(q1.jitter*100)+'%'; };
-  $('q1-reset').onclick=()=>{ q1={...q1,d:4,twoTheta:TOYS.alignedAngle(4,1),layers:6,jitter:0}; $('q1-d').value=4; $('q1-ang').value=q1.twoTheta; $('q1-layers').value=6; $('q1-jitter').value=0; q1Render(); };
-  new ResizeObserver(()=>{ q1Scene(); q1Detector(); q1Waves(); q1Stack(); }).observe($('q1'));
+  $('q1-jitter').oninput=e=>{ q1.jitter=+e.target.value; q1StackNote(); q1Detector(); q1Waves(); q1Stage(); miniChart('q1'); $('q1-jitter-value').textContent=Math.round(q1.jitter*100)+'%'; };
+  $('q1-reset').onclick=()=>{ q1={...q1,d:4,twoTheta:TOYS.alignedAngle(4,1),layers:6,jitter:0}; $('q1-ang').value=q1.twoTheta; $('q1-layers').value=6; $('q1-jitter').value=0; q1Render(); };
+  new ResizeObserver(()=>{ q1Scene(); q1Detector(); q1Waves(); q1StackNote(); }).observe($('q1'));
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
     (function loop(){ q1.time+=0.045; q1Scene(); q1Detector(); q1Waves(); requestAnimationFrame(loop); })();
   }
   q1Render();
  }
 
- /* ================= Q2: peak position (single family, ghost) ================= */
- const q2={ a:4, ghostA:4 };
- function q2Planes(){
-  const f=frame('q2-planes'); if(!f) return; const {el,w,h}=f;
-  const gap=q2.a*Math.min(11,(h-70)/5), cy=h*0.40, cx=w*0.5;
-  let svg='';
-  for(let row=-2;row<=2;row++){ const y=cy+row*gap; svg+=seg([26,y],[w-26,y],lineC);
-    for(let col=-3;col<=3;col++){ const x=cx+col*gap; if(x>22&&x<w-22) svg+=`<circle cx="${x}" cy="${y}" r="5" fill="${cyan}"/>`; } }
-  svg+=seg([30,cy],[30,cy+gap],gold,'stroke-width="2"')+seg([25,cy],[35,cy],gold)+seg([25,cy+gap],[35,cy+gap],gold);
-  svg+=text(42,cy+gap/2+4,`d = ${q2.a.toFixed(2)} Å`,'style="fill:#ffc66b"');
-  const pk=XRD.angle(q2.a,1), th=pk*Math.PI/360, dx=Math.min(w*0.33,120), dy=dx*Math.tan(th), sy=cy-gap;
-  svg+=path(`M ${cx-dx} ${sy-dy} L ${cx} ${sy} L ${cx+dx} ${sy-dy}`,gold,2.5);
-  svg+=text(cx-dx,sy-dy-10,'X線','style="font-size:12px"');
-  svg+=text(w-20,h-8,`そろう角度 2θ = ${pk.toFixed(2)}°`,'text-anchor="end" style="font-size:12px;fill:#a8bbce"');
+ /* ================= Q2: the angle is set by the plane spacing.
+    The planes step onto the main stage here — switchable families,
+    a labelled figure (the 2D twin of the 3D stage), and the spacing
+    d as a parameter for the first time in the chain. =============== */
+ const q2Presets=['100','101','110','111','200','210'];
+ const q2Of=name=>name.split('').map(Number);
+ const q2Q=name=>{ const n=q2Of(name); return n[0]*n[0]+n[1]*n[1]+n[2]*n[2]; };
+ const q2D0=name=>XRD.spacing(4, ...q2Of(name)); /* the spacing in the measured crystal (a = 4) */
+ const q2={ name:'101', d:q2D0('101') };
+ function q2Angle(){ return TOYS.alignedAngle(q2.d, 1); }
+ function q2Families(){
+  return basePeaks().filter(g=>g.area>1e-6)
+   .map(g=>({ x:g.x, name: g.q===2 ? (q2.name==='110'?'110':'101') : g.labels.find(l=>q2Presets.includes(l)) }))
+   .filter(c=>c.name);
+ }
+ function q2Cube(){
+  const f=frame('q2-cube'); if(!f) return; const {el,w,h}=f;
+  const n=q2Of(q2.name), q=q2Q(q2.name), extent=2, yaw=32*Math.PI/180, pitch=.42,
+        scale=Math.min(w/(extent*2.4), h/(extent*2.45));
+  const project=p=>{ const [x,y,z]=p.map(v=>v-extent/2), u=x*Math.cos(yaw)-y*Math.sin(yaw), v=x*Math.sin(yaw)+y*Math.cos(yaw);
+   return [w/2+scale*u, h*.48+scale*(v*Math.sin(pitch)-z*Math.cos(pitch)), v*Math.cos(pitch)+z*Math.sin(pitch)]; };
+  const items=[];
+  for(let axis=0;axis<3;axis++)for(const b of [0,extent])for(const c of [0,extent]){
+   const other=[0,1,2].filter(i=>i!==axis), p=[0,0,0], r=[0,0,0];
+   p[other[0]]=r[other[0]]=b; p[other[1]]=r[other[1]]=c; r[axis]=extent;
+   const a=project(p), d2=project(r);
+   items.push({depth:(a[2]+d2[2])/2, svg:seg(a,d2,'#657b92','stroke-width="1.3"')});
+  }
+  const m=n.reduce((s,v)=>s+v,0);
+  for(const level of [m, m+1]){
+   const pts=XRD.planePolygon(n, level, extent).map(project);
+   if(pts.length) items.push({depth:pts.reduce((s,p)=>s+p[2],0)/pts.length,
+    svg:`<polygon points="${pts.map(p=>p.slice(0,2).join(',')).join(' ')}" fill="${gold}" fill-opacity=".17" stroke="${gold}" stroke-width="1.6"/>`});
+  }
+  for(let x=0;x<=extent;x++)for(let y=0;y<=extent;y++)for(let z=0;z<=extent;z++){
+   const p=project([x,y,z]);
+   items.push({depth:p[2]+.01, svg:`<circle cx="${p[0]}" cy="${p[1]}" r="3.6" fill="${cyan}" stroke="#111f30" stroke-width="1"/>`});
+  }
+  let svg=items.sort((a,b)=>a.depth-b.depth).map(v=>v.svg).join('');
+  const a1=project([1,1,1]), b1=project(n.map(v=>1+v/q));
+  svg+=seg(a1,b1,gold,'stroke-width="4"');
+  for(const p of [a1,b1]) svg+=`<circle cx="${p[0]}" cy="${p[1]}" r="3.6" fill="${gold}"/>`;
+  svg+=text(w/2,20,`(${q2.name}) の平行な2枚`,'text-anchor="middle"');
+  svg+=text(w/2,h-6,`面間隔 d = ${q2.d.toFixed(2)} Å`,'text-anchor="middle"');
+  for(let axis=0;axis<3;axis++){
+   const end=[0,0,0]; end[axis]=extent*1.2;
+   const a=project([0,0,0]), b=project(end), color=[cyan,'#b5a1ff',gold][axis];
+   svg+=seg(a,b,color,'stroke-width="2"')+text(b[0],b[1]-8,['x','y','z'][axis],'text-anchor="middle"');
+  }
   el.innerHTML=svg;
  }
- function q2Plot(){
-  const f=frame('q2-plot'); if(!f) return; const {el,w,h}=f;
-  const range=[12,38], left=46,right=w-12,top=26,bottom=h-38, ymax=0.17;
-  const xx=x=>left+(x-range[0])/(range[1]-range[0])*(right-left), yy=v=>bottom-v/ymax*(bottom-top);
-  let svg=`<defs><clipPath id="q2-clip"><rect x="${left}" y="${top}" width="${right-left}" height="${bottom-top}"/></clipPath></defs>`;
-  svg+=text(left,15,'相対強度','style="font-size:12px;fill:#a8bbce"');
-  for(const v of [0,.5,1]){ const val=v*ymax; svg+=seg([left,yy(val)],[right,yy(val)],lineC)+text(left-7,yy(val)+4,val.toFixed(2),'text-anchor="end" style="font-size:12px"'); }
-  for(const t of [15,20,25,30,35]) svg+=text(xx(t),bottom+19,String(t),'text-anchor="middle" style="font-size:12px"');
-  svg+=text((left+right)/2,h-2,'横軸 = 検出器の角度 2θ（°）','text-anchor="middle" style="font-size:12px"');
-  const curve=a=>{ const pk=XRD.reflections(a,0,60).filter(p=>p.q===1); let d='';
-    for(let i=0;i<=900;i++){ const x=range[0]+(range[1]-range[0])*i/900; d+=(i?'L':'M')+xx(x).toFixed(1)+' '+yy(XRD.intensity(x,pk)).toFixed(1); } return d; };
-  svg+='<g clip-path="url(#q2-clip)">';
-  if(Math.abs(q2.ghostA-q2.a)>1e-9) svg+=path(curve(q2.ghostA),grey,1.6,'stroke-dasharray="5 4"');
-  svg+=path(curve(q2.a),cyan,2.3);
-  const pk=XRD.angle(q2.a,1); svg+=seg([xx(pk),top+8],[xx(pk),bottom],gold,'stroke-dasharray="3 4" opacity=".8"');
-  svg+='</g>';
-  svg+=text(Math.max(left+30,Math.min(right-30,xx(pk))),top+2,`いま ${pk.toFixed(2)}°`,'text-anchor="middle" style="fill:#ffc66b"');
-  if(Math.abs(q2.ghostA-q2.a)>1e-9){ const gp=XRD.angle(q2.ghostA,1); svg+=text(Math.max(left+30,Math.min(right-30,xx(gp))),bottom-6,`前 ${gp.toFixed(2)}°`,'text-anchor="middle" style="fill:#8fa3b8;font-size:12px"'); }
-  el.innerHTML=svg;
-  const now=XRD.angle(q2.a,1), before=XRD.angle(q2.ghostA,1), d=now-before;
-  $('q2-diff').innerHTML = Math.abs(q2.ghostA-q2.a)<1e-9
-    ? `基準は a = ${q2.a.toFixed(2)} Å、ピークは ${now.toFixed(2)}°。つまみを動かすと、前の位置が灰色で残る。`
-    : `a ${q2.ghostA.toFixed(2)} → ${q2.a.toFixed(2)} Å：ピークは ${before.toFixed(2)}° → ${now.toFixed(2)}°（${d>0?'高角度':'低角度'}側へ ${d>=0?'+':''}${d.toFixed(2)}°）`;
+ function q2Render(){
+  if($('q2') && $('q2').hidden) return;
+  q2Cube(); miniChart('q2');
+  $('q2-d-value').textContent=q2.d.toFixed(2)+' Å';
+  document.querySelectorAll('[data-plane2]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.plane2===q2.name));
+  const ang=q2Angle(), d0=q2D0(q2.name), base=q0.peaks.find(g=>g.q===q2Q(q2.name));
+  const present=!!(base && base.area>1e-6);
+  let msg=`<strong>(${q2.name})</strong> の間隔 d = <strong>${q2.d.toFixed(2)} Å</strong> → 波がそろう角度 2θ = <strong>${Number.isFinite(ang)?ang.toFixed(2)+'°':'—'}</strong>。`;
+  if(Math.abs(q2.d-d0)>1e-9){
+   const a0=TOYS.alignedAngle(d0,1);
+   msg+=` 測った結晶の間隔（${d0.toFixed(2)} Å）のときは ${a0.toFixed(2)}° だった。間隔を${q2.d>d0?'広げる':'狭める'}と、ピークは${ang<a0?'低角度':'高角度'}側へ動く。`;
+  } else msg+=` これは入口で測った結晶（a = 4 Å）での間隔そのもの。`;
+  if(!present) msg+=` なお、入口で測った金属（体心の並び）では、この組のピークは消えている ― 理由は後の場面で。舞台の結晶では、この位置に出る。`;
+  $('q2-read').innerHTML=msg;
+  if(window.Stage3D && Stage3D.origin) Stage3D.origin({a:q2.d*Math.sqrt(q2Q(q2.name)), center:0, name:q2.name});
  }
- function q2Render(){ q2Planes(); q2Plot(); miniChart('q2'); $('q2-a-value').textContent=q2.a.toFixed(2)+' Å';
-  if(window.Stage3D) Stage3D.q2({a:q2.a}); }
- if($('q2-a')){
-  $('q2-a').oninput=e=>{ q2.a=+e.target.value; q2Render(); };
-  /* No re-baselining on release: the grey ghost IS the baseline,
-     and it survives letting go of the slider — that is the whole
-     point of the scene (a shift is only visible against a
-     baseline that stays). The baseline moves only when the
-     learner presses 「この位置を基準にする」 (or resets). */
-  $('q2-commit').onclick=()=>{ q2.ghostA=q2.a; q2Plot(); };
-  // ghost semantics: while dragging, ghostA is the last committed a; on release it re-baselines.
-  $('q2-reset').onclick=()=>{ q2.a=4; q2.ghostA=4; $('q2-a').value=4; q2Render(); };
-  new ResizeObserver(q2Render).observe($('q2'));
+ function q2Select(name){
+  if(!q2Presets.includes(name)) return;
+  q2.name=name; q2.d=q2D0(name);
+  const sl=$('q2-d');
+  if(sl){ sl.min=Math.max(1.15, q2.d*0.62).toFixed(2); sl.max=Math.min(5.2, q2.d*1.3).toFixed(2); sl.value=q2.d; }
   q2Render();
  }
-
- /* ================= Q3: many peaks — add families / higher orders / NaCl ================= */
- const q3={ mode:'cubic', count:1, higher:false };
- function q3Groups(){ return q3.mode==='nacl' ? TOYS.naclFamilies(60) : TOYS.families(4,0,60); }
- function q3Plot(){
-  const f=frame('q3-plot'); if(!f) return; const {el,w,h}=f;
-  const groups=q3Groups(), included=groups.slice(0,q3.count), higher=TOYS.higherOrders(groups);
-  const range=[15,90], left=46,right=w-12,top=26,bottom=h-38, ymax=1.15;
-  const xx=x=>left+(x-range[0])/(range[1]-range[0])*(right-left), yy=v=>bottom-v/ymax*(bottom-top);
-  let svg=`<defs><clipPath id="q3-clip"><rect x="${left}" y="${top}" width="${right-left}" height="${bottom-top}"/></clipPath></defs>`;
-  svg+=text(left,15,'相対強度','style="font-size:12px;fill:#a8bbce"');
-  for(const v of [0,.5,1]){ svg+=seg([left,yy(v)],[right,yy(v)],lineC)+text(left-7,yy(v)+4,v.toFixed(1),'text-anchor="end" style="font-size:12px"'); }
-  for(const t of [20,40,60,80]) svg+=text(xx(t),bottom+19,String(t),'text-anchor="middle" style="font-size:12px"');
-  svg+=text((left+right)/2,h-2,'検出器の角度 2θ（°）','text-anchor="middle" style="font-size:12px"');
-  const curve=list=>{ let d=''; for(let i=0;i<=1500;i++){ const x=range[0]+(range[1]-range[0])*i/1500; d+=(i?'L':'M')+xx(x).toFixed(1)+' '+yy(XRD.intensity(x,list)).toFixed(1); } return d; };
-  svg+='<g clip-path="url(#q3-clip)">'+path(curve(included),cyan,2);
-  if(q3.higher){ const hs=included.filter(g=>higher.includes(g)); if(hs.length) svg+=path(curve(hs),gold,3); }
-  for(const g of included) svg+=`<circle cx="${xx(g.x)}" cy="${yy(XRD.intensity(g.x,[g]))}" r="3" fill="${q3.higher&&higher.includes(g)?gold:cyan}"/>`;
-  svg+='</g>';
-  el.innerHTML=svg;
-  $('q3-count').innerHTML=`いま <strong>${q3.count} 組</strong> ／ 全 ${groups.length} 組 ・ ピーク <strong>${included.filter(g=>g.area>1e-6).length} 本</strong>`+
-    (q3.higher?` ・ 金色は「最初の組と同じ向きで、間隔が半分・3分の1…の組」`:'');
- }
- function q3Render(){ q3Plot(); miniChart('q3');
-  if(window.Stage3D) Stage3D.q3({groups:q3Groups().map(g=>({q:g.q,labels:g.labels})), count:q3.count, higher:q3.higher, mode:q3.mode});
-  document.querySelectorAll('[data-q3-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.q3Mode===q3.mode));
-  $('q3-higher').setAttribute('aria-pressed',q3.higher);
-  $('q3-add').disabled=q3.count>=q3Groups().length; $('q3-remove').disabled=q3.count<=1;
- }
- if($('q3-plot')){
-  $('q3-add').onclick=()=>{ q3.count=Math.min(q3Groups().length,q3.count+1); q3Render(); };
-  $('q3-remove').onclick=()=>{ q3.count=Math.max(1,q3.count-1); q3Render(); };
-  $('q3-all').onclick=()=>{ q3.count=q3Groups().length; q3Render(); };
-  document.querySelectorAll('[data-q3-mode]').forEach(b=>b.onclick=()=>{ q3.mode=b.dataset.q3Mode; q3.count=1; q3Render(); });
-  $('q3-higher').onclick=()=>{ q3.higher=!q3.higher; q3Render(); };
-  new ResizeObserver(q3Render).observe($('q3'));
-  q3Render();
+ if($('q2-d')){
+  document.querySelectorAll('[data-plane2]').forEach(b=>b.onclick=()=>q2Select(b.dataset.plane2));
+  $('q2-d').oninput=e=>{ q2.d=+e.target.value; q2Render(); };
+  $('q2-reset').onclick=()=>q2Select('101');
+  new ResizeObserver(()=>{ if(!$('q2').hidden) q2Render(); }).observe($('q2'));
+  window.addEventListener('resize', ()=>{ if(!$('q2').hidden) q2Render(); });
+  q2Select('101');
  }
 
- /* ================= Q5: more complex crystals ================= */
- const q5presets={
-  base:{label:'基準：単純立方（a = 4 Å）', a:4, center:0},
-  big:{label:'大きいセル（a = 8 Å）', a:8, center:0},
-  bcc:{label:'中央にも原子（体心）', a:4, center:1},
-  bigbcc:{label:'大きいセル＋体心', a:8, center:1}
- };
- const q5={ key:'base' };
- function q5Plot(){
-  const f=frame('q5-plot'); if(!f) return; const {el,w,h}=f;
-  const cur=q5presets[q5.key], base=q5presets.base;
-  const groups=TOYS.families(cur.a,cur.center,60), baseGroups=TOYS.families(base.a,base.center,60);
-  const range=[15,90], left=46,right=w-12,top=26,bottom=h-38, ymax=1.15;
-  const xx=x=>left+(x-range[0])/(range[1]-range[0])*(right-left), yy=v=>bottom-v/ymax*(bottom-top);
-  let svg=`<defs><clipPath id="q5-clip"><rect x="${left}" y="${top}" width="${right-left}" height="${bottom-top}"/></clipPath></defs>`;
-  svg+=text(left,15,'相対強度','style="font-size:12px;fill:#a8bbce"');
-  for(const v of [0,.5,1]){ svg+=seg([left,yy(v)],[right,yy(v)],lineC)+text(left-7,yy(v)+4,v.toFixed(1),'text-anchor="end" style="font-size:12px"'); }
-  for(const t of [20,40,60,80]) svg+=text(xx(t),bottom+19,String(t),'text-anchor="middle" style="font-size:12px"');
-  svg+=text((left+right)/2,h-2,'検出器の角度 2θ（°）','text-anchor="middle" style="font-size:12px"');
-  const curve=list=>{ let d=''; for(let i=0;i<=1500;i++){ const x=range[0]+(range[1]-range[0])*i/1500; d+=(i?'L':'M')+xx(x).toFixed(1)+' '+yy(XRD.intensity(x,list)).toFixed(1); } return d; };
-  svg+='<g clip-path="url(#q5-clip)">'+path(curve(baseGroups),grey,1.4,'stroke-dasharray="5 4"')+path(curve(groups),cyan,2)+'</g>';
-  el.innerHTML=svg;
-  const vis=groups.filter(g=>g.area>1e-6).length, visBase=baseGroups.filter(g=>g.area>1e-6).length;
-  const notes={
-    base:`基準のパターン。ピークは ${visBase} 本。`,
-    big:`セルが2倍になると、面の組が増えてピークは ${vis} 本に。近いピークどうしが重なり合う場所も出てくる。`,
-    bcc:`中央に原子が入ると、打ち消し合う面が出て、ピークは ${vis} 本に減る（基準は ${visBase} 本）。位置は動かない。`,
-    bigbcc:`大きいセル＋体心。ピークは ${vis} 本。増える効果と消える効果が同時に出る。`
-  };
-  $('q5-read').innerHTML=`<strong>${cur.label}</strong> ・ ピーク <strong>${vis} 本</strong>（灰色の破線は基準）。${notes[q5.key]}`;
- }
- function q5Render(){ q5Plot(); miniChart('q5'); document.querySelectorAll('[data-q5]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.q5===q5.key));
-  if(window.Stage3D){ const cur=q5presets[q5.key]; Stage3D.q5({a:cur.a, center:cur.center}); } }
- if($('q5-plot')){
-  document.querySelectorAll('[data-q5]').forEach(b=>b.onclick=()=>{ q5.key=b.dataset.q5; q5Render(); });
-  new ResizeObserver(q5Render).observe($('q5'));
-  q5Render();
- }
-
- /* ================= Q4: peak heights — centre atoms & electron count ================= */
- const q4={ center:0, escale:1 };
- function q4Plot(){
-  const f=frame('q4-plot'); if(!f) return; const {el,w,h}=f;
-  const raw=XRD.reflections(4,q4.center,60).filter(p=>p.x<=90);
-  const groups=raw.map(g=>({...g, area:g.area*q4.escale*q4.escale}));
-  const extinct=raw.filter(g=>g.area<=1e-6);
-  const range=[15,90], left=46,right=w-12,top=26,bottom=h-38, ymax=1.15;
-  const xx=x=>left+(x-range[0])/(range[1]-range[0])*(right-left), yy=v=>bottom-v/ymax*(bottom-top);
-  let svg=`<defs><clipPath id="q4-clip"><rect x="${left}" y="${top}" width="${right-left}" height="${bottom-top}"/></clipPath></defs>`;
-  svg+=text(left,15,'相対強度','style="font-size:12px;fill:#a8bbce"');
-  for(const v of [0,.5,1]){ svg+=seg([left,yy(v)],[right,yy(v)],lineC)+text(left-7,yy(v)+4,v.toFixed(1),'text-anchor="end" style="font-size:12px"'); }
-  for(const t of [20,40,60,80]) svg+=text(xx(t),bottom+19,String(t),'text-anchor="middle" style="font-size:12px"');
-  svg+=text((left+right)/2,h-2,'検出器の角度 2θ（°）','text-anchor="middle" style="font-size:12px"');
-  let d=''; for(let i=0;i<=1500;i++){ const x=range[0]+(range[1]-range[0])*i/1500; d+=(i?'L':'M')+xx(x).toFixed(1)+' '+yy(XRD.intensity(x,groups)).toFixed(1); }
-  svg+='<g clip-path="url(#q4-clip)">'+path(d,cyan,2);
-  for(const g of extinct){ svg+=seg([xx(g.x),top+4],[xx(g.x),bottom],grey,'stroke-dasharray="3 5" opacity=".55"'); }
-  svg+='</g>';
-  for(const g of extinct) svg+=text(xx(g.x),bottom+32,'消','text-anchor="middle" style="font-size:10px;fill:#8fa3b8"');
-  el.innerHTML=svg;
-  const vis=raw.filter(g=>g.area>1e-6).length;
-  let msg;
-  if(q4.center>=0.999) msg=`中央にも原子が入った。打ち消し合う面の組のピークが <strong>${extinct.length} 本</strong>消えた（灰色の破線と「消」の目印）。残ったピークは <strong>${vis} 本</strong>、位置は動いていない。`;
-  else if(q4.center>0.001) msg=`中央に原子が入りかけている（${Math.round(q4.center*100)}%）。打ち消し合う面の組のピークが、だんだん弱まっていく。`;
-  else msg=`中央は空。全部の面の組がピークを出す（<strong>${vis} 本</strong>）。高さの違いは、面の組ごとの波の強め合い方と、原子の電子の多さで決まる。`;
-  if(q4.escale!==1) msg+=q4.escale>1?` 電子が多い原子にしたので、全体の高さが上がった。`:` 電子が少ない原子にしたので、全体の高さが下がった。`;
-  $('q4-read').innerHTML=msg;
- }
- function q4Render(){ q4Plot(); miniChart('q4');
-  $('q4-center-value').textContent=Math.round(q4.center*100)+'%';
+ /* ================= Q4: peak heights — the electron count.
+    Same families, same spacings: only the heights move. ========== */
+ const q4={ escale:1 };
+ function q4Render(){
+  miniChart('q4');
   document.querySelectorAll('[data-q4-atom]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.q4Atom===q4.escale));
-  if(window.Stage3D) Stage3D.q4({a:4, center:q4.center, escale:q4.escale});
+  const rd=$('q4-read');
+  if(rd) rd.innerHTML = q4.escale===1
+   ? 'ふつうの原子。いまの高さは、面の組ごとの波の強め合い方で決まっている。'
+   : q4.escale>1 ? '電子が多い原子に変えた。ピーク全体の高さが上がった。位置は1つも動いていない。'
+   : '電子が少ない原子に変えた。ピーク全体の高さが下がった。位置は1つも動いていない。';
+  if(window.Stage3D) Stage3D.q4({a:4, center:0, escale:q4.escale});
  }
- if($('q4-plot')){
-  $('q4-center').oninput=e=>{ q4.center=+e.target.value; q4Render(); };
+ if($('q4-read')){
   document.querySelectorAll('[data-q4-atom]').forEach(b=>b.onclick=()=>{ q4.escale=+b.dataset.q4Atom; q4Render(); });
-  $('q4-reset').onclick=()=>{ q4.center=0; q4.escale=1; $('q4-center').value=0; q4Render(); };
-  new ResizeObserver(q4Render).observe($('q4'));
+  $('q4-reset').onclick=()=>{ q4.escale=1; q4Render(); };
+  new ResizeObserver(()=>{ if(!$('q4').hidden) q4Render(); }).observe($('q4'));
+  window.addEventListener('resize', ()=>{ if(!$('q4').hidden) q4Render(); });
   q4Render();
+ }
+
+ /* ================= Q8: peaks that vanish — the centre atom.
+    The reason, in waves: for (100) the centre atom sits exactly
+    halfway between the planes, so its wave arrives half a period
+    late and cancels the corner atoms' wave. ====================== */
+ const q8={ center:0 };
+ function q8Waves(){
+  const f=frame('q8-waves'); if(!f) return; const {el,w,h}=f;
+  const left=86,right=w-12,span=right-left, c=q8.center;
+  const row=(y,amp,phase,color,label)=>{ let d=''; for(let i=0;i<=160;i++){ const u=i/160; d+=(i?'L':'M')+(left+u*span).toFixed(1)+' '+(y-amp*Math.sin(u*4*Math.PI+phase)).toFixed(1); }
+   return text(0,y+4,label,'style="font-size:12px"')+seg([left,y],[right,y],lineC)+path(d,color,2); };
+  let svg=row(h*0.22,13,0,cyan,'角の原子の波');
+  svg+=row(h*0.52,13*c,Math.PI,gold,'中央の原子の波');
+  svg+=row(h*0.82,13*Math.abs(1-c),0,violet,'足した波');
+  svg+=text(right,h-4, c>=0.999?'山と谷が重なって、合計はゼロ':c<=0.001?'中央は空。角の原子の波だけが届く':'中央の波が育つほど、合計は弱まる','text-anchor="end" style="font-size:12px;fill:#a8bbce"');
+  el.innerHTML=svg;
+ }
+ function q8Render(){
+  if($('q8') && $('q8').hidden) return;
+  q8Waves(); miniChart('q8');
+  $('q8-center-value').textContent=Math.round(q8.center*100)+'%';
+  $('q8-read').innerHTML = q8.center>=0.999
+   ? '中央にも原子が入った。<strong>(100) のピークが消えた</strong>（帯のチャートの灰色の破線と「消」）。(110) など、ずれが1波長ぶんになる組は残っている。位置は動いていない。'
+   : q8.center>0.001 ? `中央に原子が入りかけている（${Math.round(q8.center*100)}%）。(100) の波の合計が弱まり、ピークが下がっていく。`
+   : '中央は空。(100) のピークは通常どおり出る。中央に原子を入れていくと、どうなるか。';
+  if(window.Stage3D && Stage3D.q8) Stage3D.q8({a:4, center:q8.center});
+ }
+ if($('q8-center')){
+  $('q8-center').oninput=e=>{ q8.center=+e.target.value; q8Render(); };
+  $('q8-reset').onclick=()=>{ q8.center=0; $('q8-center').value=0; q8Render(); };
+  new ResizeObserver(()=>{ if(!$('q8').hidden) q8Render(); }).observe($('q8'));
+  window.addEventListener('resize', ()=>{ if(!$('q8').hidden) q8Render(); });
+  q8Render();
+ }
+
+ /* ================= Q6: the angle also depends on the source.
+    Same crystal as measured (a = 4, centre atom in), recomputed
+    for another wavelength: positions and widths are local to this
+    scene (2θ = 2 asin(λ√q / 2a)); the peak areas reuse the
+    physics core's structure-factor weights via XRD.factor.
+    physics.js itself is untouched. =============================== */
+ const q6srcs={
+  cu:{label:'銅 Cu Kα', lam:1.5406},
+  co:{label:'コバルト Co Kα', lam:1.7889},
+  mo:{label:'モリブデン Mo Kα', lam:0.7107}
+ };
+ const q6={ src:'cu' };
+ const rad=Math.PI/180;
+ function q6Groups(lam){
+  const a=4, groups=new Map();
+  for(let h=-4;h<=4;h++)for(let k=-4;k<=4;k++)for(let l=-4;l<=4;l++){
+   const q=h*h+k*k+l*l; if(!q) continue;
+   const s=lam*Math.sqrt(q)/(2*a); if(s>=1) continue;
+   const x=2*Math.asin(s)/rad; if(x<10||x>90) continue;
+   if(!groups.has(q)) groups.set(q,{q,x,area:0,multiplicity:0,labels:new Set()});
+   const p=groups.get(q); p.area+=XRD.factor(h,k,l,1)/48; p.multiplicity++;
+   p.labels.add([Math.abs(h),Math.abs(k),Math.abs(l)].sort((a,b)=>b-a).join(''));
+  }
+  return [...groups.values()].sort((a,b)=>a.x-b.x)
+   .map(p=>({...p, labels:[...p.labels], fwhm:Math.hypot(.12, .9*lam/(600*Math.cos(p.x*rad/2))/rad)}));
+ }
+ function q6Pattern(){ return q6Groups(q6srcs[q6.src].lam); }
+ function q6Render(){
+  if($('q6') && $('q6').hidden) return;
+  miniChart('q6');
+  document.querySelectorAll('[data-q6-src]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.q6Src===q6.src));
+  const {label, lam}=q6srcs[q6.src], peaks=q6Pattern().filter(p=>p.area>1e-6);
+  const cu=q6Groups(q6srcs.cu.lam).filter(p=>p.area>1e-6);
+  const first=peaks[0], firstCu=cu[0];
+  let msg=`<strong>${label}</strong>（波長 λ = <strong>${lam.toFixed(4)} Å</strong>）。ピークは <strong>${peaks.length} 本</strong>、最初のピークは <strong>${first?first.x.toFixed(2)+'°':'—'}</strong>`;
+  if(first && first.x<15) msg+='（チャートの表示範囲 15° の少し外）';
+  msg+= q6.src==='cu' ? '。これが入口で測ったときの線源。'
+   : `。銅のとき（${firstCu?firstCu.x.toFixed(2)+'°':''}）と比べて、全体が${first&&firstCu&&first.x>firstCu.x?'高角度':'低角度'}側へ動いた。結晶は変えていない。`;
+  $('q6-read').innerHTML=msg;
+  if(window.Stage3D && Stage3D.q6) Stage3D.q6({lambda:lam});
+ }
+ if($('q6-read')){
+  document.querySelectorAll('[data-q6-src]').forEach(b=>b.onclick=()=>{ q6.src=b.dataset.q6Src; q6Render(); });
+  $('q6-reset').onclick=()=>{ q6.src='cu'; q6Render(); };
+  new ResizeObserver(()=>{ if(!$('q6').hidden) q6Render(); }).observe($('q6'));
+  window.addEventListener('resize', ()=>{ if(!$('q6').hidden) q6Render(); });
+  q6Render();
  }
 
  /* When the Q0 3D instrument finishes loading, push Q1's current
     state into its landed ray diagram. */
  window.addEventListener('q0three-ready', ()=>{
-  if($('q1-d')) q1Stage();
+  if($('q1-ang')) q1Stage();
  });
  /* When the 3D stage finishes loading, push every current state into it. */
  window.addEventListener('stage3d-ready', ()=>{
-  if($('q1-d')) q1Render();
-  if($('q2-a')) q2Render();
-  if($('q3-plot')) q3Render();
-  if($('q4-plot')) q4Render();
-  if($('q5-plot')) q5Render();
+  if($('q1-ang')) q1Render();
+  if($('q2-d')) q2Render();
+  if($('q4-read')) q4Render();
+  if($('q8-center')) q8Render();
+  if($('q6-read')) q6Render();
  });
 })();
