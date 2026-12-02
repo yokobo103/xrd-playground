@@ -225,6 +225,67 @@ function init(renderer) {
   const dfHalo = beamMesh(new THREE.CylinderGeometry(0.05, 0.05, 2.27, 12), M.diffrHalo, 1.19, 0, 0, detArm);
   dfHalo.rotation.z = Math.PI / 2;
 
+  /* ---------------- 2θ indicator ----------------
+     The main screen itself names the angle (the user's ruling:
+     tie the device image to the chart's horizontal axis). An arc
+     sector floats just in front of the goniometer centre (z =
+     ANG_Z), spanning the incident-beam direction to the
+     diffracted-beam direction, with two spokes along the beams
+     and a text plate reading "2θ = ○○°". setScan() drives it, so
+     it follows the detector while measuring and stays up, showing
+     the angle, once the measurement is done. Built BEFORE the
+     deviceChildren snapshot below, so the dive fade treats it as
+     part of the device. */
+  const angleGroup = new THREE.Group();
+  scene.add(angleGroup);
+  const ANG_Z = 1.12, ANG_R0 = 1.28, ANG_R1 = 1.5;
+  const arcMat = new THREE.MeshBasicMaterial({ color: 0xffc66b, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false });
+  const spokeMat = new THREE.MeshBasicMaterial({ color: 0xffc66b, transparent: true, opacity: 0.8, depthWrite: false });
+  let arcMesh = null, arcVal = null, plateVal = null;
+  const spokes = [0, 1].map(() => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(ANG_R1 - 0.2, 0.035, 0.01), spokeMat);
+    m.castShadow = false; m.receiveShadow = false;
+    angleGroup.add(m); return m;
+  });
+  const plateCanvas = document.createElement('canvas'); plateCanvas.width = 512; plateCanvas.height = 144;
+  const plateCtx = plateCanvas.getContext('2d');
+  const plateTex = new THREE.CanvasTexture(plateCanvas);
+  const plate = new THREE.Sprite(new THREE.SpriteMaterial({ map: plateTex, transparent: true, depthWrite: false }));
+  plate.scale.set(2.0, 0.56, 1);
+  plate.position.set(2.68, CY - 0.12, ANG_Z);
+  angleGroup.add(plate);
+  function drawPlate(twoTheta) {
+    const v = twoTheta.toFixed(1);
+    if (v === plateVal) return; plateVal = v;
+    const g = plateCtx; g.clearRect(0, 0, 512, 144);
+    g.fillStyle = 'rgba(6,12,20,0.72)';
+    g.strokeStyle = 'rgba(255,198,107,0.65)'; g.lineWidth = 3;
+    g.beginPath();
+    if (g.roundRect) g.roundRect(6, 6, 500, 132, 26); else g.rect(6, 6, 500, 132);
+    g.fill(); g.stroke();
+    g.fillStyle = '#ffd166'; g.font = '700 62px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('2θ = ' + v + '°', 256, 76);
+    plateTex.needsUpdate = true;
+  }
+  function updateAngleViz(twoTheta) {
+    drawPlate(twoTheta);
+    if (arcVal !== null && Math.abs(twoTheta - arcVal) < 0.03) return;
+    arcVal = twoTheta;
+    const r = (twoTheta / 2) * Math.PI / 180;
+    if (arcMesh) { angleGroup.remove(arcMesh); arcMesh.geometry.dispose(); arcMesh = null; }
+    if (r > 0.01) {
+      arcMesh = new THREE.Mesh(new THREE.RingGeometry(ANG_R0, ANG_R1, 40, 1, -r, 2 * r), arcMat);
+      arcMesh.position.set(0, CY, ANG_Z);
+      arcMesh.castShadow = false; arcMesh.receiveShadow = false;
+      angleGroup.add(arcMesh);
+    }
+    [-r, r].forEach((a, i) => {
+      const m = spokes[i], mid = (0.2 + ANG_R1) / 2;
+      m.position.set(mid * Math.cos(a), CY + mid * Math.sin(a), ANG_Z);
+      m.rotation.z = a;
+    });
+  }
+
   /* ---------------- theta-theta linkage ----------------
      Scan coordinate is 2theta. Each arm swings by theta = twoTheta / 2:
      source arm rotation.z = -theta, detector arm rotation.z = +theta — a
@@ -236,6 +297,7 @@ function init(renderer) {
     const r = (twoTheta / 2) * Math.PI / 180;
     srcArm.rotation.z = -r;
     detArm.rotation.z = r;
+    updateAngleViz(twoTheta);
   }
   setScan(SCAN_FROM);
 

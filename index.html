@@ -37,7 +37,7 @@
   <li data-step="3">試料の中をのぞく</li>
  </ol>
  <div class="workspace">
-  <section class="real"><div class="section-label"><span id="q0-inst-label">装置の模式図（透過法・検出器が動くタイプ）</span><span id="q0-inst-sub">検出器の動きは右のグラフと連動</span></div><div id="q0-3d" hidden><div id="q0-stage"><div class="q0-chip">反射法 ・ θ-θゴニオメーター（アーム連動・模式）</div><div class="q0-hint">ドラッグで回転 ／ X線管をタップすると注記</div><div id="q0-scale"></div><div id="q0-land"><p id="q0-caption">ここが結晶の中の世界。面の積み重なりで、波がそろう</p></div><div id="q0-tube-note" hidden><b>X線は、ここで作る</b><br>電子を金属（銅）のターゲットにぶつけると、飛び出した電子の穴へ外側の電子が落ちる時に、決まった波長のX線が出る（特性X線 Cu Kα）。このページの波長 λ = 1.5406 Å は、その値です。<button id="q0-tube-close" type="button">閉じる</button></div><div id="q0-fade"></div></div><div class="button-row"><button id="q0-dive">試料の中をのぞく</button><button id="q0-back" style="display:none">装置に戻る</button></div></div><svg id="q0-instrument" role="img" aria-label="透過法のX線回折装置の模式図。試料を通り抜けたX線を、弧の上を動く検出器が角度ごとに受ける"></svg>
+  <section class="real"><div class="section-label"><span id="q0-inst-label">装置の模式図（透過法・検出器が動くタイプ）</span><span id="q0-inst-sub">検出器の動きは右のグラフと連動</span></div><div id="q0-3d" hidden><div id="q0-stage"><div class="q0-chip">反射法 ・ θ-θゴニオメーター（アーム連動・模式）</div><div class="q0-hint">ドラッグで回転 ／ X線管をタップすると注記</div><div id="q0-scale"></div><button id="q0-skip" type="button" hidden>スキップ</button><div id="q0-land"><p id="q0-caption">ここが結晶の中の世界。面の積み重なりで、波がそろう</p></div><div id="q0-tube-note" hidden><b>X線は、ここで作る</b><br>電子を金属（銅）のターゲットにぶつけると、飛び出した電子の穴へ外側の電子が落ちる時に、決まった波長のX線が出る（特性X線 Cu Kα）。このページの波長 λ = 1.5406 Å は、その値です。<button id="q0-tube-close" type="button">閉じる</button></div><div id="q0-fade"></div></div><div class="button-row"><button id="q0-dive">試料の中をのぞく</button><button id="q0-back" style="display:none">装置に戻る</button></div></div><svg id="q0-instrument" role="img" aria-label="透過法のX線回折装置の模式図。試料を通り抜けたX線を、弧の上を動く検出器が角度ごとに受ける"></svg>
    <div class="controls">
     <span style="font-size:14px">試料を選ぶ</span>
     <div class="button-row"><button data-q0-sample="salt" aria-pressed="false">塩（NaCl）</button><button data-q0-sample="metal" aria-pressed="true">金属（体心の並び）</button><button data-q0-sample="big" aria-pressed="false">大きな結晶（大きいセル）</button></div>
@@ -110,7 +110,7 @@
    <div class="controls" id="q4-controls">
     <span style="font-size:14px">原子ごとの電子の多さ</span>
     <p class="controls-note">舞台の原子をクリックすると、その原子の電子の多さが「大」と「小」で切り替わる（雲の大きさと色が変わる）。並びと間隔は固定のまま、電子の多さだけを原子ごとに変える実験。ピークの高さは、27個の原子が出す波の合計で決まる。</p>
-    <div class="button-row"><button type="button" id="q4-preset-center-big">中心だけ「大」</button><button type="button" id="q4-preset-layer-big">真ん中の層だけ「大」</button></div>
+    <div class="button-row"><button type="button" id="q4-preset-corners-big">角の8個を「大」</button><button type="button" id="q4-preset-center-big">中心だけ「大」</button><button type="button" id="q4-preset-all-big">全部「大」</button></div>
     <p id="q4-count" class="controls-note" aria-live="polite"></p>
    </div>
   </section>

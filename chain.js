@@ -50,6 +50,15 @@
  function q0Plot(){
   const f=frame('q0-plot'); if(!f) return; const {el,w,h}=f;
   const range=[15,90], left=46,right=w-12,top=26,bottom=h-38, ymax=1.15;
+  /* Vertical scale is per sample (the user's ruling: the peaks
+     looked small — the metal pattern's real maximum is only
+     ~0.39 against the fixed 1.15 axis). The axis is labelled
+     relative intensity, so the pattern is normalised here: its
+     tallest peak is pinned to 1.0 and fills most of the window.
+     Local to this plot only — the resident chart keeps its own
+     scale, and the stored trace values are untouched. */
+  let pkMax=0; for(let i=0;i<=600;i++){ const x=range[0]+(range[1]-range[0])*i/600; pkMax=Math.max(pkMax,XRD.intensity(x,q0.peaks)); }
+  const sc=pkMax>1e-9?1/pkMax:1;
   const xx=x=>left+(x-range[0])/(range[1]-range[0])*(right-left), yy=v=>bottom-v/ymax*(bottom-top);
   let svg=`<defs><clipPath id="q0-clip"><rect x="${left}" y="${top}" width="${right-left}" height="${bottom-top}"/></clipPath></defs>`;
   svg+=text(left,15,'相対強度','style="font-size:12px;fill:#a8bbce"');
@@ -59,10 +68,11 @@
   svg+=text(right,15,q0samples[q0.sample].label,'text-anchor="end" style="font-size:12px;fill:#a8bbce"');
   svg+='<g clip-path="url(#q0-clip)">';
   if(q0.trace){
-   let d=''; for(const pt of q0.trace){ if(pt[0]>q0.scanX+1e-9) break; d+=(d?'L':'M')+xx(pt[0]).toFixed(1)+' '+yy(pt[1]).toFixed(1); }
+   let d=''; for(const pt of q0.trace){ if(pt[0]>q0.scanX+1e-9) break; d+=(d?'L':'M')+xx(pt[0]).toFixed(1)+' '+yy(pt[1]*sc).toFixed(1); }
    if(d) svg+=path(d,cyan,2);
    if(q0.phase==='scanning') svg+=seg([xx(q0.scanX),top],[xx(q0.scanX),bottom],gold,'stroke-dasharray="3 4" opacity=".85"');
-   if(q0.phase==='done'){ for(const g of q0.peaks){ if(g.area<=1e-6) continue; svg+=`<circle cx="${xx(g.x).toFixed(1)}" cy="${yy(XRD.intensity(g.x,[g])).toFixed(1)}" r="3" fill="${cyan}"/>`; } }
+   /* No dots on the peak tops (the user's ruling): the curve
+      alone carries the peaks, here and in the resident chart. */
   } else {
    svg+=text((left+right)/2,(top+bottom)/2,'まだ測っていません','text-anchor="middle" style="font-size:13px;fill:#a8bbce"');
   }
@@ -82,6 +92,7 @@
  }
  function q0Finish(){
   q0.phase='done'; q0.scanX=90;
+  const sk=$('q0-skip'); if(sk) sk.hidden=true;
   const n=q0.peaks.filter(g=>g.area>1e-6).length;
   const btn=$('q0-start'); btn.disabled=false; btn.textContent='もう一度測る';
   document.querySelectorAll('[data-q0-sample]').forEach(b=>b.disabled=false);
@@ -94,6 +105,7 @@
   if(q0.phase==='scanning') return;
   if(window.Q0Three&&Q0Three.isDiving()) return;
   q0BuildTrace(); q0.seed+=13; q0.phase='scanning'; q0.scanX=15;
+  const sk=$('q0-skip'); if(sk) sk.hidden=false;
   const btn=$('q0-start'); btn.disabled=true; btn.textContent='測定中…';
   document.querySelectorAll('[data-q0-sample]').forEach(b=>b.disabled=true);
   if(window.Q0Three)Q0Three.setScanBusy(true);
@@ -110,6 +122,10 @@
  if($('q0-plot')){
   document.querySelectorAll('[data-q0-sample]').forEach(b=>b.onclick=()=>q0SetSample(b.dataset.q0Sample));
   $('q0-start').onclick=q0Start;
+  /* Skip (the user's ruling): a small button at the stage's corner,
+     visible only while the scan animation runs; pressing it lands
+     the measurement in its finished state at once. */
+  if($('q0-skip')) $('q0-skip').onclick=()=>{ if(q0.phase==='scanning') q0Finish(); };
   new ResizeObserver(q0Render).observe($('q0'));
   /* The entrance measurement always runs on the metal sample:
      choosing a sample is for after the first dive (console.js
@@ -139,7 +155,7 @@
   let range=[15,90], ticks=[20,40,60,80];
   const left=34,right=w-10,top=10,bottom=h-18;
   const peaks=basePeaks();
-  let live=null, liveColor=cyan, liveWidth=2, ymax=1.15, dots=[], dead=[], lines=[], crosses=[], peakLabels=[], ghost=null, liveSel=null, famLabels=[], topNotes=[];
+  let live=null, liveColor=cyan, liveWidth=2, ymax=1.15, dead=[], lines=[], crosses=[], peakLabels=[], ghost=null, liveSel=null, famLabels=[], topNotes=[];
   if(miniQ==='q1'){
    const rel=(q1.layers/6)**2;
    live=TOYS.stackCurve(q1.layers, q1.d, q1.jitter, 1234, range[0], range[1], 600).map(p=>[p[0], p[1]*rel]);
@@ -228,11 +244,12 @@
    svg+=text(xx(lb.x), Math.max(top+9, yy(lb.y)-7), lb.t, 'text-anchor="middle" style="font-size:9.5px;fill:#9fd8e8"'); }
   for(const lb of famLabels){ if(lb.x<range[0]||lb.x>range[1]) continue;
    svg+=text(xx(lb.x), Math.max(top+9, yy(XRD.intensity(lb.x, live))-7-(lb.stack||0)*11), lb.t, `text-anchor="middle" style="font-size:9.5px;fill:${lb.sel?'#ffd166':'#9fd8e8'}${lb.sel?';font-weight:700':''}"`); }
+  /* Position markers keep their dashed line only: the round dot
+     that used to sit on the curve at the marked angle is gone
+     (the user's ruling — no dots on peak tops, in any scene's
+     chart). The old `dots` markers went with it. */
   for(const x of lines){ if(x<range[0]||x>range[1]) continue;
-   svg+=seg([xx(x),top],[xx(x),bottom],gold,'stroke-dasharray="3 3" opacity=".9"');
-   svg+=`<circle cx="${xx(x).toFixed(1)}" cy="${yy(XRD.intensity(x,peaks)).toFixed(1)}" r="3" fill="${gold}"/>`; }
-  for(const x of dots){ if(x<range[0]||x>range[1]) continue;
-   svg+=`<circle cx="${xx(x).toFixed(1)}" cy="${yy(XRD.intensity(x,peaks)).toFixed(1)}" r="3.2" fill="${gold}"/>`; }
+   svg+=seg([xx(x),top],[xx(x),bottom],gold,'stroke-dasharray="3 3" opacity=".9"'); }
   for(const x of dead){ if(x<range[0]||x>range[1]) continue;
    svg+=seg([xx(x),top+4],[xx(x),bottom], grey, 'stroke-dasharray="3 5" opacity=".75"');
    svg+=text(xx(x),top+13,'消',`text-anchor="middle" style="font-size:12px;font-weight:700;fill:#d7e5f2"`); }
@@ -596,8 +613,12 @@
    const up=pat.filter(g=>g.ratio>=0.005).reduce((a,g)=>g.ratio>(a?a.ratio:-1)?g:a,null);
    const dn=pat.filter(g=>g.ratio>=0.005).reduce((a,g)=>g.ratio<(a?a.ratio:9)?g:a,null);
    const seg=[];
-   if(up && up.ratio>1.02) seg.push('('+up.labels[0]+') は基準の '+Math.round(up.ratio*100)+'% まで上がり');
-   if(dn && dn.ratio<0.98) seg.push('('+dn.labels[0]+') は '+Math.round(dn.ratio*100)+'% まで下がった');
+   /* Big ratios read as multiples, not percents (x81 is not
+      "8100%" to a learner's eye); small ones stay percents, so
+      the existing presets' readouts are unchanged. */
+   const fmtR=r=>r>=2?('約'+(Math.round(r*10)/10)+'倍'):Math.round(r*100)+'%';
+   if(up && up.ratio>1.02) seg.push('('+up.labels[0]+') は基準の '+fmtR(up.ratio)+' まで上がり');
+   if(dn && dn.ratio<0.98) seg.push('('+dn.labels[0]+') は '+fmtR(dn.ratio)+' まで下がった');
    if(seg.length) parts.push('電子の量を変えた原子の波が、面の組ごとに強め合ったり弱め合ったりして、'+seg.join('、')+'。');
    else parts.push('高さの出入りが小さい組み合わせ。原子をもう何個か変えてみると、差が見えてくる。');
   }
@@ -616,8 +637,19 @@
  if($('q4-read')){
   const apply=levels=>{ q4.levels=levels.slice(); q4Render(); };
   window.Q4Apply=apply;
+  /* Presets chosen for LARGE, mutually distinct effects (the
+     user's ruling — the old layer preset's changes read as too
+     small, and its character duplicated the centre preset's):
+       corners (the user's own suggestion): every peak grows,
+       but NOT uniformly — the corner atoms are in phase (+1) for
+       every family, so F grows by the same +8 everywhere and the
+       intensity ratio (F+8)^2/F^2 explodes where F was small:
+       (111) x81, (110) x13.4, (100) x3.6, (200) x1.7.
+       centre only: (111) and (311) cancel to exactly zero.
+       all 大: every F doubles, so every peak is exactly x4. */
+  $('q4-preset-corners-big').onclick=()=>apply(Q4GRID.map(g=>g.every(v=>v!==1)?1:0));
   $('q4-preset-center-big').onclick=()=>{ const L=Q4BASE.slice(); L[13]=1; apply(L); };
-  $('q4-preset-layer-big').onclick=()=>apply(Q4GRID.map(g=>g[1]===1?1:0));
+  $('q4-preset-all-big').onclick=()=>apply(Q4BASE.map(()=>1));
   $('q4-reset').onclick=()=>apply(Q4BASE.slice());
   window.addEventListener('q4-levels', e=>{ if(e.detail && Array.isArray(e.detail.levels) && e.detail.levels.length===27){ q4.levels=e.detail.levels.slice(); q4Render(false); } });
   new ResizeObserver(()=>{ if(!$('q4').hidden) q4Render(); }).observe($('q4'));
