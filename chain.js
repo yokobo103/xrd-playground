@@ -201,10 +201,11 @@
    live=raw; dead=raw.filter(g=>g.area<=1e-6).map(g=>g.x);
   } else if(miniQ==='q6'){
    live=q6Pattern();
-   /* Families with no angle at this wavelength are named ON
-      the chart, not just in the readout: they have no position
-      to mark, so the note itself is the marker. */
-   topNotes=q6Unmeasurable().map(p=>`(${p.labels[0]}) はこの波長では測れない`);
+   /* Peaks that left the chart have no position to mark, so
+      the note itself is the marker — as a count against the
+      Cu baseline, never as family names (the user's ruling). */
+   const out6=q6OutOfRange();
+   if(out6.total) topNotes=[`銅のとき見えていた ${out6.base} 本のうち、${out6.total} 本が測定範囲外`];
   }
   const xx=x=>left+(x-range[0])/(range[1]-range[0])*(right-left), yy=v=>bottom-v/ymax*(bottom-top);
   let svg='';
@@ -701,8 +702,13 @@
     three source buttons: the buttons set lam to their source's
     value, and the slider moves lam freely (the drawn wave on
     the main stage follows it). A family whose spacing obeys
-    λ > 2d (sinθ > 1) has NO angle at all at that wavelength —
-    the chart and the readout say so in words. This whole λ
+    λ > 2d (sinθ > 1) has NO angle at all at that wavelength,
+    and others keep a real angle that lands outside the chart's
+    15–90° span. The readout accounts for BOTH kinds — as a
+    count against the six peaks that stand at Cu, with the
+    reasons in words and never a list of family names (the
+    user's ruling: a sudden "(310)" in the text is noise; how
+    many left, and why, is the information). This whole λ
     layer is an independent addition: remove it and the scene
     is the three buttons again. =============================== */
  const q6srcs={
@@ -726,18 +732,44 @@
    .map(p=>({...p, labels:[...p.labels], fwhm:Math.hypot(.12, .9*lam/(600*Math.cos(p.x*rad/2))/rad)}));
  }
  function q6Pattern(){ return q6Groups(q6.lam); }
- /* Families that stand in the pattern at Cu but have no angle
-    at the current λ (λ√q / 2a >= 1, i.e. λ exceeds twice the
-    spacing): they do not slide off the chart — they cease to
-    be measurable at all. */
- function q6Unmeasurable(){
-  return q6Groups(q6srcs.cu.lam).filter(p=>p.area>1e-6 && q6.lam*Math.sqrt(p.q)/(2*4)>=1);
+ /* The chart's span, shared by every scene: a peak is only
+    "on the chart" while its angle sits inside it. */
+ const Q6SPAN=[15,90];
+ /* Accounting for the peaks that leave the chart, against the
+    set that stands at Cu (the entrance source): six peaks
+    ((110) (200) (211) (220) (310) (222)). A baseline peak can
+    leave three ways at another wavelength — λ outgrows twice
+    its spacing so no reflection exists at all, its angle moves
+    past the 90° edge, or (short λ) it slips under the 15°
+    edge. The old code named only the first kind, and only once
+    λ passed 2.31: at Co two peaks had already slid past 90°
+    with no word said, and at λ=2.6 the count was 2 named of 4
+    gone. The readout now reports the total and the reasons,
+    never the names. */
+ function q6OutOfRange(){
+  const base=q6Groups(q6srcs.cu.lam).filter(p=>p.area>1e-6 && p.x>=Q6SPAN[0] && p.x<=Q6SPAN[1]);
+  const out={base:base.length, shown:0, noRefl:0, pastHigh:0, pastLow:0, total:0};
+  for(const p of base){
+   const s=q6.lam*Math.sqrt(p.q)/(2*4);
+   if(s>=1){ out.noRefl++; continue; }
+   const x=2*Math.asin(s)/rad;
+   if(x>Q6SPAN[1]) out.pastHigh++;
+   else if(x<Q6SPAN[0]) out.pastLow++;
+   else out.shown++;
+  }
+  out.total=out.base-out.shown;
+  return out;
  }
  function q6Render(){
   if($('q6') && $('q6').hidden) return;
   miniChart('q6');
   document.querySelectorAll('[data-q6-src]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.q6Src===q6.src));
-  const lam=q6.lam, peaks=q6Pattern().filter(p=>p.area>1e-6);
+  /* The readout counts only the peaks that actually stand
+     inside the chart's span: q6Pattern also carries peaks at
+     10–15°, whose centres sit outside the window the chart
+     draws. Text and display must agree (the user's ruling), so
+     the count is taken over the same span the chart uses. */
+  const lam=q6.lam, peaks=q6Pattern().filter(p=>p.area>1e-6 && p.x>=Q6SPAN[0] && p.x<=Q6SPAN[1]);
   const cu=q6Groups(q6srcs.cu.lam).filter(p=>p.area>1e-6);
   const first=peaks[0], firstCu=cu[0];
   const lamEl=$('q6-lam'); if(lamEl && Math.abs(+lamEl.value-lam)>1e-9) lamEl.value=lam;
@@ -746,11 +778,17 @@
    ? `波長 λ = <strong>${lam.toFixed(4)} Å</strong>（自分で合わせた波長）。`
    : `<strong>${q6srcs[q6.src].label}</strong>（波長 λ = <strong>${lam.toFixed(4)} Å</strong>）。`;
   msg+=`ピークは <strong>${peaks.length} 本</strong>、最初のピークは <strong>${first?first.x.toFixed(2)+'°':'—'}</strong>`;
-  if(first && first.x<15) msg+='（チャートの表示範囲 15° の少し外）';
   msg+= Math.abs(lam-q6srcs.cu.lam)<1e-9 ? '。これが入口で測ったときの線源。'
    : `。銅のとき（${firstCu?firstCu.x.toFixed(2)+'°':''}）と比べて、全体が${first&&firstCu&&first.x>firstCu.x?'高角度':'低角度'}側へ動いた。結晶は変えていない。`;
-  const un=q6Unmeasurable();
-  if(un.length) msg+=` なお <strong>(${un.map(p=>p.labels[0]).join(')・(')})</strong> は、λ が面の間隔の2倍を超えたので、<strong>この波長では測れない</strong>（波がそろう角度そのものがない）。`;
+  const out=q6OutOfRange();
+  msg+=` このチャートで見られる範囲は、2θ が <strong>${Q6SPAN[0]}° から ${Q6SPAN[1]}°</strong> まで。`;
+  if(out.total){
+   const why=[];
+   if(out.noRefl) why.push(`<strong>${out.noRefl} 本</strong>は、λ が面の間隔の2倍を超えて、反射そのものが起きない`);
+   if(out.pastHigh) why.push(`<strong>${out.pastHigh} 本</strong>は、反射はするけれど、そろう角度が ${Q6SPAN[1]}° を超えた`);
+   if(out.pastLow) why.push(`<strong>${out.pastLow} 本</strong>は、そろう角度が ${Q6SPAN[0]}° より小さい`);
+   msg+=` 銅のとき見えていた <strong>${out.base} 本</strong>のピークのうち、<strong>${out.total} 本</strong>が測定範囲外になった。${why.join('。')}。`;
+  }
   $('q6-read').innerHTML=msg;
   if(window.Stage3D && Stage3D.q6) Stage3D.q6({lambda:lam, srcLabel:q6.src==='custom'?('λ = '+lam.toFixed(2)+' Å'):(q6srcs[q6.src].short+' ・ '+lam.toFixed(2)+' Å')});
  }
