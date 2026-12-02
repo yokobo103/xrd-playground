@@ -126,7 +126,7 @@
  var chartMap=null; /* click geometry for the planes scenes */
  var chartNotes={
   q1:'いまの角度が金色の線、重ねた層の強さが紫の曲線です',
-  q2:'金色 ＝ 選んでいる組。破線と「消」は、入口で測った金属で消えている組。組を足すとピークが増えます',
+  q2:'面の組6つのピークを全部並べたもの。どの組も、ピークが出るならここに出ます。金色 ＝ 選んでいる組のピーク',
   q4:'灰色の破線は、この場面の基準（全部の原子がそろった状態）の高さ。今の高さと見比べられます',
   q8:'消えたピークの位置に目印が残ります',
   q6:'結晶は同じ。波長だけが違います'
@@ -139,7 +139,7 @@
   let range=[15,90], ticks=[20,40,60,80];
   const left=34,right=w-10,top=10,bottom=h-18;
   const peaks=basePeaks();
-  let live=null, liveColor=cyan, liveWidth=2, ymax=1.15, dots=[], dead=[], lines=[], crosses=[], peakLabels=[], ghost=null, liveSel=null, famLabels=[], deadSelX=null, topNotes=[];
+  let live=null, liveColor=cyan, liveWidth=2, ymax=1.15, dots=[], dead=[], lines=[], crosses=[], peakLabels=[], ghost=null, liveSel=null, famLabels=[], topNotes=[];
   if(miniQ==='q1'){
    const rel=(q1.layers/6)**2;
    live=TOYS.stackCurve(q1.layers, q1.d, q1.jitter, 1234, range[0], range[1], 600).map(p=>[p[0], p[1]*rel]);
@@ -148,28 +148,24 @@
    lines=[q1.twoTheta];
   } else if(miniQ==='q2'){
    /* This scene's chart is its own (the user's ruling): NOT the
-      pattern measured at the entrance, but the peaks of the
-      families this scene has INTRODUCED so far, side by side
-      and labelled — on an axis trimmed to the range the peaks
-      actually occupy, ticks shown. Step 1 introduces one family
-      at a time; step 2 adds families and the peaks accumulate
-      here, one per family added. A family extinct in the
-      measured metal gets a dashed + 消 marker — never a solid
-      peak, which would contradict the readout saying it
-      vanished. (101) and (110) share one position in a cubic
-      crystal: one peak, two stacked labels. */
-   const fams=q2ChartFamilies().filter(fm=>q2.play.includes(fm.name));
+      pattern measured at the entrance, but the six families'
+      peaks, ALL of them, side by side and labelled — on an axis
+      trimmed to the range the peaks actually occupy, ticks
+      shown. The premise is simply: if a family has a peak, it
+      stands here. Vanishing is not this scene's subject (that
+      belongs to the later scene), so there are no extinction
+      markers here at all. (101) and (110) share one position in
+      a cubic crystal: one peak, two stacked labels. */
+   const fams=q2ChartFamilies();
    const xs=fams.map(fm=>fm.x);
    range=[Math.max(0, Math.floor(Math.min(...xs))-4), Math.ceil(Math.max(...xs))+4];
    ticks=[]; for(let t=Math.ceil(range[0]/10)*10; t<=range[1]; t+=10) ticks.push(t);
    const seenQ=new Set();
-   live=fams.filter(fm=>{ if(!fm.present || seenQ.has(fm.q)) return false; seenQ.add(fm.q); return true; })
+   live=fams.filter(fm=>{ if(seenQ.has(fm.q)) return false; seenQ.add(fm.q); return true; })
             .map(fm=>({x:fm.x, area:fm.area, fwhm:fm.fwhm}));
    const selF=fams.find(fm=>fm.name===q2.name);
-   if(selF && selF.present) liveSel=[{x:selF.x, area:selF.area, fwhm:selF.fwhm}];
-   if(selF && !selF.present) deadSelX=selF.x; /* a selected extinct family takes the gold on its dashed marker, so the selection stays visible on the chart even though it has no peak */
-   dead=fams.filter(fm=>!fm.present).map(fm=>fm.x);
-   famLabels=fams.map(fm=>({ x:fm.x, t:'('+fm.name+')', sel:fm.name===q2.name, dead:!fm.present, stack:fm.name==='110'?1:0 }));
+   if(selF) liveSel=[{x:selF.x, area:selF.area, fwhm:selF.fwhm}];
+   famLabels=fams.map(fm=>({ x:fm.x, t:'('+fm.name+')', sel:fm.name===q2.name, stack:fm.name==='110'?1:0 }));
   } else if(miniQ==='q4'){
    /* This scene's chart is its own too (the user's ruling):
       no measured-entrance base under it — the live pattern over
@@ -231,17 +227,15 @@
   for(const lb of peakLabels){ if(lb.x<range[0]||lb.x>range[1]) continue;
    svg+=text(xx(lb.x), Math.max(top+9, yy(lb.y)-7), lb.t, 'text-anchor="middle" style="font-size:9.5px;fill:#9fd8e8"'); }
   for(const lb of famLabels){ if(lb.x<range[0]||lb.x>range[1]) continue;
-   if(lb.dead) svg+=text(xx(lb.x), bottom-5, lb.t, `text-anchor="middle" style="font-size:9.5px;fill:${lb.sel?'#ffd166':'#8fa8bd'}${lb.sel?';font-weight:700':''}"`);
-   else svg+=text(xx(lb.x), Math.max(top+9, yy(XRD.intensity(lb.x, live))-7-(lb.stack||0)*11), lb.t, `text-anchor="middle" style="font-size:9.5px;fill:${lb.sel?'#ffd166':'#9fd8e8'}${lb.sel?';font-weight:700':''}"`); }
+   svg+=text(xx(lb.x), Math.max(top+9, yy(XRD.intensity(lb.x, live))-7-(lb.stack||0)*11), lb.t, `text-anchor="middle" style="font-size:9.5px;fill:${lb.sel?'#ffd166':'#9fd8e8'}${lb.sel?';font-weight:700':''}"`); }
   for(const x of lines){ if(x<range[0]||x>range[1]) continue;
    svg+=seg([xx(x),top],[xx(x),bottom],gold,'stroke-dasharray="3 3" opacity=".9"');
    svg+=`<circle cx="${xx(x).toFixed(1)}" cy="${yy(XRD.intensity(x,peaks)).toFixed(1)}" r="3" fill="${gold}"/>`; }
   for(const x of dots){ if(x<range[0]||x>range[1]) continue;
    svg+=`<circle cx="${xx(x).toFixed(1)}" cy="${yy(XRD.intensity(x,peaks)).toFixed(1)}" r="3.2" fill="${gold}"/>`; }
   for(const x of dead){ if(x<range[0]||x>range[1]) continue;
-   const isSel = deadSelX!==null && Math.abs(x-deadSelX)<1e-9;
-   svg+=seg([xx(x),top+4],[xx(x),bottom], isSel?gold:grey, isSel?'stroke-dasharray="3 5" opacity=".95" stroke-width="1.8"':'stroke-dasharray="3 5" opacity=".75"');
-   svg+=text(xx(x),top+13,'消',`text-anchor="middle" style="font-size:12px;font-weight:700;fill:${isSel?'#ffd166':'#d7e5f2'}"`); }
+   svg+=seg([xx(x),top+4],[xx(x),bottom], grey, 'stroke-dasharray="3 5" opacity=".75"');
+   svg+=text(xx(x),top+13,'消',`text-anchor="middle" style="font-size:12px;font-weight:700;fill:#d7e5f2"`); }
   for(const x of crosses){ if(x<range[0]||x>range[1]) continue;
    const cx=xx(x);
    svg+=seg([cx-3.4,bottom-10.4],[cx+3.4,bottom-3.6],gold,'stroke-width="1.8"')+seg([cx-3.4,bottom-3.6],[cx+3.4,bottom-10.4],gold,'stroke-width="1.8"'); }
@@ -255,7 +249,7 @@
   const titleEl=document.querySelector('#qchart-wrap .section-label span');
   if(titleEl) titleEl.textContent=miniQ==='q2'?'紹介する面の組のピーク':miniQ==='q4'?'ピークの高さ':'最初に測ったチャート';
   el.setAttribute('aria-label', miniQ==='q2'
-   ? '紹介した面の組のピークを並べたチャート。選んでいる組は金色、消えている組は破線と「消」の目印'
+   ? '面の組6つのピークを並べたチャート。どの組のピークもここに出て、選んでいる組は金色'
    : miniQ==='q4'
    ? 'ピークの高さのチャート。灰色の破線は、この場面の基準（全部の原子がそろった状態）の高さ'
    : '最初に測ったチャート。いまの場面で触っている角度やピークが、このチャートの上で対応づく');
@@ -270,7 +264,7 @@
    if(px<chartMap.left||px>chartMap.right) return;
    const ang=chartMap.range[0]+(chartMap.range[1]-chartMap.range[0])*(px-chartMap.left)/(chartMap.right-chartMap.left);
    if(miniQ==='q2'){
-    const fams=q2ChartFamilies().filter(fm=>q2.play.includes(fm.name));
+    const fams=q2ChartFamilies();
     if(!fams.length) return;
     const p=fams.reduce((a,b)=>Math.abs(b.x-ang)<Math.abs(a.x-ang)?b:a);
     q2Select(p.name);
@@ -446,32 +440,31 @@
     The planes step onto the main stage here — switchable families,
     a labelled figure (the 2D twin of the 3D stage), and the spacing
     d for the first time in the chain: FIXED per family, read from
-    the figure and the readout — never a slider (round-2 ruling). == */
+    the figure and the readout — never a slider (round-2 ruling).
+    One scene, one idea, no steps: pick a family and its two
+    parallel planes and their spacing appear on the stage. (The
+    add-families step that briefly lived here was removed on the
+    user's ruling — the chart below simply shows every family's
+    peak from the start.) == */
  const q2Presets=['100','101','110','111','200','210'];
  const q2Of=name=>name.split('').map(Number);
  const q2Q=name=>{ const n=q2Of(name); return n[0]*n[0]+n[1]*n[1]+n[2]*n[2]; };
  const q2D0=name=>XRD.spacing(4, ...q2Of(name)); /* the spacing in the measured crystal (a = 4) */
- /* The merged planes scene (the user's ruling: the old Q7
-    scene folds into this one). State: the focused family
-    (name/d), the console step the learner is on (0 = one family
-    in focus, 1 = families accumulating), and `play` — the
-    families introduced so far, in the order they arrived. The
-    chart and the stage both read `play`: step 1 shows the one
-    focused family; step 2's add/remove/all grow and shrink the
-    set, and each addition lands as a new peak on the chart and
-    a new set of sheets on the stage. */
- const q2={ name:'101', d:q2D0('101'), step:0, play:['101'], addedQ:2 };
+ const q2={ name:'101', d:q2D0('101') };
  function q2Angle(){ return TOYS.alignedAngle(q2.d, 1); }
  /* The six families this scene introduces, as chart data: each
-    family's peak position in the a = 4 crystal, and whether its
-    peak stands in the measured crystal (basePeaks) or is
-    extinct there. Shared by the scene's dedicated chart and by
-    the chart's click handling. */
+    family's peak position in the a = 4 crystal, with the height
+    and width it would have in a crystal where every family
+    reflects (the physics core's reflections at center = 0).
+    The scene's premise is that every family's peak stands here;
+    which families vanish in which crystal is a later scene's
+    subject and is not marked here. Shared by the scene's
+    dedicated chart and by the chart's click handling. */
  function q2ChartFamilies(){
+  const all=XRD.reflections(4, 0, 60);
   return q2Presets.map(name=>{
-   const x=TOYS.alignedAngle(q2D0(name),1), g=basePeaks().find(p=>p.q===q2Q(name));
-   const present=!!(g && g.area>1e-6);
-   return { name, q:q2Q(name), x, present, area:present?g.area:0, fwhm:present?g.fwhm:XRD.width(x,60) };
+   const x=TOYS.alignedAngle(q2D0(name),1), g=all.find(p=>p.q===q2Q(name));
+   return { name, q:q2Q(name), x, area:g?g.area:0, fwhm:g?g.fwhm:XRD.width(x,60) };
   });
  }
  function q2Cube(){
@@ -518,80 +511,27 @@
  function q2Render(){
   if($('q2') && $('q2').hidden) return;
   document.querySelectorAll('[data-plane2]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.plane2===q2.name));
-  const addB=$('q2-add'), remB=$('q2-remove'), allB=$('q2-all');
-  if(addB) addB.disabled=q2.play.length>=q2Presets.length;
-  if(allB) allB.disabled=q2.play.length>=q2Presets.length;
-  if(remB) remB.disabled=q2.play.length<=1;
-  const ang=q2Angle(), base=q0.peaks.find(g=>g.q===q2Q(q2.name));
-  const present=!!(base && base.area>1e-6);
-  let msg='';
-  if(q2.step===1){
-   const fams=q2ChartFamilies().filter(fm=>q2.play.includes(fm.name));
-   const peakQs=new Set(fams.filter(fm=>fm.present).map(fm=>fm.q));
-   msg=`いま <strong>${q2.play.length} 組</strong> ／ 全 ${q2Presets.length} 組 ・ ピーク <strong>${peakQs.size} 本</strong> ― 組を足すと、その組のピークが増える（消えている組は、破線と「消」の目印だけ）。<br>`;
-  }
-  msg+=`<strong>(${q2.name})</strong> の間隔 d = <strong>${q2.d.toFixed(2)} Å</strong> → 波がそろう角度 2θ = <strong>${Number.isFinite(ang)?ang.toFixed(2)+'°':'—'}</strong>。`;
+  const ang=q2Angle();
+  let msg=`<strong>(${q2.name})</strong> の間隔 d = <strong>${q2.d.toFixed(2)} Å</strong> → 波がそろう角度 2θ = <strong>${Number.isFinite(ang)?ang.toFixed(2)+'°':'—'}</strong>。`;
   msg+=` これは入口で測った結晶（a = 4 Å）での間隔そのもの。`;
   if(q2.name==='101'||q2.name==='110') msg+=` 立方晶では (101) と (110) は面の向きが違っても間隔 d が同じになるので、ピークは同じ位置に重なる。`;
-  if(!present) msg+=` なお、入口で測った金属（体心の並び）では、この組のピークは消えている ― 理由は後の場面で。舞台の結晶では、この位置に出る。`;
   $('q2-read').innerHTML=msg;
-  if(q2.step===1){
-   /* Step 2's stage face: every family in play spreads its
-      sheets over the block (the retired families scene's stage,
-      reused) — gold for the focused family, the newest arrival
-      fading in lit. */
-   if(window.Stage3D && Stage3D.q7) Stage3D.q7({a:4, center:0, name:q2.name,
-    families:q2.play.map(name=>({q:q2Q(name), label:name})), added:q2.addedQ});
-  } else {
-   q2Cube();
-   if(window.Stage3D){
-    if(Stage3D.q2fig) Stage3D.q2fig({a:q2.d*Math.sqrt(q2Q(q2.name)), name:q2.name, d:q2.d});
-    else if(Stage3D.origin) Stage3D.origin({a:q2.d*Math.sqrt(q2Q(q2.name)), center:0, name:q2.name});
-   }
+  q2Cube();
+  if(window.Stage3D){
+   if(Stage3D.q2fig) Stage3D.q2fig({a:q2.d*Math.sqrt(q2Q(q2.name)), name:q2.name, d:q2.d});
+   else if(Stage3D.origin) Stage3D.origin({a:q2.d*Math.sqrt(q2Q(q2.name)), center:0, name:q2.name});
   }
   miniChart('q2');
  }
  function q2Select(name){
   if(!q2Presets.includes(name)) return;
   q2.name=name; q2.d=q2D0(name);
-  if(q2.step===0){ q2.play=[name]; q2.addedQ=q2Q(name); }
-  else if(!q2.play.includes(name)){ q2.play.push(name); q2.addedQ=q2Q(name); }
   q2Render();
  }
- /* Adding follows the introduction order (widest spacing
-    first — the presets are already sorted that way); removing
-    takes back the most recent arrival. The same semantics the
-    retired families scene's Q7Groups drove, kept here. */
- function q2Add(){
-  const next=q2Presets.find(name=>!q2.play.includes(name));
-  if(!next) return;
-  q2.play.push(next); q2.addedQ=q2Q(next);
-  q2Render();
- }
- function q2Remove(){
-  if(q2.play.length<=1) return;
-  const gone=q2.play.pop();
-  q2.addedQ=0;
-  if(q2.name===gone){ q2.name=q2.play[q2.play.length-1]; q2.d=q2D0(q2.name); }
-  q2Render();
- }
- function q2All(){
-  const fresh=q2Presets.filter(name=>!q2.play.includes(name));
-  if(!fresh.length) return;
-  q2.play=q2Presets.slice();
-  q2.addedQ=q2Q(fresh[fresh.length-1]);
-  q2Render();
- }
- window.Q2View={ state:()=>({ name:q2.name, step:q2.step, play:q2.play.slice(), addedQ:q2.addedQ }) };
+ window.Q2View={ state:()=>({ name:q2.name }) };
  if($('q2-read')){
   document.querySelectorAll('[data-plane2]').forEach(b=>b.onclick=()=>q2Select(b.dataset.plane2));
-  if($('q2-add')) $('q2-add').onclick=q2Add;
-  if($('q2-remove')) $('q2-remove').onclick=q2Remove;
-  if($('q2-all')) $('q2-all').onclick=q2All;
-  $('q2-reset').onclick=()=>{ q2.play=['101']; q2.addedQ=2; q2Select('101'); };
-  window.addEventListener('substep', e=>{
-   if(e.detail && e.detail.q==='q2'){ q2.step=e.detail.step; q2Render(); }
-  });
+  $('q2-reset').onclick=()=>q2Select('101');
   new ResizeObserver(()=>{ if(!$('q2').hidden) q2Render(); }).observe($('q2'));
   window.addEventListener('resize', ()=>{ if(!$('q2').hidden) q2Render(); });
   q2Select('101');

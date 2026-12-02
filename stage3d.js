@@ -844,13 +844,10 @@ function init(renderer) {
      which is the origin mode hosted in the main monitor. ---- */
   let host = 'main';   // 'main' | 'origin'
   let selected = 'q1'; // the console-selected question for the stage
-  /* The merged planes scene (q2) has two stage faces: 'q2fig'
-     (one family, the labelled figure) for its first step and
-     'q7' (families accumulating) for its second. Which face the
-     scene shows is decided by the last state pushed into it
-     (chain.js pushes q2fig state in step 1, q7 state in step 2),
-     never by the selection alone. */
-  let q2Face = 'q2fig';
+  /* The planes scene (q2) has exactly one stage face: 'q2fig'
+     (one family, the labelled figure). The accumulating-families
+     face ('q7') belongs to the retired authored planes section
+     and is never selected for q2. */
   function occupy(slotEl, name) {
     if (!slotEl) return;
     if (container.parentElement !== slotEl) slotEl.appendChild(container);
@@ -860,14 +857,12 @@ function init(renderer) {
   function toMain(q) {
     if (q && (S[q] || q === 'q7') && q !== 'origin') selected = q;
     /* Each console scene has its own stage face (round-2 ruling):
-       the merged planes scene (q2) plays 'q2fig' (one family, the
-       labelled figure) in its first step and 'q7' (families
-       accumulating) in its second — q2Face tracks which; 'origin'
-       is only the deep-dive visit. A change of question (or the
-       return from the deep-dive visit) is staged: camera home +
-       one chip pulse. Re-selecting the question already on stage
-       changes nothing. */
-    const targetMode = selected === 'q7' ? 'q7' : selected === 'q2' ? q2Face : selected;
+       the planes scene (q2) always plays 'q2fig' (one family, the
+       labelled figure); 'origin' is only the deep-dive visit. A
+       change of question (or the return from the deep-dive visit)
+       is staged: camera home + one chip pulse. Re-selecting the
+       question already on stage changes nothing. */
+    const targetMode = selected === 'q7' ? 'q7' : selected === 'q2' ? 'q2fig' : selected;
     const changed = mode !== targetMode || host !== 'main';
     mode = targetMode;
     occupy(slots.main, 'main');
@@ -935,10 +930,8 @@ function init(renderer) {
     q1(st) { Object.assign(S.q1, st); if (mode === 'q1') rebuild(); },
     q2(st) { Object.assign(S.q2, st); if (mode === 'q2') rebuild(); },
     q2fig(st) { Object.assign(S.q2fig, st); if (mode === 'q2fig') rebuild();
-      else if (selected === 'q2' && host === 'main') { q2Face = 'q2fig'; mode = 'q2fig'; rebuild(); } },
-    q7(st) { Object.assign(S.q7, st);
-      if (selected === 'q2' && host === 'main') { q2Face = 'q7'; if (mode !== 'q7') { mode = 'q7'; } rebuild(); }
-      else if (mode === 'q7') rebuild(); },
+      else if (selected === 'q2' && host === 'main') { mode = 'q2fig'; rebuild(); } },
+    q7(st) { Object.assign(S.q7, st); if (mode === 'q7') rebuild(); },
     q3(st) { Object.assign(S.q3, st); if (mode === 'q3') rebuild(); },
     q4(st) { Object.assign(S.q4, st); if (mode === 'q4') rebuild(); },
     q5(st) { const wasBig = S.q5.a >= 8; Object.assign(S.q5, st);

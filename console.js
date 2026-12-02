@@ -92,13 +92,12 @@
      (A/B/C) and the final quiz live there as a separate place for
      digging deeper, outside the chain (app.js drives them in
      place). The planes section (#origin) is NOT lifted any more:
-     its scene folded into Q2 as that scene's second step (the
-     user's ruling), so in console mode the authored section
-     retires — hidden where it stands, its stage slot removed.
-     origin.js keeps working for the no-JS authored layout and
-     the supplements' indices bonus; its console-era state
-     (Q7Groups & friends) simply goes quiet, because the merged
-     scene drives the same stage face from chain.js. ---- */
+     the planes scene is Q2 itself (a single step-less scene),
+     so in console mode the authored section retires — hidden
+     where it stands, its stage slot removed. origin.js keeps
+     working for the no-JS authored layout and the supplements'
+     indices bonus; its console-era state (Q7Groups & friends)
+     simply goes quiet. ---- */
   const deepEl = $('deepdive');
   if (deepEl) {
     const org = $('origin');
@@ -224,21 +223,14 @@
     if (wav) { wav.dataset.ss = '1 2'; bandPut('q1', wav); }
   }
   if (panels.q2) {
-    /* The merged planes scene's deck: the family switcher serves
-       both steps (focus in step 1, focus-or-add in step 2), the
-       add-a-family group belongs to step 2 alone, and the reset
-       is always there. The labelled 2D figure is step 1's band
-       companion; in step 2 the band carries the chart alone,
-       which is where the accumulation is read. */
-    const famCtl = grouped(rowOf(panels.q2.querySelector('[data-plane2]')));
-    if (famCtl) { famCtl.dataset.ss = '0 1'; put('q2', famCtl); }
-    const addCtl = grouped(rowOf($('q2-add')));
-    if (addCtl) { addCtl.dataset.ss = '1'; put('q2', addCtl); }
-    const notes = panels.q2.querySelectorAll('.controls .controls-note');
-    if (notes.length > 1) { notes[1].dataset.ss = '1'; put('q2', notes[1]); }
+    /* The planes scene's deck: the family switcher and the
+       reset — the scene has no steps, so nothing here is
+       step-tagged. The labelled 2D figure rides in the band
+       beside the scene's chart. */
+    put('q2', grouped(rowOf(panels.q2.querySelector('[data-plane2]'))));
     put('q2', $('q2-reset'));
     const cube = chartBlock('q2-cube');
-    if (cube) { cube.classList.add('band-figure'); cube.dataset.ss = '0'; bandPut('q2', cube); }
+    if (cube) { cube.classList.add('band-figure'); bandPut('q2', cube); }
   }
   if (panels.q4) {
     /* The whole controls block travels (round-3: the per-atom
@@ -324,9 +316,8 @@
       }
     }
     window.dispatchEvent(new Event('resize'));
-    /* The scene's own module hears the step change too (the
-       merged planes scene swaps its stage face and its readout
-       between its two steps). */
+    /* The scene's own module hears the step change too (Q1's
+       module re-renders its toys for the new step). */
     window.dispatchEvent(new CustomEvent('substep', { detail: { q, step: st.step } }));
     /* Arriving at the last step completes the scene's arrival:
        the next scene may be born on this movement alone. */
@@ -412,19 +403,10 @@
     }
     buildSubsteps('q1', ['角度で重なりが変わる', '面が増えるとピークが大きくなる', '並びが乱れるとピークは消える']);
   }
-  if (panels.q2) {
-    /* The merged planes scene carries its two ideas as steps:
-       step 1 focuses ONE family (its spacing sets its angle),
-       step 2 adds families (each peak IS a family). The two
-       authored answers split one per step; the workspace itself
-       (stage + readout) serves both. */
-    const sec = panels.q2;
-    const answers = sec.querySelectorAll('.answer');
-    tagSS(answers[0], '0');
-    if (answers[1]) tagSS(answers[1], '1');
-    if ($('q2-reset')) tagSS($('q2-reset'), 'all');
-    buildSubsteps('q2', ['角度は、面の間隔で決まる', 'ピークの正体は、面の組']);
-  }
+  /* Q2 carries no sub-steps (the user's ruling: the scene is
+     one idea — the angle is set by the spacing — so it is
+     entered whole, and its arrival completes on entry like the
+     other step-less scenes). */
   /* ---- arising and the record are two separate things. A
      scene gives birth to the next scene by ARRIVAL alone:
      reaching its last step (for a decomposed scene), or simply
@@ -929,15 +911,14 @@
   window.addEventListener('q0three-ready', () => select(current));
   /* origin.js's showOrigin was written for the old scroll
      layout (unhide + scroll to the planes section). The planes
-     content lives on as the merged Q2 scene's second step now:
-     select that scene and land on the step, then let the
-     original call do whatever it still does (in console mode
-     the authored section is hidden, so it renders nothing). */
+     content lives on as the Q2 scene itself now: select that
+     scene, then let the original call do whatever it still
+     does (in console mode the authored section is hidden, so
+     it renders nothing). */
   if (typeof window.showOrigin === 'function') {
     const showOrigin0 = window.showOrigin;
     window.showOrigin = (opts) => {
       select('q2', { scroll: true });
-      if (subState.q2 && subState.q2.step !== 1) { subState.q2.step = 1; applySubstep('q2'); }
       showOrigin0(opts);
     };
   }
@@ -956,9 +937,9 @@
 
   /* Deep links: #qN opens the console at that scene. Retired
      addresses land on the scene that inherited their content
-     (#q3, #q7 and #origin -> the merged planes scene, on its
-     families step; #q5 -> the vanishing-peaks scene; #deepdive
-     -> the experiments), never silently on the entrance. */
+     (#q3, #q7 and #origin -> the planes scene itself; #q5 ->
+     the vanishing-peaks scene; #deepdive -> the experiments),
+     never silently on the entrance. */
   const h = (location.hash || '').slice(1);
   const alias = { q3: 'q2', origin: 'q2', q7: 'q2', q5: 'q8' };
   if (h === 'deepdive') {
@@ -967,9 +948,5 @@
     if (dd) dd.scrollIntoView();
   } else {
     select(QS.includes(h) ? h : (alias[h] || 'q0'));
-    if ((h === 'q3' || h === 'origin' || h === 'q7') && subState.q2 && subState.q2.step !== 1) {
-      subState.q2.step = 1;
-      applySubstep('q2');
-    }
   }
 })();
