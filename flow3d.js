@@ -1,5 +1,5 @@
 /* FLOW: one big stage, one continuous scroll-driven experience.
-   The stage NEVER changes: the same Bruker-style instrument, the same
+   The stage NEVER changes: the same reflection instrument, the same
    salt sample, the same atoms stay the subject from the first frame to
    the last. Only the camera, the in-scene events (arms swing, wavefronts
    arrive, spacing breathes, centre atoms fade in) and the one-line

@@ -1,4 +1,4 @@
-/* Q0 3D instrument (three.js): Bruker-style reflection geometry, theta-theta
+/* Q0 3D instrument (three.js): reflection geometry, theta-theta
    arm swing, spinning circular holder, and the dive into the sample
    (powder grain -> crystal lattice -> plane stack).
    Loaded lazily by the inline loader in index.html only when Q0 nears the
@@ -1260,7 +1260,7 @@ function init(renderer) {
   const inst2d = $('q0-instrument');
   if (inst2d) inst2d.style.display = 'none';
   const lab = $('q0-inst-label');
-  if (lab) lab.textContent = '装置（反射法・円形ホルダーのBruker式）';
+  if (lab) lab.textContent = '装置（反射法・円形ホルダー）';
   const sub = $('q0-inst-sub');
   if (sub) sub.textContent = 'ドラッグで回せます／アームの動きは右のグラフと連動';
   const pressed = document.querySelector('[data-q0-sample][aria-pressed="true"]');
