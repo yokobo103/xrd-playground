@@ -52,7 +52,7 @@
  "角度を決めるのは、結晶だけ？": "Is the crystal the only thing that decides the angle?",
  "角度で重なりが変わる": "The overlap changes with the angle",
  "面が増えるとピークが大きくなる": "More planes, bigger peak",
- "並びが乱れるとピークは消える": "Disorder makes the peak vanish",
+ "並びが乱れるとピークは消える": "Disorder makes peaks vanish",
  "角度は、面の間隔で決まる": "The angle is set by the plane spacing",
  "なんで高さが違うん？": "Why do the heights differ?",
  "消えるピークがあるのは、なぜ？": "Why do some peaks vanish?",
