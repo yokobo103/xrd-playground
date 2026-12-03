@@ -303,6 +303,31 @@
     });
     if (sidePanels[q]) sidePanels[q].inputs.querySelectorAll('[data-ss]').forEach(el =>
       el.classList.toggle('ss-hide', !ssMatch(el.dataset.ss, st.step)));
+    if (sidePanels[q]) {
+      /* The current step's slider is THE one to touch: it carries
+         the forward button's glow, and earlier steps' controls
+         recede (dimmed, but still usable). A control's first
+         listed step is the step it joined at. */
+      sidePanels[q].inputs.querySelectorAll('[data-ss]').forEach(el => {
+        el.classList.remove('ctl-now', 'ctl-past');
+        const steps = el.dataset.ss.split(/\s+/).map(Number).filter(Number.isFinite);
+        if (!steps.length) return;
+        const first = Math.min(...steps);
+        if (el.querySelector('input[type=range]') && first === st.step) el.classList.add('ctl-now');
+        else if (first < st.step) el.classList.add('ctl-past');
+      });
+      /* Visibility guarantee: if the current slider sits outside
+         the side column's visible window (short viewports), shift
+         the column's own scroll just enough to reveal it — the
+         learner never has to scroll to find the new slider. */
+      const nowCtl = sidePanels[q].inputs.querySelector('.ctl-now');
+      const bodyEl = sidePanels[q].root.closest('.side-body');
+      if (nowCtl && bodyEl) {
+        const nr = nowCtl.getBoundingClientRect(), br = bodyEl.getBoundingClientRect();
+        if (nr.height && nr.bottom > br.bottom) bodyEl.scrollTop += nr.bottom - br.bottom + 10;
+        else if (nr.height && nr.top < br.top) bodyEl.scrollTop -= br.top - nr.top + 10;
+      }
+    }
     if (bandPanels[q]) bandPanels[q].querySelectorAll('[data-ss]').forEach(el =>
       el.classList.toggle('ss-hide', !ssMatch(el.dataset.ss, st.step)));
     if (cfg.headTitle) cfg.headTitle.textContent = T(cfg.headings[st.step]);

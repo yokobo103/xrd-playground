@@ -257,6 +257,14 @@ body.stage3d-on #console-sub #q1 .real:has(> #q1-scene){display:none}
 #console-side input[type=range]{height:24px;margin:3px 0;width:100%}
 #console-side .button-row{margin-top:0;flex-wrap:wrap}
 #console-side .button-row button{white-space:nowrap;padding:8px 10px}
+/* ---- sub-step emphasis (Q1): the current step's slider unit is
+   the one to touch, so it carries the forward button's cyan glow;
+   earlier steps' units recede (dimmed, still usable). Padding is
+   compensated by negative margins, so no outer box moves. ---- */
+#side-q1 .ctl{padding:7px 10px;margin:-7px -10px;border:1px solid transparent;border-radius:10px;transition:opacity .25s,border-color .25s,box-shadow .25s}
+#side-q1 .button-row{padding:0 10px;margin:0 -10px;transition:opacity .25s}
+#side-q1 .ctl-now{border-color:var(--cyan);box-shadow:0 0 18px rgba(98,230,224,.35)}
+#side-q1 .ctl-past{opacity:.5}
 #console-side .preset-row{margin:0;flex-direction:column;align-items:stretch}
 #console-side .preset-row button{text-align:left}
 #console-side .subnav{display:flex;flex-direction:column;gap:6px}
