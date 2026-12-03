@@ -1,6 +1,7 @@
 (() => {
  'use strict';
  const $=id=>document.getElementById(id);
+ const T=window.T||((s,...a)=>s.replace(/\{(\d+)\}/g,(m,i)=>a[+i]===undefined?m:String(a[+i])));
  const cyan='#62e6e0', gold='#ffc66b', muted='#a8bbce', violet='#b5a1ff', lineC='#2c3e52', grey='#8fa3b8';
  const text=(x,y,s,extra='')=>`<text x="${x}" y="${y}" ${extra}>${s}</text>`;
  const seg=(a,b,color,extra='')=>`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${color}" ${extra}/>`;
@@ -32,19 +33,19 @@
   let arc=''; for(let a=0;a<=90;a+=5){ const px=sx+R*Math.cos(a*Math.PI/180), py=sy-R*Math.sin(a*Math.PI/180); arc+=(a?'L':'M')+px.toFixed(1)+' '+py.toFixed(1); }
   svg+=path(arc,lineC,1.4,'stroke-dasharray="3 5"');
   svg+=`<rect x="14" y="${sy-9}" width="28" height="18" fill="none" stroke="${muted}" stroke-width="1.6"/>`;
-  svg+=text(28, sy+30, '線源', 'text-anchor="middle" style="font-size:11px;fill:#a8bbce"');
+  svg+=text(28, sy+30, T('線源'), 'text-anchor="middle" style="font-size:11px;fill:#a8bbce"');
   svg+=seg([42,sy],[sx,sy],gold,'stroke-width="2.5"');
   svg+=seg([sx,sy],[w-14,sy],gold,'stroke-width="1.4" stroke-dasharray="4 5" opacity=".65"');
-  svg+=text(w-14, sy+30, '直進ビーム', 'text-anchor="end" style="font-size:11px;fill:#a8bbce"');
+  svg+=text(w-14, sy+30, T('直進ビーム'), 'text-anchor="end" style="font-size:11px;fill:#a8bbce"');
   svg+=seg([sx,sy-30],[sx,sy+30],cyan,'stroke-width="4"');
-  svg+=text(sx, sy+48, '試料', 'text-anchor="middle" style="font-size:11px;fill:#a8bbce"');
+  svg+=text(sx, sy+48, T('試料'), 'text-anchor="middle" style="font-size:11px;fill:#a8bbce"');
   svg+=seg([sx,sy],[dx,dy],gold,'stroke-width="2.5"');
   let small=''; for(let a=0;a<=q0.scanX;a+=3){ const px=sx+40*Math.cos(a*Math.PI/180), py=sy-40*Math.sin(a*Math.PI/180); small+=(a?'L':'M')+px.toFixed(1)+' '+py.toFixed(1); }
   svg+=path(small,muted,1.2);
   svg+=text(sx+54, sy-16, '2θ', 'style="font-size:12px;fill:#eaf6ff"');
   svg+=`<g transform="translate(${dx.toFixed(1)} ${dy.toFixed(1)}) rotate(${(-q0.scanX).toFixed(1)})"><rect x="-12" y="-6" width="24" height="12" fill="#b5a1ff" stroke="#0b1421" stroke-width="1"/></g>`;
-  svg+=text(dx, dy-14, '検出器', 'text-anchor="middle" style="font-size:11px;fill:#a8bbce"');
-  svg+=text(10, 16, `検出器の角度 2θ = ${q0.scanX.toFixed(1)}°`, 'style="font-size:12px;fill:#a8bbce"');
+  svg+=text(dx, dy-14, T('検出器'), 'text-anchor="middle" style="font-size:11px;fill:#a8bbce"');
+  svg+=text(10, 16, T('検出器の角度 2θ = {0}°', q0.scanX.toFixed(1)), 'style="font-size:12px;fill:#a8bbce"');
   el.innerHTML=svg;
  }
  function q0Plot(){
@@ -61,11 +62,11 @@
   const sc=pkMax>1e-9?1/pkMax:1;
   const xx=x=>left+(x-range[0])/(range[1]-range[0])*(right-left), yy=v=>bottom-v/ymax*(bottom-top);
   let svg=`<defs><clipPath id="q0-clip"><rect x="${left}" y="${top}" width="${right-left}" height="${bottom-top}"/></clipPath></defs>`;
-  svg+=text(left,15,'相対強度','style="font-size:12px;fill:#a8bbce"');
+  svg+=text(left,15,T('相対強度'),'style="font-size:12px;fill:#a8bbce"');
   for(const v of [0,.5,1]){ svg+=seg([left,yy(v)],[right,yy(v)],lineC)+text(left-7,yy(v)+4,v.toFixed(1),'text-anchor="end" style="font-size:12px"'); }
   for(const t of [20,40,60,80]) svg+=text(xx(t),bottom+19,String(t),'text-anchor="middle" style="font-size:12px"');
-  svg+=text((left+right)/2,h-2,'検出器の角度 2θ（°）','text-anchor="middle" style="font-size:12px"');
-  svg+=text(right,15,q0samples[q0.sample].label,'text-anchor="end" style="font-size:12px;fill:#a8bbce"');
+  svg+=text((left+right)/2,h-2,T('検出器の角度 2θ（°）'),'text-anchor="middle" style="font-size:12px"');
+  svg+=text(right,15,T(q0samples[q0.sample].label),'text-anchor="end" style="font-size:12px;fill:#a8bbce"');
   svg+='<g clip-path="url(#q0-clip)">';
   if(q0.trace){
    let d=''; for(const pt of q0.trace){ if(pt[0]>q0.scanX+1e-9) break; d+=(d?'L':'M')+xx(pt[0]).toFixed(1)+' '+yy(pt[1]*sc).toFixed(1); }
@@ -74,7 +75,7 @@
    /* No dots on the peak tops (the user's ruling): the curve
       alone carries the peaks, here and in the resident chart. */
   } else {
-   svg+=text((left+right)/2,(top+bottom)/2,'まだ測っていません','text-anchor="middle" style="font-size:13px;fill:#a8bbce"');
+   svg+=text((left+right)/2,(top+bottom)/2,T('まだ測っていません'),'text-anchor="middle" style="font-size:13px;fill:#a8bbce"');
   }
   svg+='</g>';
   el.innerHTML=svg;
@@ -84,9 +85,9 @@
   if(q0.phase==='scanning') return;
   q0.sample=key; q0.phase='idle'; q0.scanX=15; q0.trace=null; q0.peaks=q0samples[key].peaks();
   document.querySelectorAll('[data-q0-sample]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.q0Sample===key));
-  $('q0-sample-note').textContent=q0samples[key].note;
-  $('q0-start').textContent='測定スタート';
-  $('q0-status').innerHTML='「測定スタート」を押すと、検出器が角度を掃いて、パターンが育っていきます。';
+  $('q0-sample-note').textContent=T(q0samples[key].note);
+  $('q0-start').textContent=T('測定スタート');
+  $('q0-status').innerHTML=T('「測定スタート」を押すと、検出器が角度を掃いて、パターンが育っていきます。');
   q0Render();
   if(window.Q0Three)Q0Three.setSample(key);
  }
@@ -94,10 +95,10 @@
   q0.phase='done'; q0.scanX=90;
   const sk=$('q0-skip'); if(sk) sk.hidden=true;
   const n=q0.peaks.filter(g=>g.area>1e-6).length;
-  const btn=$('q0-start'); btn.disabled=false; btn.textContent='もう一度測る';
+  const btn=$('q0-start'); btn.disabled=false; btn.textContent=T('もう一度測る');
   document.querySelectorAll('[data-q0-sample]').forEach(b=>b.disabled=false);
   if(window.Q0Three)Q0Three.setScanBusy(false);
-  $('q0-status').innerHTML=`測り終わった。<strong>${q0samples[q0.sample].label}</strong> のピークは <strong>${n} 本</strong>。この図が、このページでほどいていく題材です。`;
+  $('q0-status').innerHTML=T('測り終わった。<strong>{0}</strong> のピークは <strong>{1} 本</strong>。この図が、このページでほどいていく題材です。', T(q0samples[q0.sample].label), n);
   q0Render();
   window.dispatchEvent(new CustomEvent('q0-measured'));
  }
@@ -106,7 +107,7 @@
   if(window.Q0Three&&Q0Three.isDiving()) return;
   q0BuildTrace(); q0.seed+=13; q0.phase='scanning'; q0.scanX=15;
   const sk=$('q0-skip'); if(sk) sk.hidden=false;
-  const btn=$('q0-start'); btn.disabled=true; btn.textContent='測定中…';
+  const btn=$('q0-start'); btn.disabled=true; btn.textContent=T('測定中…');
   document.querySelectorAll('[data-q0-sample]').forEach(b=>b.disabled=true);
   if(window.Q0Three)Q0Three.setScanBusy(true);
   if(matchMedia('(prefers-reduced-motion: reduce)').matches){ q0Finish(); return; }
@@ -114,7 +115,7 @@
   (function step(now){
    if(q0.phase!=='scanning') return;
    const p=Math.min(1,(now-t0)/DUR); q0.scanX=15+75*p;
-   $('q0-status').innerHTML=`測定中… 検出器は 2θ = <strong>${q0.scanX.toFixed(1)}°</strong> を走査中`;
+   $('q0-status').innerHTML=T('測定中… 検出器は 2θ = <strong>{0}°</strong> を走査中', q0.scanX.toFixed(1));
    q0Render();
    if(p<1) requestAnimationFrame(step); else q0Finish();
   })(t0);
@@ -205,7 +206,7 @@
       the note itself is the marker — as a count against the
       Cu baseline, never as family names (the user's ruling). */
    const out6=q6OutOfRange();
-   if(out6.total) topNotes=[`銅のとき見えていた ${out6.base} 本のうち、${out6.total} 本が測定範囲外`];
+   if(out6.total) topNotes=[T('銅のとき見えていた {0} 本のうち、{1} 本が測定範囲外', out6.base, out6.total)];
   }
   const xx=x=>left+(x-range[0])/(range[1]-range[0])*(right-left), yy=v=>bottom-v/ymax*(bottom-top);
   let svg='';
@@ -228,7 +229,7 @@
   if(live && miniQ==='q1'){
    let d=''; for(const p of live){ d+=(d?'L':'M')+xx(p[0]).toFixed(1)+' '+yy(p[1]).toFixed(1); }
    svg+=path(d,violet,1.8);
-   svg+=text(left+2,top+9,`縦軸 最大 ${ymax<2?ymax.toFixed(2):ymax.toFixed(1)}`,'style="font-size:9px;fill:#a8bbce"');
+   svg+=text(left+2,top+9,T('縦軸 最大 {0}', ymax<2?ymax.toFixed(2):ymax.toFixed(1)),'style="font-size:9px;fill:#a8bbce"');
   } else if(live){
    if(ghost){ let gd=''; for(let i=0;i<=1200;i++){ const x=range[0]+(range[1]-range[0])*i/1200; gd+=(i?'L':'M')+xx(x).toFixed(1)+' '+yy(XRD.intensity(x,ghost)).toFixed(1); }
     svg+=path(gd,grey,1.2,'stroke-dasharray="4 3" opacity=".65"'); }
@@ -253,7 +254,7 @@
    svg+=seg([xx(x),top],[xx(x),bottom],gold,'stroke-dasharray="3 3" opacity=".9"'); }
   for(const x of dead){ if(x<range[0]||x>range[1]) continue;
    svg+=seg([xx(x),top+4],[xx(x),bottom], grey, 'stroke-dasharray="3 5" opacity=".75"');
-   svg+=text(xx(x),top+13,'消',`text-anchor="middle" style="font-size:12px;font-weight:700;fill:#d7e5f2"`); }
+   svg+=text(xx(x),top+13,T('消'),`text-anchor="middle" style="font-size:12px;font-weight:700;fill:#d7e5f2"`); }
   for(const x of crosses){ if(x<range[0]||x>range[1]) continue;
    const cx=xx(x);
    svg+=seg([cx-3.4,bottom-10.4],[cx+3.4,bottom-3.6],gold,'stroke-width="1.8"')+seg([cx-3.4,bottom-3.6],[cx+3.4,bottom-10.4],gold,'stroke-width="1.8"'); }
@@ -265,14 +266,14 @@
      drop the fixation on the one title — each scene's chart
      gets the honest name of what it shows). */
   const titleEl=document.querySelector('#qchart-wrap .section-label span');
-  if(titleEl) titleEl.textContent=miniQ==='q2'?'紹介する面の組のピーク':miniQ==='q4'?'ピークの高さ':'最初に測ったチャート';
-  el.setAttribute('aria-label', miniQ==='q2'
+  if(titleEl) titleEl.textContent=T(miniQ==='q2'?'紹介する面の組のピーク':miniQ==='q4'?'ピークの高さ':'最初に測ったチャート');
+  el.setAttribute('aria-label', T(miniQ==='q2'
    ? '面の組6つのピークを並べたチャート。どの組のピークもここに出て、選んでいる組は金色'
    : miniQ==='q4'
    ? 'ピークの高さのチャート。灰色の破線は、この場面の基準（全部の原子がそろった状態）の高さ'
-   : '最初に測ったチャート。いまの場面で触っている角度やピークが、このチャートの上で対応づく');
+   : '最初に測ったチャート。いまの場面で触っている角度やピークが、このチャートの上で対応づく'));
   const note=$('qchart-note');
-  if(note) note.textContent=(miniQ==='q2'||miniQ==='q4')?chartNotes[miniQ]:(!q0.trace?'まだ測っていません（計算上の形）':((typeof chartNotes!=='undefined'&&chartNotes&&chartNotes[miniQ])||'いま触っている所が対応づきます'));
+  if(note) note.textContent=T((miniQ==='q2'||miniQ==='q4')?chartNotes[miniQ]:(!q0.trace?'まだ測っていません（計算上の形）':((typeof chartNotes!=='undefined'&&chartNotes&&chartNotes[miniQ])||'いま触っている所が対応づきます')));
  }
  if($('qchart-mini')){
   new ResizeObserver(()=>miniChart()).observe($('qchart-wrap'));
@@ -311,8 +312,8 @@
     svg+=seg([14,py],[w-14,py],'#3d5a76','stroke-width="1.6"');
     for(let x=24;x<w-16;x+=34) svg+=`<circle cx="${x}" cy="${py}" r="4.4" fill="${cyan}"/>`;
   }
-  svg+=text(16,y1-10,'上の面','style="font-size:12px;fill:#a8bbce"');
-  svg+=text(16,y1+dPx+22,'下の面','style="font-size:12px;fill:#a8bbce"');
+  svg+=text(16,y1-10,T('上の面'),'style="font-size:12px;fill:#a8bbce"');
+  svg+=text(16,y1+dPx+22,T('下の面'),'style="font-size:12px;fill:#a8bbce"');
   // d bracket
   const bx=w-30; svg+=seg([bx,y1],[bx,y1+dPx],gold,'stroke-width="2"')+seg([bx-5,y1],[bx+5,y1],gold)+seg([bx-5,y1+dPx],[bx+5,y1+dPx],gold);
   svg+=text(bx-8,y1+dPx/2+4,`d = ${q1.d.toFixed(2)} Å`,'text-anchor="end" style="fill:#ffc66b"');
@@ -342,10 +343,10 @@
   svg+=wave(S1,inn,0,Lin,cyan)+wave(A,out,Lin,Sout,cyan);
   svg+=wave(S2,inn,0,Lin+dPx*s,muted)+wave(B,out,Lin+dPx*s,Sout+dPx*s,gold);
   svg+=`<circle cx="${A[0]}" cy="${A[1]}" r="4" fill="${gold}"/><circle cx="${B[0]}" cy="${B[1]}" r="4" fill="${gold}"/>`;
-  svg+=text(S1[0]+2,S1[1]-12,'入射X線','style="font-size:12px;fill:#a8bbce"');
-  svg+=text(E1[0]-4,E1[1]-14,'検出器へ','text-anchor="end" style="font-size:12px;fill:#a8bbce"');
+  svg+=text(S1[0]+2,S1[1]-12,T('入射X線'),'style="font-size:12px;fill:#a8bbce"');
+  svg+=text(E1[0]-4,E1[1]-14,T('検出器へ'),'text-anchor="end" style="font-size:12px;fill:#a8bbce"');
   const dw=TOYS.detourWaves(q1.d,q1.twoTheta);
-  svg+=text(B[0]+14,B[1]+34,`紫の遠回り = ${dw.toFixed(2)} 波長（目盛り1つ = 1波長）`,'style="font-size:12px;fill:#b5a1ff"');
+  svg+=text(B[0]+14,B[1]+34,T('紫の遠回り = {0} 波長（目盛り1つ = 1波長）', dw.toFixed(2)),'style="font-size:12px;fill:#b5a1ff"');
   el.innerHTML=svg;
  }
  function q1Detector(){
@@ -358,12 +359,12 @@
   const k=h/196, Y=v=>Math.round(v*k);
   const row=(y,phase,amp,color,label,width)=>{ let d=''; for(let i=0;i<=160;i++){ const u=i/160, ph=u*4*Math.PI+phase-q1.time; d+=(i?'L':'M')+(left+u*span)+' '+(y-amp*Math.sin(ph)); }
     return text(0,y+4,label,'style="font-size:12px"')+seg([left,y],[right,y],lineC)+path(d,color,width||2); };
-  let svg=row(Y(34),0,13*k,cyan,'上の面の波');
-  svg+=row(Y(86),-2*Math.PI*dw,13*k,gold,'下の面の波');
+  let svg=row(Y(34),0,13*k,cyan,T('上の面の波'));
+  svg+=row(Y(86),-2*Math.PI*dw,13*k,gold,T('下の面の波'));
   const aligned=sum.amplitude>0.97, cancelled=sum.amplitude<0.05;
   svg+=seg([0,Y(128)],[w,Y(128)],lineC);
-  svg+=row(Y(152),0,26*k*sum.amplitude,aligned?gold:violet,'合計',3);
-  svg+=text(right,h-4,aligned?'山と山がそろった':cancelled?'山と谷で打ち消し合った':'山がずれている','text-anchor="end" style="font-size:12px;fill:#a8bbce"');
+  svg+=row(Y(152),0,26*k*sum.amplitude,aligned?gold:violet,T('合計'),3);
+  svg+=text(right,h-4,T(aligned?'山と山がそろった':cancelled?'山と谷で打ち消し合った':'山がずれている'),'text-anchor="end" style="font-size:12px;fill:#a8bbce"');
   el.innerHTML=svg;
   /* The same angle, seen by the whole stack of layers: the coherent sum
      over N layers (TOYS.stackIntensity, peak = 1) scaled by (N/6)^2 —
@@ -371,7 +372,7 @@
      figure is quoted against the 6-layer peak = 100%. */
   const offs=TOYS.planeOffsets(q1.layers, q1.d, q1.jitter, 1234);
   const stackPct=Math.round(TOYS.stackIntensity(q1.twoTheta, offs)*(q1.layers/6)**2*100);
-  $('q1-read').innerHTML=`道のり差 <strong>${dw.toFixed(2)} 波長</strong> ／ 合成波の振幅 <strong>${Math.round(sum.amplitude*100)}%</strong> ／ 検出される強さ <strong>${Math.round(sum.intensity*100)}%</strong> ／ 層を <strong>${q1.layers} 枚</strong>重ねた結晶では、この角度の強さは <strong>${stackPct}%</strong>（6枚のピークを100%として）`;
+  $('q1-read').innerHTML=T('道のり差 <strong>{0} 波長</strong> ／ 合成波の振幅 <strong>{1}%</strong> ／ 検出される強さ <strong>{2}%</strong> ／ 層を <strong>{3} 枚</strong>重ねた結晶では、この角度の強さは <strong>{4}%</strong>（6枚のピークを100%として）', dw.toFixed(2), Math.round(sum.amplitude*100), Math.round(sum.intensity*100), q1.layers, stackPct);
   document.querySelector('.q1-receiver')?.classList.toggle('aligned', sum.intensity>0.94);
  }
  /* The whole stack's waves at the current angle: one row per layer,
@@ -407,16 +408,16 @@
    const cy=topPad+j*rowH+rowH/2;
    svg+=seg([left,cy],[right,cy],lineC);
    svg+=wave(cy,amp,phases[j]);
-   if(j===0) svg+=text(left-6,cy+3,'1枚目','text-anchor="end" style="font-size:10px;fill:#a8bbce"');
-   if(j===N-1&&N>1) svg+=text(left-6,cy+3,N+'枚目','text-anchor="end" style="font-size:10px;fill:#a8bbce"');
+   if(j===0) svg+=text(left-6,cy+3,T('1枚目'),'text-anchor="end" style="font-size:10px;fill:#a8bbce"');
+   if(j===N-1&&N>1) svg+=text(left-6,cy+3,T('{0}枚目', N),'text-anchor="end" style="font-size:10px;fill:#a8bbce"');
   }
   const cyS=topPad+N*rowH+gap+sumHalf;
   svg+=seg([left,cyS],[right,cyS],lineC);
-  svg+=text(left-6,cyS+4,'合計','text-anchor="end" style="font-size:12px"');
+  svg+=text(left-6,cyS+4,T('合計'),'text-anchor="end" style="font-size:12px"');
   let d=''; for(let i=0;i<=160;i++){ const u=i/160; let s=0; for(const p of phases) s+=Math.sin(u*4*Math.PI+p-q1.time); d+=(i?'L':'M')+(left+u*span).toFixed(1)+' '+(cyS-sumHalf*s/N).toFixed(1); }
   svg+=path(d, frac>0.97?gold:violet, 2.4);
-  const state=frac>0.97?'山と山がそろった':frac<0.05?'山と谷で打ち消し合った':'山がずれている';
-  svg+=text(right,h-3,`${state} ／ 合計の強さ ${stackPct}%（6枚のピークを100%として）`,'text-anchor="end" style="font-size:11px;fill:#a8bbce"');
+  const state=T(frac>0.97?'山と山がそろった':frac<0.05?'山と谷で打ち消し合った':'山がずれている');
+  svg+=text(right,h-3,T('{0} ／ 合計の強さ {1}%（6枚のピークを100%として）', state, stackPct),'text-anchor="end" style="font-size:11px;fill:#a8bbce"');
   el.innerHTML=svg;
  }
  function q1StackNote(){
@@ -424,8 +425,8 @@
   const mx=Math.max(...pts.map(p=>p[1]))*(q1.layers/6)**2;
   const el=$('q1-stack-note'); if(!el) return;
   el.textContent = q1.jitter<=0.001
-   ? `層 ${q1.layers} 枚・乱れなし：そろう角度にだけ鋭いピークが立つ（下のチャートの紫の曲線）。ピークの高さは ${mx.toFixed(2)}（層6枚のときを1として）。`
-   : `層 ${q1.layers} 枚・乱れ ${Math.round(q1.jitter*100)}%：いちばん高い所でも ${mx.toFixed(2)}（層6枚のときを1として）。そろう角度が定まらず、ピークがなだらかになる。`;
+   ? T('層 {0} 枚・乱れなし：そろう角度にだけ鋭いピークが立つ（下のチャートの紫の曲線）。ピークの高さは {1}（層6枚のときを1として）。', q1.layers, mx.toFixed(2))
+   : T('層 {0} 枚・乱れ {1}%：いちばん高い所でも {2}（層6枚のときを1として）。そろう角度が定まらず、ピークがなだらかになる。', q1.layers, Math.round(q1.jitter*100), mx.toFixed(2));
  }
  function q1Stage(){ if(window.Stage3D) Stage3D.q1({d:q1.d, planes:q1.layers, jitter:q1.jitter, twoTheta:q1.twoTheta});
   /* The landed Q0 view is Q1's stage now: its rays, detector angle
@@ -436,7 +437,7 @@
   if(window.Q0Three&&Q0Three.q1) Q0Three.q1({d:q1.d, twoTheta:q1.twoTheta, layers:q1.layers, jitter:q1.jitter}); }
  function q1Render(){ q1Scene(); q1Detector(); q1Waves(); q1StackNote(); q1Stage(); miniChart('q1');
   $('q1-ang-value').textContent=q1.twoTheta.toFixed(2)+'°';
-  $('q1-layers-value').textContent=q1.layers+' 枚';
+  $('q1-layers-value').textContent=T('{0} 枚', q1.layers);
   $('q1-jitter-value').textContent=Math.round(q1.jitter*100)+'%';
  }
  if($('q1-ang')){
@@ -512,8 +513,8 @@
   const a1=project([1,1,1]), b1=project(n.map(v=>1+v/q));
   svg+=seg(a1,b1,gold,'stroke-width="4"');
   for(const p of [a1,b1]) svg+=`<circle cx="${p[0]}" cy="${p[1]}" r="3.6" fill="${gold}"/>`;
-  svg+=text(w/2,20,`(${q2.name}) の平行な2枚`,'text-anchor="middle"');
-  svg+=text(w/2,h-6,`面間隔 d = ${q2.d.toFixed(2)} Å`,'text-anchor="middle"');
+  svg+=text(w/2,20,T('({0}) の平行な2枚', q2.name),'text-anchor="middle"');
+  svg+=text(w/2,h-6,T('面間隔 d = {0} Å', q2.d.toFixed(2)),'text-anchor="middle"');
   for(let axis=0;axis<3;axis++){
    const end=[0,0,0]; end[axis]=extent*1.15;
    const a=project([0,0,0]), b=project(end), color=[cyan,'#b5a1ff',gold][axis];
@@ -530,9 +531,9 @@
   if($('q2') && $('q2').hidden) return;
   document.querySelectorAll('[data-plane2]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.plane2===q2.name));
   const ang=q2Angle();
-  let msg=`<strong>(${q2.name})</strong> の間隔 d = <strong>${q2.d.toFixed(2)} Å</strong> → 波がそろう角度 2θ = <strong>${Number.isFinite(ang)?ang.toFixed(2)+'°':'—'}</strong>。`;
-  msg+=` これは入口で測った結晶（a = 4 Å）での間隔そのもの。`;
-  if(q2.name==='101'||q2.name==='110') msg+=` 立方晶では (101) と (110) は面の向きが違っても間隔 d が同じになるので、ピークは同じ位置に重なる。`;
+  let msg=T('<strong>({0})</strong> の間隔 d = <strong>{1} Å</strong> → 波がそろう角度 2θ = <strong>{2}</strong>。', q2.name, q2.d.toFixed(2), Number.isFinite(ang)?ang.toFixed(2)+'°':'—');
+  msg+=T(' これは入口で測った結晶（a = 4 Å）での間隔そのもの。');
+  if(q2.name==='101'||q2.name==='110') msg+=T(' 立方晶では (101) と (110) は面の向きが違っても間隔 d が同じになるので、ピークは同じ位置に重なる。');
   $('q2-read').innerHTML=msg;
   q2Cube();
   if(window.Stage3D){
@@ -552,6 +553,15 @@
   $('q2-reset').onclick=()=>q2Select('101');
   new ResizeObserver(()=>{ if(!$('q2').hidden) q2Render(); }).observe($('q2'));
   window.addEventListener('resize', ()=>{ if(!$('q2').hidden) q2Render(); });
+ if(window.I18N) I18N.onChange(()=>{ q0Render();
+  /* The Q0 button / status / sample note are set on state changes, not
+     by q0Render — re-apply them for the current phase. */
+  const sb=$('q0-start'); if(sb) sb.textContent=q0.phase==='done'?T('もう一度測る'):q0.phase==='scanning'?T('測定中…'):T('測定スタート');
+  const sn=$('q0-sample-note'); if(sn) sn.textContent=T(q0samples[q0.sample].note);
+  const st=$('q0-status');
+  if(st&&q0.phase==='idle') st.innerHTML=T('「測定スタート」を押すと、検出器が角度を掃いて、パターンが育っていきます。');
+  if(st&&q0.phase==='done'){ const n=q0.peaks.filter(g=>g.area>1e-6).length; st.innerHTML=T('測り終わった。<strong>{0}</strong> のピークは <strong>{1} 本</strong>。この図が、このページでほどいていく題材です。', T(q0samples[q0.sample].label), n); }
+  if(!$('q1').hidden) q1Render(); if(!$('q2').hidden) q2Render(); if(!$('q4').hidden) q4Render(false); if(!$('q8').hidden) q8Render(); if(!$('q6').hidden) q6Render(); });
   q2Select('101');
  }
 
@@ -601,15 +611,15 @@
  const q4={ levels:Q4BASE.slice() };
  function q4IsBase(){ return q4.levels.every(v=>v===0); }
  function q4ReadText(){
-  if(q4IsBase()) return '全部の原子が「小」でそろっている（この場面の基準）。いまの高さは、27個の原子の波が、面の組ごとに強め合った結果。舞台の原子をクリックすると、その原子の電子の多さが「大」と「小」で切り替わる。';
+  if(q4IsBase()) return T('全部の原子が「小」でそろっている（この場面の基準）。いまの高さは、27個の原子の波が、面の組ごとに強め合った結果。舞台の原子をクリックすると、その原子の電子の多さが「大」と「小」で切り替わる。');
   const pat=q4Pattern(q4.levels);
   const parts=[];
   const dead=pat.filter(g=>g.ratio<0.005);
-  if(dead.length) parts.push('<strong>('+dead.map(g=>g.labels[0]).join(')・(')+')</strong> は、27個の波の合計がちょうど打ち消し合って、ピークが消えた ― 次の場面の「消えるピーク」と同じ仕組み。');
+  if(dead.length) parts.push(T('<strong>({0})</strong> は、27個の波の合計がちょうど打ち消し合って、ピークが消えた ― 次の場面の「消えるピーク」と同じ仕組み。', dead.map(g=>g.labels[0]).join(')・(')));
   const ratios=pat.map(g=>g.ratio);
   const uniform=ratios.every(r=>Math.abs(r-ratios[0])<0.01);
-  if(uniform && ratios[0]>1.005) parts.push('全部の原子がそろって大きくなったので、ピーク全体の高さがそろって上がった。');
-  else if(uniform && ratios[0]<0.995) parts.push('全部の原子がそろって小さくなったので、ピーク全体の高さがそろって下がった。');
+  if(uniform && ratios[0]>1.005) parts.push(T('全部の原子がそろって大きくなったので、ピーク全体の高さがそろって上がった。'));
+  else if(uniform && ratios[0]<0.995) parts.push(T('全部の原子がそろって小さくなったので、ピーク全体の高さがそろって下がった。'));
   else {
    const up=pat.filter(g=>g.ratio>=0.005).reduce((a,g)=>g.ratio>(a?a.ratio:-1)?g:a,null);
    const dn=pat.filter(g=>g.ratio>=0.005).reduce((a,g)=>g.ratio<(a?a.ratio:9)?g:a,null);
@@ -617,20 +627,20 @@
    /* Big ratios read as multiples, not percents (x81 is not
       "8100%" to a learner's eye); small ones stay percents, so
       the existing presets' readouts are unchanged. */
-   const fmtR=r=>r>=2?('約'+(Math.round(r*10)/10)+'倍'):Math.round(r*100)+'%';
-   if(up && up.ratio>1.02) seg.push('('+up.labels[0]+') は基準の '+fmtR(up.ratio)+' まで上がり');
-   if(dn && dn.ratio<0.98) seg.push('('+dn.labels[0]+') は '+fmtR(dn.ratio)+' まで下がった');
-   if(seg.length) parts.push('電子の量を変えた原子の波が、面の組ごとに強め合ったり弱め合ったりして、'+seg.join('、')+'。');
-   else parts.push('高さの出入りが小さい組み合わせ。原子をもう何個か変えてみると、差が見えてくる。');
+   const fmtR=r=>r>=2?T('約{0}倍', Math.round(r*10)/10):Math.round(r*100)+'%';
+   if(up && up.ratio>1.02) seg.push(T('({0}) は基準の {1} まで上がり', up.labels[0], fmtR(up.ratio)));
+   if(dn && dn.ratio<0.98) seg.push(T('({0}) は {1} まで下がった', dn.labels[0], fmtR(dn.ratio)));
+   if(seg.length) parts.push(T('電子の量を変えた原子の波が、面の組ごとに強め合ったり弱め合ったりして、{0}。', seg.join(T('、'))));
+   else parts.push(T('高さの出入りが小さい組み合わせ。原子をもう何個か変えてみると、差が見えてくる。'));
   }
-  parts.push('位置は1つも動いていない。');
+  parts.push(T('位置は1つも動いていない。'));
   return parts.join('');
  }
  function q4Render(pushStage=true){
   miniChart('q4');
   const counts=[0,0]; q4.levels.forEach(v=>counts[v]++);
   const cnt=$('q4-count');
-  if(cnt) cnt.textContent='大 '+counts[1]+'個 ・ 小 '+counts[0]+'個';
+  if(cnt) cnt.textContent=T('大 {0}個 ・ 小 {1}個', counts[1], counts[0]);
   const rd=$('q4-read');
   if(rd) rd.innerHTML=q4ReadText();
   if(pushStage && window.Stage3D) Stage3D.q4({a:4, center:0, levels:q4.levels.slice()});
@@ -668,10 +678,10 @@
   const left=86,right=w-12,span=right-left, c=q8.center;
   const row=(y,amp,phase,color,label)=>{ let d=''; for(let i=0;i<=160;i++){ const u=i/160; d+=(i?'L':'M')+(left+u*span).toFixed(1)+' '+(y-amp*Math.sin(u*4*Math.PI+phase)).toFixed(1); }
    return text(0,y+4,label,'style="font-size:12px"')+seg([left,y],[right,y],lineC)+path(d,color,2); };
-  let svg=row(h*0.22,13,0,cyan,'角の原子の波');
-  svg+=row(h*0.52,13*c,Math.PI,gold,'中央の原子の波');
-  svg+=row(h*0.82,13*Math.abs(1-c),0,violet,'足した波');
-  svg+=text(right,h-4, c>=0.999?'山と谷が重なって、合計はゼロ':c<=0.001?'中央は空。角の原子の波だけが届く':'中央の波が育つほど、合計は弱まる','text-anchor="end" style="font-size:12px;fill:#a8bbce"');
+  let svg=row(h*0.22,13,0,cyan,T('角の原子の波'));
+  svg+=row(h*0.52,13*c,Math.PI,gold,T('中央の原子の波'));
+  svg+=row(h*0.82,13*Math.abs(1-c),0,violet,T('足した波'));
+  svg+=text(right,h-4, T(c>=0.999?'山と谷が重なって、合計はゼロ':c<=0.001?'中央は空。角の原子の波だけが届く':'中央の波が育つほど、合計は弱まる'),'text-anchor="end" style="font-size:12px;fill:#a8bbce"');
   el.innerHTML=svg;
  }
  function q8Render(){
@@ -679,9 +689,9 @@
   q8Waves(); miniChart('q8');
   $('q8-center-value').textContent=Math.round(q8.center*100)+'%';
   $('q8-read').innerHTML = q8.center>=0.999
-   ? '中央にも原子が入った。<strong>(100) のピークが消えた</strong>（下のチャートの灰色の破線と「消」）。(110) など、ずれが1波長ぶんになる組は残っている。位置は動いていない。'
-   : q8.center>0.001 ? `中央に原子が入りかけている（${Math.round(q8.center*100)}%）。(100) の波の合計が弱まり、ピークが下がっていく。`
-   : '中央は空。(100) のピークは通常どおり出る。中央に原子を入れていくと、どうなるか。';
+   ? T('中央にも原子が入った。<strong>(100) のピークが消えた</strong>（下のチャートの灰色の破線と「消」）。(110) など、ずれが1波長ぶんになる組は残っている。位置は動いていない。')
+   : q8.center>0.001 ? T('中央に原子が入りかけている（{0}%）。(100) の波の合計が弱まり、ピークが下がっていく。', Math.round(q8.center*100))
+   : T('中央は空。(100) のピークは通常どおり出る。中央に原子を入れていくと、どうなるか。');
   if(window.Stage3D && Stage3D.q8) Stage3D.q8({a:4, center:q8.center});
  }
  if($('q8-center')){
@@ -775,19 +785,19 @@
   const lamEl=$('q6-lam'); if(lamEl && Math.abs(+lamEl.value-lam)>1e-9) lamEl.value=lam;
   const lamVal=$('q6-lam-value'); if(lamVal) lamVal.textContent=lam.toFixed(3)+' Å';
   let msg= q6.src==='custom'
-   ? `波長 λ = <strong>${lam.toFixed(4)} Å</strong>（自分で合わせた波長）。`
-   : `<strong>${q6srcs[q6.src].label}</strong>（波長 λ = <strong>${lam.toFixed(4)} Å</strong>）。`;
-  msg+=`ピークは <strong>${peaks.length} 本</strong>、最初のピークは <strong>${first?first.x.toFixed(2)+'°':'—'}</strong>`;
-  msg+= Math.abs(lam-q6srcs.cu.lam)<1e-9 ? '。これが入口で測ったときの線源。'
-   : `。銅のとき（${firstCu?firstCu.x.toFixed(2)+'°':''}）と比べて、全体が${first&&firstCu&&first.x>firstCu.x?'高角度':'低角度'}側へ動いた。結晶は変えていない。`;
+   ? T('波長 λ = <strong>{0} Å</strong>（自分で合わせた波長）。', lam.toFixed(4))
+   : T('<strong>{0}</strong>（波長 λ = <strong>{1} Å</strong>）。', T(q6srcs[q6.src].label), lam.toFixed(4));
+  msg+=T('ピークは <strong>{0} 本</strong>、最初のピークは <strong>{1}</strong>', peaks.length, first?first.x.toFixed(2)+'°':'—');
+  msg+= Math.abs(lam-q6srcs.cu.lam)<1e-9 ? T('。これが入口で測ったときの線源。')
+   : T('。銅のとき（{0}）と比べて、全体が{1}側へ動いた。結晶は変えていない。', firstCu?firstCu.x.toFixed(2)+'°':'', T(first&&firstCu&&first.x>firstCu.x?'高角度':'低角度'));
   const out=q6OutOfRange();
-  msg+=` このチャートで見られる範囲は、2θ が <strong>${Q6SPAN[0]}° から ${Q6SPAN[1]}°</strong> まで。`;
+  msg+=T(' このチャートで見られる範囲は、2θ が <strong>{0}° から {1}°</strong> まで。', Q6SPAN[0], Q6SPAN[1]);
   if(out.total){
    const why=[];
-   if(out.noRefl) why.push(`<strong>${out.noRefl} 本</strong>は、λ が面の間隔の2倍を超えて、反射そのものが起きない`);
-   if(out.pastHigh) why.push(`<strong>${out.pastHigh} 本</strong>は、反射はするけれど、そろう角度が ${Q6SPAN[1]}° を超えた`);
-   if(out.pastLow) why.push(`<strong>${out.pastLow} 本</strong>は、そろう角度が ${Q6SPAN[0]}° より小さい`);
-   msg+=` 銅のとき見えていた <strong>${out.base} 本</strong>のピークのうち、<strong>${out.total} 本</strong>が測定範囲外になった。${why.join('。')}。`;
+   if(out.noRefl) why.push(T('<strong>{0} 本</strong>は、λ が面の間隔の2倍を超えて、反射そのものが起きない', out.noRefl));
+   if(out.pastHigh) why.push(T('<strong>{0} 本</strong>は、反射はするけれど、そろう角度が {1}° を超えた', out.pastHigh, Q6SPAN[1]));
+   if(out.pastLow) why.push(T('<strong>{0} 本</strong>は、そろう角度が {1}° より小さい', out.pastLow, Q6SPAN[0]));
+   msg+=T(' 銅のとき見えていた <strong>{0} 本</strong>のピークのうち、<strong>{1} 本</strong>が測定範囲外になった。{2}。', out.base, out.total, why.join(T('。')));
   }
   $('q6-read').innerHTML=msg;
   if(window.Stage3D && Stage3D.q6) Stage3D.q6({lambda:lam, srcLabel:q6.src==='custom'?('λ = '+lam.toFixed(2)+' Å'):(q6srcs[q6.src].short+' ・ '+lam.toFixed(2)+' Å')});

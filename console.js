@@ -16,6 +16,7 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
+  const T = window.T || ((s, ...a) => s.replace(/\{(\d+)\}/g, (m, i) => a[+i] === undefined ? m : String(a[+i])));
   const QS = ['q0', 'q1', 'q2', 'q4', 'q8', 'q6'];
   const consoleEl = $('console'), sub = $('console-sub'), main = $('console-main');
   if (!consoleEl || !sub || !main) return;
@@ -60,7 +61,7 @@
   const monitorsEl = document.querySelector('.console-monitors');
   const side = document.createElement('div');
   side.id = 'console-side';
-  side.setAttribute('aria-label', '入力カラム');
+  side.setAttribute('aria-label', T('入力カラム'));
   const sideBody = document.createElement('div');
   sideBody.className = 'side-body';
   const sideFoot = document.createElement('div');
@@ -304,14 +305,14 @@
       el.classList.toggle('ss-hide', !ssMatch(el.dataset.ss, st.step)));
     if (bandPanels[q]) bandPanels[q].querySelectorAll('[data-ss]').forEach(el =>
       el.classList.toggle('ss-hide', !ssMatch(el.dataset.ss, st.step)));
-    if (cfg.headTitle) cfg.headTitle.textContent = cfg.headings[st.step];
+    if (cfg.headTitle) cfg.headTitle.textContent = T(cfg.headings[st.step]);
     if (cfg.backBtn) cfg.backBtn.disabled = st.step === 0;
     const adv = cfg.advance;
     if (adv) {
       const last = st.step >= cfg.headings.length - 1;
       adv.hidden = last;
       if (!last) {
-        adv.textContent = '次へ：' + cfg.headings[st.step + 1] + ' →';
+        adv.textContent = T('次へ：') + T(cfg.headings[st.step + 1]) + ' →';
         adv.classList.add('primary');
       }
     }
@@ -333,7 +334,7 @@
     const back = document.createElement('button');
     back.type = 'button';
     back.className = 'substep-back';
-    back.textContent = '← 前のステップ';
+    back.textContent = T('← 前のステップ');
     back.disabled = true;
     back.addEventListener('click', () => {
       const st = subState[q];
@@ -453,7 +454,7 @@
     if (btn) {
       btn.classList.add('done');
       const label = btn.getAttribute('aria-label');
-      if (label && !label.includes('たどった')) btn.setAttribute('aria-label', label + '（たどった）');
+      if (label && !label.includes('たどった') && !label.includes('(visited)')) btn.setAttribute('aria-label', label + T('（たどった）'));
     }
   }
   /* Operating a scene's tools: range inputs fire 'input'; the
@@ -492,12 +493,12 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'answer-toggle';
-      btn.textContent = '答えを見る';
+      btn.textContent = T('答えを見る');
       btn.setAttribute('aria-expanded', 'false');
       btn.addEventListener('click', () => {
         const open = ans.hidden;
         ans.hidden = !open;
-        btn.textContent = open ? '答えを閉じる' : '答えを見る';
+        btn.textContent = open ? T('答えを閉じる') : T('答えを見る');
         btn.setAttribute('aria-expanded', String(open));
       });
       ans.parentNode.insertBefore(btn, ans);
@@ -601,10 +602,10 @@
       ariseEl.innerHTML = '';
       const k = document.createElement('span');
       k.className = 'arise-kicker';
-      k.textContent = '新しい問いが生まれた';
+      k.textContent = T('新しい問いが生まれた');
       const t = document.createElement('span');
       t.className = 'arise-text';
-      t.textContent = ARISE[nx];
+      t.textContent = T(ARISE[nx]);
       ariseEl.appendChild(k);
       ariseEl.appendChild(t);
     }
@@ -651,7 +652,7 @@
     diveCta = document.createElement('button');
     diveCta.type = 'button';
     diveCta.className = 'primary';
-    diveCta.textContent = '試料の中をのぞく';
+    diveCta.textContent = T('試料の中をのぞく');
     diveCta.hidden = true;
     diveCta.addEventListener('click', () => {
       if (window.Q0Three && diveBtn && !diveBtn.disabled) diveBtn.click();
@@ -753,7 +754,7 @@
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'next-scene-cta primary';
-      b.textContent = '次の問いへ →';
+      b.textContent = T('次の問いへ →');
       b.hidden = true;
       b.addEventListener('click', () => {
         const t = NEXT[q];
@@ -767,7 +768,7 @@
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'q0-backfwd';
-      b.textContent = '装置に戻る';
+      b.textContent = T('装置に戻る');
       b.hidden = true;
       b.addEventListener('click', () => { if (backBtn && !backBtn.disabled) backBtn.click(); });
       sidePanels[q].ctas.appendChild(b);
@@ -804,14 +805,34 @@
         b.className = 'qdot';
         b.dataset.q = q;
         b.setAttribute('aria-pressed', 'false');
-        b.setAttribute('aria-label', TITLES[q]);
+        b.setAttribute('aria-label', T(TITLES[q]));
       }
-      b.title = TITLES[q];
+      b.title = T(TITLES[q]);
       dotsWrap.appendChild(b);
     }
     paintDots();
   }
   const nowNum = $('qnow-num'), nowTitle = $('qnow-title');
+  if (window.I18N) I18N.onChange(() => {
+    document.querySelectorAll('.answer-toggle').forEach(b => {
+      b.textContent = b.getAttribute('aria-expanded') === 'true' ? T('答えを閉じる') : T('答えを見る');
+    });
+    document.querySelectorAll('.substep-back').forEach(b => { b.textContent = T('← 前のステップ'); });
+    document.querySelectorAll('.next-scene-cta').forEach(b => { b.textContent = T('次の問いへ →'); });
+    document.querySelectorAll('.q0-backfwd').forEach(b => { b.textContent = T('装置に戻る'); });
+    if (diveCta) diveCta.textContent = T('試料の中をのぞく');
+    document.querySelectorAll('#qrail [data-q]').forEach(b => {
+      const q = b.dataset.q;
+      if (TITLES[q]) {
+        const doneSuffix = b.classList.contains('done');
+        b.setAttribute('aria-label', T(TITLES[q]) + (doneSuffix ? T('（たどった）') : ''));
+        b.title = T(TITLES[q]);
+      }
+    });
+    applySubstep(current);
+    refreshArise();
+    select(current);
+  });
   const stageFailed = () => document.body.classList.contains('console-3d-failed');
   function select(q, opts) {
     if (!QS.includes(q) || !panels[q]) q = 'q0';
@@ -823,8 +844,8 @@
     visited.add(q);
     document.querySelectorAll('#qrail [data-q]').forEach(b =>
       b.setAttribute('aria-pressed', String(b.dataset.q === q)));
-    if (nowNum) nowNum.textContent = 'いまの場面';
-    if (nowTitle) nowTitle.textContent = TITLES[q];
+    if (nowNum) nowNum.textContent = T('いまの場面');
+    if (nowTitle) nowTitle.textContent = T(TITLES[q]);
     for (const id of QS) if (panels[id]) panels[id].hidden = id !== q;
     for (const id of QS) if (sidePanels[id]) {
       sidePanels[id].root.hidden = id !== q;

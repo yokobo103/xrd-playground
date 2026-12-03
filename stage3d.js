@@ -36,6 +36,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const XRD = window.XRD;
+const T = window.T || ((s, ...a) => s.replace(/\{(\d+)\}/g, (m, i) => a[+i] === undefined ? m : String(a[+i])));
 const TOYS = window.TOYS;
 
 let renderer = null;
@@ -53,7 +54,7 @@ if (renderer && XRD && document.querySelector('[data-stage-slot]')) {
 function init(renderer) {
   const container = document.createElement('div');
   container.id = 'stage3d';
-  container.innerHTML = '<div class="stage-chip" id="stage3d-chip">結晶の舞台</div><div class="stage-hint">ドラッグで回転</div>';
+  container.innerHTML = '<div class="stage-chip" id="stage3d-chip">' + T('結晶の舞台') + '</div><div class="stage-hint">' + T('ドラッグで回転') + '</div>';
   const chip = container.querySelector('#stage3d-chip');
   const hint = container.querySelector('.stage-hint');
   const slots = {};
@@ -279,10 +280,10 @@ function init(renderer) {
     cx2.textAlign = 'center';
     cx2.font = 'bold 64px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
     cx2.fillStyle = '#ffd166';
-    cx2.fillText(title || `(${name}) の平行な2枚`, 384, 84);
+    cx2.fillText(title || T('({0}) の平行な2枚', name), 384, 84);
     cx2.font = 'bold 58px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
     cx2.fillStyle = '#e8f1f8';
-    cx2.fillText(`面間隔 d = ${d.toFixed(2)} Å`, 384, 176);
+    cx2.fillText(T('面間隔 d = {0} Å', d.toFixed(2)), 384, 176);
     const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthTest: false }));
     spr.scale.set(2.6 * (ls / 0.62), 0.76 * (ls / 0.62), 1);
     spr.position.set(0, ls * 1.95 + (yOff || 0), 0);
@@ -820,7 +821,7 @@ function init(renderer) {
             else mat.opacity = MAT.cyan.opacity;
           } else addSheets(hkl, ls, MAT.faint);
         });
-        sheetGroup.add(familyLabel(s.name, XRD.spacing(a, ...hklOf(s.name)), ls, `(${s.name}) の面の組`));
+        sheetGroup.add(familyLabel(s.name, XRD.spacing(a, ...hklOf(s.name)), ls, T('({0}) の面の組', s.name)));
       } else if (mode === 'origin') {
         addSheets(hklOf(s.name), ls, MAT.gold);
         /* The words of the 2D figure live in the 3D too: which
@@ -831,8 +832,8 @@ function init(renderer) {
       }
       /* q5: bare lattice morph only */
     }
-    chip.textContent = CHIP[mode] || '結晶の舞台';
-    if (hint) hint.textContent = mode === 'q4' ? 'ドラッグで回転 ／ 原子をクリックすると電子の多さが変わる' : 'ドラッグで回転';
+    chip.textContent = T(CHIP[mode] || '結晶の舞台');
+    if (hint) hint.textContent = mode === 'q4' ? T('ドラッグで回転 ／ 原子をクリックすると電子の多さが変わる') : T('ドラッグで回転');
   }
 
   /* ---- host tracking: the console's main monitor is the permanent
@@ -925,6 +926,7 @@ function init(renderer) {
   }
 
   /* ---- public API ---- */
+  if (window.I18N) I18N.onChange(() => { rebuild(); });
   window.Stage3D = {
     show(q) { toMain(q); },
     q1(st) { Object.assign(S.q1, st); if (mode === 'q1') rebuild(); },

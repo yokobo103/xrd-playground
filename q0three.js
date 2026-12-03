@@ -17,6 +17,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const $ = id => document.getElementById(id);
+const T = window.T || ((s, ...a) => s.replace(/\{(\d+)\}/g, (m, i) => a[+i] === undefined ? m : String(a[+i])));
 const stage = $('q0-stage'), wrap = $('q0-3d');
 const statusEl = $('q0-status');
 const diveBtn = $('q0-dive'), backBtn = $('q0-back');
@@ -992,11 +993,11 @@ function init(renderer) {
   function lerpV(out, A, B, t) { out.set(A.x + (B.x - A.x) * t, A.y + (B.y - A.y) * t, A.z + (B.z - A.z) * t); }
   const _dp = new THREE.Vector3(), _dt = new THREE.Vector3();
   function scaleLabel(p) {
-    if (p < 0.16) return 'いまの深さ：装置 ― 数十 cm';
-    if (p < 0.36) return 'いまの深さ：試料面 ― mm';
-    if (p < 0.545) return 'いまの深さ：粉の粒 ― µm';
-    if (p < 0.82) return 'いまの深さ：結晶格子 ― nm';
-    return 'いまの深さ：面の間隔 ― Å';
+    if (p < 0.16) return T('いまの深さ：装置 ― 数十 cm');
+    if (p < 0.36) return T('いまの深さ：試料面 ― mm');
+    if (p < 0.545) return T('いまの深さ：粉の粒 ― µm');
+    if (p < 0.82) return T('いまの深さ：結晶格子 ― nm');
+    return T('いまの深さ：面の間隔 ― Å');
   }
   function setMeasureEnabled(on) {
     const start = $('q0-start');
@@ -1007,10 +1008,10 @@ function init(renderer) {
     const p = Math.min(1, (now - diveStart) / DIVE_MS);
     scaleChip.textContent = scaleLabel(p);
     if (statusEl) statusEl.textContent =
-      p < 0.30 ? '潜行中… 試料面に近づいています' :
-      p < 0.545 ? '潜行中… 粉の粒の中へ入っていきます' :
-      p < 0.86 ? '潜行中… 結晶格子が見えてきました' :
-                  '潜行中… 面の積み重なりに着地します';
+      p < 0.30 ? T('潜行中… 試料面に近づいています') :
+      p < 0.545 ? T('潜行中… 粉の粒の中へ入っていきます') :
+      p < 0.86 ? T('潜行中… 結晶格子が見えてきました') :
+                  T('潜行中… 面の積み重なりに着地します');
     if (!diveSwapped) {
       if (p < 0.30) { const t = segT(p, 0, 0.30); lerpV(_dp, K0.pos, K1.pos, t); lerpV(_dt, K0.tgt, K1.tgt, t); }
       else if (p < 0.50) { const t = segT(p, 0.30, 0.50); lerpV(_dp, K1.pos, K2.pos, t); lerpV(_dt, K1.tgt, K2.tgt, t); }
@@ -1038,7 +1039,7 @@ function init(renderer) {
   function applyLandedView() {
     landEl.style.display = 'block';
     scaleChip.style.display = 'block';
-    scaleChip.textContent = 'いまの深さ：面の間隔 ― Å';
+    scaleChip.textContent = T('いまの深さ：面の間隔 ― Å');
     backBtn.style.display = '';
     setMeasureEnabled(false);
     diveBtn.disabled = true;
@@ -1056,7 +1057,7 @@ function init(renderer) {
     viewState = 'micro';
     fadeEl.style.opacity = '0';
     applyLandedView();
-    if (statusEl) statusEl.textContent = '原子レベルに着地 — 格子をドラッグで少し回せます';
+    if (statusEl) statusEl.textContent = T('原子レベルに着地 — 格子をドラッグで少し回せます');
     buildMicroRays();
     /* Landing IS arriving in Q1: the console follows. */
     window.dispatchEvent(new CustomEvent('q0-landed'));
@@ -1107,7 +1108,7 @@ function init(renderer) {
       return;
     }
     diveStart = performance.now();
-    if (statusEl) statusEl.textContent = '潜行中… 試料面に近づいています';
+    if (statusEl) statusEl.textContent = T('潜行中… 試料面に近づいています');
   });
   /* Restore the device view — shared by the back button (after its
      fade) and by the console's instant exit (rail-selecting Q0). */
@@ -1127,7 +1128,7 @@ function init(renderer) {
     backBtn.disabled = false;
     setMeasureEnabled(true);
     diveBtn.disabled = scanBusy;
-    if (statusEl) statusEl.textContent = '装置ビューに戻りました';
+    if (statusEl) statusEl.textContent = T('装置ビューに戻りました');
     controls.enabled = true;
     refreshRayVisibility();
     /* Same guarantee as enterQ1: the restored device view is drawn
@@ -1201,6 +1202,11 @@ function init(renderer) {
     if (viewState === 'micro' && !rebuilt) buildMicroRays();
   }
   window.Q0Three = { setScan, setSample, setScanBusy, isDiving, q1, enterQ1, exitQ1 };
+  if (window.I18N) I18N.onChange(() => {
+    const lab = $('q0-inst-label'); if (lab) lab.textContent = T('装置（反射法・円形ホルダー）');
+    const sub = $('q0-inst-sub'); if (sub) sub.textContent = T('ドラッグで回せます／アームの動きはグラフと連動');
+    if (scaleChip.style.display !== 'none' && viewState === 'micro') scaleChip.textContent = T('いまの深さ：面の間隔 ― Å');
+  });
 
   /* ---------------- Resize + render loop (paused while the Q0 view is off-screen) ---------------- */
   function resize() {
@@ -1271,9 +1277,9 @@ function init(renderer) {
   const inst2d = $('q0-instrument');
   if (inst2d) inst2d.style.display = 'none';
   const lab = $('q0-inst-label');
-  if (lab) lab.textContent = '装置（反射法・円形ホルダー）';
+  if (lab) lab.textContent = T('装置（反射法・円形ホルダー）');
   const sub = $('q0-inst-sub');
-  if (sub) sub.textContent = 'ドラッグで回せます／アームの動きはグラフと連動';
+  if (sub) sub.textContent = T('ドラッグで回せます／アームの動きはグラフと連動');
   const pressed = document.querySelector('[data-q0-sample][aria-pressed="true"]');
   setSample(pressed ? pressed.dataset.q0Sample : 'salt');
   setScan(currentScan);
