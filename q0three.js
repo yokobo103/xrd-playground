@@ -1262,7 +1262,7 @@ function init(renderer) {
   const lab = $('q0-inst-label');
   if (lab) lab.textContent = '装置（反射法・円形ホルダー）';
   const sub = $('q0-inst-sub');
-  if (sub) sub.textContent = 'ドラッグで回せます／アームの動きは右のグラフと連動';
+  if (sub) sub.textContent = 'ドラッグで回せます／アームの動きはグラフと連動';
   const pressed = document.querySelector('[data-q0-sample][aria-pressed="true"]');
   setSample(pressed ? pressed.dataset.q0Sample : 'salt');
   setScan(currentScan);

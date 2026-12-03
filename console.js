@@ -906,6 +906,20 @@
   window.addEventListener('q0-landed', () => {
     if (!born.has('q1')) { born.add('q1'); paintDots(); }
     select('q1');
+    /* The dive is pressed wherever the flow CTA sits — on narrow
+       screens that can be far down the page, with the landed stage
+       far above the viewport, so the result of the press is not
+       visible where it happened. Bring the main monitor into view
+       in that case only: when the stage already intersects the
+       viewport (the desktop console, where it is always on screen),
+       do nothing. */
+    requestAnimationFrame(() => {
+      const main = $('console-main');
+      if (!main || typeof main.scrollIntoView !== 'function') return;
+      const r = main.getBoundingClientRect();
+      if (r.bottom > 0 && r.top < window.innerHeight) return;
+      main.scrollIntoView({ block: 'start' });
+    });
   });
   window.addEventListener('q0-returned', () => { if (current !== 'q0') select('q0'); });
   window.addEventListener('q0three-ready', () => select(current));
