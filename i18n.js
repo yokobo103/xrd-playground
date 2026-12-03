@@ -516,7 +516,28 @@
  "舞台：結晶格子と、中央の原子": "Stage: the crystal lattice and the centre atom",
  "({0}) の面の組": "The ({0}) set of planes",
  "そもそもピークって何なのか、という問いから1つずつ。触れる玩具で答えを確かめながら、粉末XRDの読み方をたどる入門ページ。": "Starting from the question “what is a peak, really?”, check one thing at a time. An introduction to reading powder XRD, following the answers with touchable toys.",
- "XRD（X線回折）の原理を触って学べるシミュレーションツール": "A simulation tool for learning the principles of XRD (X-ray diffraction) by touch"
+ "XRD（X線回折）の原理を触って学べるシミュレーションツール": "A simulation tool for learning the principles of XRD (X-ray diffraction) by touch",
+ "そもそもピークって何なのか": "What is a peak, really?",
+ "チャート": "Chart",
+ "リセット": "Reset",
+ "ピークが立つ角度にだけ、結晶からの強い散乱が集中している。": "Strong scattering from the crystal concentrates only at the angles where peaks stand.",
+ "層が増えるほど、ピークは高く、細くなる。": "The more layers, the higher and narrower the peak.",
+ "ピークは、結晶の規則正しさそのものを見ている。": "A peak is looking at the crystal's regularity itself.",
+ "間隔が狭いほど、そろう角度は大きくなる。": "The narrower the spacing, the larger the angle at which the waves align.",
+ "中央の原子の波が半周期ずれて打ち消し合うので、その組のピークだけが消える。": "The centre atom's wave arrives half a cycle out of step and cancels the others out, so only that family's peak vanishes.",
+ "ピークの角度は、結晶の間隔と、X線の波長の両方で決まる。": "A peak's angle is decided by both the crystal's spacing and the X-ray wavelength.",
+ "ピークとは、届いた波どうしが強め合った角度のこと。遠回りの区間にある目盛りで、「何波長分か」を数えられる。": "A peak is an angle where the arriving waves reinforce each other. The scale marks along the detour let you count how many wavelengths it spans.",
+ "乱れを上げると、面と面の間隔が1枚ごとにランダムにずれる。": "Raise the disorder, and the spacing between planes shifts at random from layer to layer.",
+ "面の組を切り替えると、舞台の2枚と間隔が変わる。間隔は組ごとに決まっていて、変える量ではない。": "Switch the set of planes, and the two planes on stage and their spacing change. The spacing is fixed for each set — it is not a quantity you adjust.",
+ "金色が、いま選んでいる面の組のピーク。": "The gold peak is the one for the set of planes you have selected.",
+ "原子をクリックすると、電子の多さが「大」と「小」で切り替わる。並びと間隔は固定のまま、電子の多さだけを原子ごとに変える実験。高さは、27個の原子が出す波の合計で決まる。": "Click an atom, and its number of electrons toggles between “large” and “small”. The arrangement and spacing stay fixed — this experiment changes only the electrons, atom by atom. The heights are decided by the sum of the waves from all 27 atoms.",
+ "X線が見るのは、原子のまわりの電子の雲。電子が多い原子ほど強く散らす。": "What X-rays see is the cloud of electrons around the atom. The more electrons an atom has, the more strongly it scatters.",
+ "中央に原子が入ると、消えるピークが出る。下の波の図で確かめられる。": "Put an atom in the centre, and some peaks vanish. You can check why in the wave diagram below.",
+ "消えたピークの位置には、灰色の破線と「消」の目印が残る。": "At the position of a vanished peak, a grey dashed line and a “gone” mark remain.",
+ "線源の金属が変わると、出てくるX線の波長が変わる。": "Change the source's metal, and the wavelength of the X-rays it produces changes.",
+ "線源ボタンを押すと、スライダーがその波長に合う。λ が間隔の2倍を超えた組は、測れなくなる。": "Press a source button, and the slider moves to its wavelength. Once λ exceeds twice a set's spacing, that set can no longer be measured.",
+ "本当の装置では、波長は線源ごとに決まった値で、連続的には動かせません。このスライダーは学び用の仕掛けです。": "On a real instrument, the wavelength is a fixed value for each source and cannot be moved continuously. This slider is a learning device.",
+ "入口で測った金属のパターンを、いまの波長で計算し直したもの。結晶は変えていないのに、ピーク全体が動く。": "The metal pattern measured at the entrance, recomputed at the current wavelength. The crystal is unchanged, yet the whole pattern moves."
 };
   var lang = 'ja';
   try {

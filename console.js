@@ -1,7 +1,8 @@
-/* Console: a slim progress bar (the current scene + the record of
-   scenes that have arisen) at the top of the page, then the
+/* Console: a slim progress bar (the current scene's question +
+   the record of scenes that have arisen) at the top of the page,
+   then the
    monitors row — the main monitor (the stage), the reading zone
-   (headings, readouts, status, answers) and the side column
+   (headings, readouts, status, takeaways) and the side column
    (everything you touch, with the forward actions fixed at its
    foot) — and a band under them holding the one chart: the
    pattern measured at the entrance, with each scene's live state
@@ -57,7 +58,7 @@
      full-width band under it holds what you watch as reference —
      the charts (left) and the reading zone (right end). The
      output monitor (#console-sub) moves into the band as the
-     reading zone: headings, readouts, status and answers live
+     reading zone: headings, readouts, status and takeaways live
      there. The resident mini chart (Q0's measured pattern,
      marked with the current question's angle/peaks by chain.js)
      sits at the band's left end as the fixed reference strip —
@@ -301,10 +302,6 @@
     panels[q].querySelectorAll('[data-ss]').forEach(el => {
       const hide = !ssMatch(el.dataset.ss, st.step);
       el.classList.toggle('ss-hide', hide);
-      if (el.classList.contains('answer')) {
-        const t = el.previousElementSibling;
-        if (t && t.classList.contains('answer-toggle')) t.classList.toggle('ss-hide', hide);
-      }
     });
     if (sidePanels[q]) sidePanels[q].inputs.querySelectorAll('[data-ss]').forEach(el =>
       el.classList.toggle('ss-hide', !ssMatch(el.dataset.ss, st.step)));
@@ -401,12 +398,13 @@
     const ws = sec.querySelectorAll('.workspace');
     tagSS(ws[0], '0');
     tagSS(sec.querySelector('h3'), 'none');
-    /* Three authored answers, one per step: what a peak is, what
-       the layer count does, what disorder does. */
-    const answers = sec.querySelectorAll('.answer');
-    tagSS(answers[0], '0');
-    tagSS(answers[1], '1');
-    tagSS(answers[2], '2');
+    /* Two takeaway lines ride the steps: what the layer count
+       does (step 1) and what disorder does (step 2). Step 0's
+       conclusion already stands in its receiver note, so it
+       carries no takeaway of its own. */
+    const takes = sec.querySelectorAll('.takeaway');
+    tagSS(takes[0], '1');
+    tagSS(takes[1], '2');
     tagSS(ws[1].querySelector('.real'), '2');
     const recip = ws[1].querySelector('.reciprocal');
     tagSS(recip, '1 2');
@@ -464,9 +462,7 @@
      a scene whose tools the learner did operate on the way
      to its last step — a record of the visit that nothing
      depends on: no birth, no banner and no entrance ever
-     waits for it. The answer texts are likewise NOT part of
-     any of this: they can be opened or left closed, at any
-     time, without anything depending on it. ---- */
+     waits for it. ---- */
   const arrived = new Set();    /* arrival completed: successor born */
   const doneMarked = new Set(); /* record only: operated through */
   const operated = new Set();   /* record only: tools touched */
@@ -515,8 +511,8 @@
     }
   }
   /* Operating a scene's tools: range inputs fire 'input'; the
-     scene's own buttons fire 'click'. Navigation (answer toggles,
-     sub-step back/next, next-scene links) does not count as
+     scene's own buttons fire 'click'. Navigation (sub-step
+     back/next, next-scene links) does not count as
      operating — it is movement, not touching the phenomenon.
      Operating feeds the record (maybeDone); operating the
      scene's FINAL control also completes its arrival (the
@@ -527,7 +523,7 @@
     maybeDone(q);
     maybeTraverse(q);
   }
-  const NAV_SEL = '.answer-toggle, .substep-next, .substep-back, .nextq, .qdot, #qdeep, .next-scene-cta, .q0-backfwd';
+  const NAV_SEL = '.substep-next, .substep-back, .nextq, .qdot, #qdeep, .next-scene-cta, .q0-backfwd';
   for (const q of QS) {
     if (q === 'q0') continue; // Q0 traverses on the measurement event
     const roots = [panels[q], sidePanels[q] && sidePanels[q].root, sidePanels[q] && sidePanels[q].ctasRoot, bandPanels[q]].filter(Boolean);
@@ -538,7 +534,7 @@
         if (!t || !t.closest) return;
         if (t.closest('input, select, textarea')) { noteOperated(q); return; }
         const b = t.closest('button');
-        if (b && !b.closest(NAV_SEL) && !b.classList.contains('answer-toggle')) noteOperated(q);
+        if (b && !b.closest(NAV_SEL)) noteOperated(q);
       });
     }
   }
@@ -564,26 +560,12 @@
   }
   window.addEventListener('q4-levels', () => noteActed('q4'));
   if ($('q8-center')) $('q8-center').addEventListener('input', () => noteActed('q8'));
-  /* ---- answers: hidden behind a toggle; pure reading ---- */
-  for (const q of QS) {
-    const sec = panels[q];
-    if (!sec) continue;
-    sec.querySelectorAll('.answer').forEach(ans => {
-      ans.hidden = true;
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'answer-toggle';
-      btn.textContent = T('答えを見る');
-      btn.setAttribute('aria-expanded', 'false');
-      btn.addEventListener('click', () => {
-        const open = ans.hidden;
-        ans.hidden = !open;
-        btn.textContent = open ? T('答えを閉じる') : T('答えを見る');
-        btn.setAttribute('aria-expanded', String(open));
-      });
-      ans.parentNode.insertBefore(btn, ans);
-    });
-  }
+  /* ---- conclusions: no toggles anywhere. Each scene's answer
+     was distilled to one short sentence that stands in the
+     scene's own text (a .takeaway line), always visible — or,
+     where the scene's guidance already stated the conclusion,
+     dropped without replacement. Nothing about the arising or
+     the record ever depended on them. ---- */
   /* Q0's arrival: a finished measurement — having operated the
      instrument and seen the chart grow. Q0 has no NEXT entry
      (its continuation is the dive, and Q1 is born at the
@@ -868,6 +850,19 @@
     q8: '消えるピークがあるのは、なぜ？',
     q6: 'X線源を変えると、どうなる？'
   };
+  /* The header carries ONE line: the current scene's question,
+     nothing else (no kicker, no scene name). The entrance's
+     governing question is the site copy's own framing; the
+     other scenes reuse their birth-banner questions (ARISE)
+     or, for Q1, its title question. */
+  const QUESTIONS = {
+    q0: 'そもそもピークって何なのか',
+    q1: 'ピークってそもそもなんなん？',
+    q2: 'このピークの角度って、どう決まってる？',
+    q4: '高さがバラバラなのは、なぜ？',
+    q8: '消えてしまうピークもある。なぜ？',
+    q6: '角度を決めるのは、結晶だけ？'
+  };
   /* The rail's dots are the record of arisen scenes, laid out in
      birth order (ORDER), not id order. The authored rail carries
      q0..q5; the continuing scenes' dots are created here, and
@@ -893,11 +888,8 @@
     }
     paintDots();
   }
-  const nowNum = $('qnow-num'), nowTitle = $('qnow-title');
+  const nowQ = $('qnow-q');
   if (window.I18N) I18N.onChange(() => {
-    document.querySelectorAll('.answer-toggle').forEach(b => {
-      b.textContent = b.getAttribute('aria-expanded') === 'true' ? T('答えを閉じる') : T('答えを見る');
-    });
     document.querySelectorAll('.substep-back').forEach(b => { b.textContent = T('← 前のステップ'); });
     document.querySelectorAll('.next-scene-cta').forEach(b => { b.textContent = T('次の問いへ →'); });
     document.querySelectorAll('.q0-backfwd').forEach(b => { b.textContent = T('装置に戻る'); });
@@ -925,8 +917,7 @@
     visited.add(q);
     document.querySelectorAll('#qrail [data-q]').forEach(b =>
       b.setAttribute('aria-pressed', String(b.dataset.q === q)));
-    if (nowNum) nowNum.textContent = T('いまの場面');
-    if (nowTitle) nowTitle.textContent = T(TITLES[q]);
+    if (nowQ) nowQ.textContent = T(QUESTIONS[q]);
     for (const id of QS) if (panels[id]) panels[id].hidden = id !== q;
     for (const id of QS) if (sidePanels[id]) {
       sidePanels[id].root.hidden = id !== q;

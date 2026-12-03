@@ -21,6 +21,7 @@ const T = window.T || ((s, ...a) => s.replace(/\{(\d+)\}/g, (m, i) => a[+i] === 
 const stage = $('q0-stage'), wrap = $('q0-3d');
 const statusEl = $('q0-status');
 const diveBtn = $('q0-dive'), backBtn = $('q0-back');
+const diveSkipBtn = $('q0-dive-skip');
 const scaleChip = $('q0-scale'), landEl = $('q0-land'), fadeEl = $('q0-fade');
 const tubeNote = $('q0-tube-note'), tubeClose = $('q0-tube-close');
 const SCAN_FROM = 15;
@@ -1056,6 +1057,7 @@ function init(renderer) {
   function landMicro() {
     viewState = 'micro';
     fadeEl.style.opacity = '0';
+    if (diveSkipBtn) diveSkipBtn.hidden = true;
     applyLandedView();
     if (statusEl) statusEl.textContent = T('原子レベルに着地 — 格子をドラッグで少し回せます');
     buildMicroRays();
@@ -1085,9 +1087,27 @@ function init(renderer) {
       startLoop();
     }
   }
+  /* Skip the dive (the user's ruling): a small button at the
+     stage's top-right corner, in the measurement skip's family,
+     visible only while diving. Pressing it — or Esc — jumps
+     straight to the landed state through the very same landing
+     the full dive ends in (landMicro: q0-landed fires, the
+     console selects Q1, no state differs). */
+  function skipDive() {
+    if (viewState !== 'diving') return;
+    diveSwapped = true;
+    deviceChildren.forEach(o => { o.visible = false; });
+    micro.visible = true;
+    landMicro();
+  }
+  if (diveSkipBtn) diveSkipBtn.addEventListener('click', skipDive);
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape') skipDive();
+  });
   diveBtn.addEventListener('click', () => {
     if (viewState !== 'device' || scanBusy) return;
     viewState = 'diving';
+    if (diveSkipBtn) diveSkipBtn.hidden = false;
     /* If the stage is scrolled out of view, the visibility gate has
        the loop stopped and no intersection change will restart it —
        start it here so the dive can run (and land) from anywhere. */
@@ -1123,6 +1143,7 @@ function init(renderer) {
     landEl.style.display = 'none';
     scaleChip.style.display = 'none';
     fadeEl.style.opacity = '0';
+    if (diveSkipBtn) diveSkipBtn.hidden = true;
     viewState = 'device';
     backBtn.style.display = 'none';
     backBtn.disabled = false;
@@ -1204,7 +1225,6 @@ function init(renderer) {
   window.Q0Three = { setScan, setSample, setScanBusy, isDiving, q1, enterQ1, exitQ1 };
   if (window.I18N) I18N.onChange(() => {
     const lab = $('q0-inst-label'); if (lab) lab.textContent = T('装置（反射法・円形ホルダー）');
-    const sub = $('q0-inst-sub'); if (sub) sub.textContent = T('ドラッグで回せます／アームの動きはグラフと連動');
     if (scaleChip.style.display !== 'none' && viewState === 'micro') scaleChip.textContent = T('いまの深さ：面の間隔 ― Å');
   });
 
@@ -1278,8 +1298,6 @@ function init(renderer) {
   if (inst2d) inst2d.style.display = 'none';
   const lab = $('q0-inst-label');
   if (lab) lab.textContent = T('装置（反射法・円形ホルダー）');
-  const sub = $('q0-inst-sub');
-  if (sub) sub.textContent = T('ドラッグで回せます／アームの動きはグラフと連動');
   const pressed = document.querySelector('[data-q0-sample][aria-pressed="true"]');
   setSample(pressed ? pressed.dataset.q0Sample : 'salt');
   setScan(currentScan);

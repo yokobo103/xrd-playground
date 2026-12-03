@@ -63,7 +63,7 @@ main{padding-top:12px;max-width:min(97vw,1680px)}
 #qrail{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:10px 0 12px;padding:7px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(17,31,48,.55)}
 .qnow{display:flex;align-items:baseline;gap:10px;min-width:0}
 .qnow b{color:var(--cyan);font-size:12.5px;letter-spacing:.08em;flex-shrink:0}
-#qnow-title{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#qnow-q{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .qprog{display:flex;align-items:center;gap:10px;flex-shrink:0}
 #qcount{display:none}
 .qdots{display:flex;gap:6px}
@@ -151,6 +151,7 @@ main{padding-top:12px;max-width:min(97vw,1680px)}
 #console-sub .real,#console-sub .reciprocal{padding:8px 0;border:0}
 #console-sub .button-row{margin-top:7px}
 #console-sub .answer{margin-top:10px}
+#console-sub .takeaway{margin-top:10px}
 /* Chart heights inside the band, by the band's height step:
    large for the chart scenes (Q0/Q1), medium for the rest. The
    band's place is fixed; only the step changes. */

@@ -66,7 +66,6 @@
   for(const v of [0,.5,1]){ svg+=seg([left,yy(v)],[right,yy(v)],lineC)+text(left-7,yy(v)+4,v.toFixed(1),'text-anchor="end" style="font-size:12px"'); }
   for(const t of [20,40,60,80]) svg+=text(xx(t),bottom+19,String(t),'text-anchor="middle" style="font-size:12px"');
   svg+=text((left+right)/2,h-2,T('検出器の角度 2θ（°）'),'text-anchor="middle" style="font-size:12px"');
-  svg+=text(right,15,T(q0samples[q0.sample].label),'text-anchor="end" style="font-size:12px;fill:#a8bbce"');
   svg+='<g clip-path="url(#q0-clip)">';
   if(q0.trace){
    let d=''; for(const pt of q0.trace){ if(pt[0]>q0.scanX+1e-9) break; d+=(d?'L':'M')+xx(pt[0]).toFixed(1)+' '+yy(pt[1]*sc).toFixed(1); }
@@ -85,9 +84,8 @@
   if(q0.phase==='scanning') return;
   q0.sample=key; q0.phase='idle'; q0.scanX=15; q0.trace=null; q0.peaks=q0samples[key].peaks();
   document.querySelectorAll('[data-q0-sample]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.q0Sample===key));
-  $('q0-sample-note').textContent=T(q0samples[key].note);
   $('q0-start').textContent=T('測定スタート');
-  $('q0-status').innerHTML=T('「測定スタート」を押すと、検出器が角度を掃いて、パターンが育っていきます。');
+  $('q0-status').innerHTML='';
   q0Render();
   if(window.Q0Three)Q0Three.setSample(key);
  }
@@ -141,13 +139,6 @@
     vanished — so the micro world always answers to the chart the
     learner measured. There is no second chart anywhere. ============ */
  var chartMap=null; /* click geometry for the planes scenes */
- var chartNotes={
-  q1:'いまの角度が金色の線、重ねた層の強さが紫の曲線です',
-  q2:'面の組6つのピークを全部並べたもの。どの組も、ピークが出るならここに出ます。金色 ＝ 選んでいる組のピーク',
-  q4:'灰色の破線は、この場面の基準（全部の原子がそろった状態）の高さ。今の高さと見比べられます',
-  q8:'消えたピークの位置に目印が残ります',
-  q6:'結晶は同じ。波長だけが違います'
- };
  function basePeaks(){ return q0.peaks.length?q0.peaks:q0samples[q0.sample].peaks(); }
  function miniChart(q){
   if(q) miniQ=q;
@@ -260,20 +251,17 @@
    svg+=seg([cx-3.4,bottom-10.4],[cx+3.4,bottom-3.6],gold,'stroke-width="1.8"')+seg([cx-3.4,bottom-3.6],[cx+3.4,bottom-10.4],gold,'stroke-width="1.8"'); }
   el.innerHTML=svg;
   chartMap={left,right,range};
-  /* The window's name follows its contents: in Q2 the chart is
-     the families' own, and in Q4 it is the heights' own, so
-     neither is called the measured chart (the user's ruling:
-     drop the fixation on the one title — each scene's chart
-     gets the honest name of what it shows). */
+  /* The window's name is one word in every scene (the user's
+     ruling): チャート. Its contents still change per scene —
+     only the title is unified. The window carries no note
+     line any more. */
   const titleEl=document.querySelector('#qchart-wrap .section-label span');
-  if(titleEl) titleEl.textContent=T(miniQ==='q2'?'紹介する面の組のピーク':miniQ==='q4'?'ピークの高さ':'最初に測ったチャート');
+  if(titleEl) titleEl.textContent=T('チャート');
   el.setAttribute('aria-label', T(miniQ==='q2'
    ? '面の組6つのピークを並べたチャート。どの組のピークもここに出て、選んでいる組は金色'
    : miniQ==='q4'
    ? 'ピークの高さのチャート。灰色の破線は、この場面の基準（全部の原子がそろった状態）の高さ'
    : '最初に測ったチャート。いまの場面で触っている角度やピークが、このチャートの上で対応づく'));
-  const note=$('qchart-note');
-  if(note) note.textContent=T((miniQ==='q2'||miniQ==='q4')?chartNotes[miniQ]:(!q0.trace?'まだ測っていません（計算上の形）':((typeof chartNotes!=='undefined'&&chartNotes&&chartNotes[miniQ])||'いま触っている所が対応づきます')));
  }
  if($('qchart-mini')){
   new ResizeObserver(()=>miniChart()).observe($('qchart-wrap'));
@@ -554,12 +542,11 @@
   new ResizeObserver(()=>{ if(!$('q2').hidden) q2Render(); }).observe($('q2'));
   window.addEventListener('resize', ()=>{ if(!$('q2').hidden) q2Render(); });
  if(window.I18N) I18N.onChange(()=>{ q0Render();
-  /* The Q0 button / status / sample note are set on state changes, not
+  /* The Q0 button / status are set on state changes, not
      by q0Render — re-apply them for the current phase. */
   const sb=$('q0-start'); if(sb) sb.textContent=q0.phase==='done'?T('もう一度測る'):q0.phase==='scanning'?T('測定中…'):T('測定スタート');
-  const sn=$('q0-sample-note'); if(sn) sn.textContent=T(q0samples[q0.sample].note);
   const st=$('q0-status');
-  if(st&&q0.phase==='idle') st.innerHTML=T('「測定スタート」を押すと、検出器が角度を掃いて、パターンが育っていきます。');
+  if(st&&q0.phase==='idle') st.innerHTML='';
   if(st&&q0.phase==='done'){ const n=q0.peaks.filter(g=>g.area>1e-6).length; st.innerHTML=T('測り終わった。<strong>{0}</strong> のピークは <strong>{1} 本</strong>。この図が、このページでほどいていく題材です。', T(q0samples[q0.sample].label), n); }
   if(!$('q1').hidden) q1Render(); if(!$('q2').hidden) q2Render(); if(!$('q4').hidden) q4Render(false); if(!$('q8').hidden) q8Render(); if(!$('q6').hidden) q6Render(); });
   q2Select('101');
