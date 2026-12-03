@@ -13,8 +13,8 @@
   var DICT = {
  "XRD Playground｜結晶をさわる、ピークが変わる": "XRD Playground | Touch the crystal, change the peaks",
  "触って確かめるXRD入門": "A hands-on introduction to XRD",
- "結晶をさわる、": "Touch the crystal, ",
- "ピークが変わる。": "change the peaks.",
+ "結晶をさわる、": "Touch the crystal,",
+ "ピークが変わる。": " change the peaks.",
  "XRDは、X線が強く届く角度を測る方法。": "XRD is a method that measures the angles at which X-rays arrive strongly.",
  "「そもそもピークって何なのか」という問いから、1つずつ確かめていこう。": "Starting from the question “what is a peak, really?”, let us check one thing at a time.",
  "この体験は、PCなど大きな画面がおすすめです": "This experience is best on a PC or other large screen",
