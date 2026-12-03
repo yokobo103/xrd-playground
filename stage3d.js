@@ -642,7 +642,7 @@ function init(renderer) {
          The stack toy's planes/jitter parameters belong to the 2D
          panels; the stage keeps only what the picture needs: d sets
          the lattice scale, the detector angle drives the rays and
-         the boxes, and the detector face lights with TOYS.sumWave's
+         the boxes, and the detector face lights with TOYS.pairSum's
          intensity — the exact number the 2D detector panel prints as
          検出される強さ, so stage and panel always agree (full at the
          aligning angle, ~zero at the cancelling angle). No sheets:
@@ -650,7 +650,7 @@ function init(renderer) {
          pulse (updateQ1Fx) rides on top as the optional layer. */
       const { ls, list, iA, iB, P1, P2 } = rayLattice(s.d);
       setAtoms(list, atoms);
-      const glow = TOYS ? TOYS.sumWave(s.d, s.twoTheta).intensity : 0;
+      const glow = TOYS ? TOYS.pairSum(s.d, s.twoTheta, s.jitter || 0, 1234).intensity : 0;
       const detMat = buildRayDiagram({ P1, P2, twoTheta: s.twoTheta, glow });
       q1fx = { ys: list.map(p => p[1]), k: ls / s.d, twoTheta: s.twoTheta, detMat, glow, hitA: iA, hitB: iB };
     } else if (mode === 'q2') {

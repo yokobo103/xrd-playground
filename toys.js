@@ -16,6 +16,20 @@
     const amplitude = Math.hypot(re, im)/2;           // 1 at integer, 0 at half-integer
     return { detour: dw, phase: phi, amplitude, intensity: amplitude*amplitude };
   }
+  // The depicted PAIR sum (the upper plane's wave + the next plane
+  // down's), taken over the stack's actual first two offsets: with
+  // disorder, the second plane sits at its jittered position, so
+  // this is exactly the two-wave sum the stack curve plots at N=2.
+  // At zero jitter the second offset is exactly d and this reduces
+  // to sumWave. detour is in waves, amplitude normalised to 1.
+  function pairSum(d, twoTheta, jitter, seed){
+    const offs = planeOffsets(2, d, jitter||0, seed);
+    const k = 2*Math.sin(twoTheta*rad/2)/lambda; // detour per Angstrom, in waves
+    const dw = k*(offs[1]-offs[0]), phi = 2*Math.PI*dw;
+    const re = 1+Math.cos(phi), im = Math.sin(phi);
+    const amplitude = Math.hypot(re, im)/2;
+    return { detour: dw, phase: phi, amplitude, intensity: amplitude*amplitude };
+  }
   // Smallest order n>=1 whose Bragg angle for spacing d falls at/above twoThetaMin,
   // and the aligned / cancelling detector angles nearest a given 2theta.
   function alignedAngle(d, n){ const s = n*lambda/(2*d); return s>=1 ? NaN : 2*Math.asin(s)/rad; }
@@ -68,7 +82,7 @@
     const q0=groups[0].q;
     return groups.filter(g=>{ const r=g.q/q0, n=Math.round(Math.sqrt(r)); return n>=1 && n*n===r; });
   }
-  const api={ detourWaves, sumWave, alignedAngle, nearestAligned, nearestCancelled,
+  const api={ detourWaves, sumWave, pairSum, alignedAngle, nearestAligned, nearestCancelled,
               planeOffsets, stackIntensity, stackCurve, families, fccAllowed, naclFamilies, higherOrders };
   if(typeof module!=='undefined') module.exports=api; else root.TOYS=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

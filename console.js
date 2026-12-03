@@ -580,19 +580,19 @@
   /* ---- the next scene ARISES; it is never a menu item. When a
      scene's arrival completes, its successor is born: its dot joins the
      rail (paintDots — the rail is the record of scenes that have
-     arisen, not a gate) and a banner announces the birth at the
-     top of the output monitor, under the resident chart when it
-     is showing — the result itself poses the next question. The
-     banner is a NOTICE, not an entrance: it is not clickable.
+     arisen, not a gate) and the next-scene CTA appears at the
+     deck's foot. There is no birth banner (the user's ruling,
+     2026-12-04: it got in the way) — the news of a birth is the
+     standing header question itself, which switches to the new
+     scene's line and pulses once when it changes (see select()).
      The entrance is the next-scene CTA at the deck's right end
      (created with the other forward actions below), the same
      place the forward button has been since 測る — an entrance
      that appears somewhere new mid-chain is how the learner
-     gets lost. Born dots stay clickable forever too, so no
-     entrance ever depends on having seen the banner. The
+     gets lost. Born dots stay clickable forever too. The
      authored .nextq links retire inside the console (they still
      serve the no-JS authored layout). Q0 has no successor
-     banner or CTA: its continuation is the dive, staged by the
+     CTA: its continuation is the dive, staged by the
      flow CTA and by the landing itself, which selects Q1
      directly. ---- */
   /* The birth order is its own layer, independent of scene ids:
@@ -608,23 +608,9 @@
   const NEXT = {};
   ORDER.forEach((q, i) => { if (i + 1 < ORDER.length) NEXT[q] = ORDER[i + 1]; });
   delete NEXT.q0;
-  const ARISE = {
-    q2: 'このピークの角度って、どう決まってる？',
-    q4: '高さがバラバラなのは、なぜ？',
-    q8: '消えてしまうピークもある。なぜ？',
-    q6: '角度を決めるのは、結晶だけ？'
-  };
   const born = new Set(['q0']);    /* scenes that have arisen */
   const visited = new Set(['q0']); /* scenes actually entered */
   let current = 'q0';
-  const ariseEl = document.createElement('div');
-  ariseEl.id = 'arise';
-  ariseEl.setAttribute('role', 'status');
-  ariseEl.hidden = true;
-  /* The banner overlays the main monitor's top edge — a notice
-     staged on the stage itself, never a button. */
-  if (main) main.appendChild(ariseEl);
-  let ariseTarget = null;
   /* The next-scene CTAs, one per deck panel, populated with the
      forward actions further down; refreshArise only ever shows
      the current scene's. Declared here so the early refreshQ0 /
@@ -635,43 +621,16 @@
     document.querySelectorAll('#qrail [data-q]').forEach(b =>
       b.classList.toggle('unborn', !born.has(b.dataset.q)));
   }
-  /* The banner and the CTA have different lifetimes. The CTA is
-     the way forward: it shows whenever the current scene has
-     arrived and its successor is born — including on a revisit,
-     so coming back to a finished scene never strands the learner
-     with only the rail to move on by. The banner is the news of
-     the birth: it shows once, until the new scene is first
-     entered, and it retires itself after a few seconds so it
-     never squats on the stage for a whole scene (a birth is
-     announced once, when it happens — on the completing act,
-     not on entry). */
-  let bannerKey = null, bannerExpired = false, bannerTimer = null;
+  /* The CTA is the way forward: it shows whenever the current
+     scene has arrived and its successor is born — including on a
+     revisit, so coming back to a finished scene never strands
+     the learner with only the rail to move on by. (The birth
+     banner that used to announce this moment was removed on the
+     user's ruling, 2026-12-04; the header question's switch and
+     pulse carry the news instead.) */
   function refreshArise() {
     const nx = NEXT[current];
     const ctaShow = !!nx && arrived.has(current) && born.has(nx);
-    const key = ctaShow ? current + '>' + nx : null;
-    if (key !== bannerKey) {
-      bannerKey = key;
-      bannerExpired = false;
-      if (bannerTimer) clearTimeout(bannerTimer);
-      if (key && !visited.has(nx)) {
-        bannerTimer = setTimeout(() => { bannerExpired = true; ariseEl.hidden = true; }, 7000);
-      }
-    }
-    const show = ctaShow && !visited.has(nx) && !bannerExpired;
-    ariseTarget = show ? nx : null;
-    ariseEl.hidden = !show;
-    if (show) {
-      ariseEl.innerHTML = '';
-      const k = document.createElement('span');
-      k.className = 'arise-kicker';
-      k.textContent = T('新しい問いが生まれた');
-      const t = document.createElement('span');
-      t.className = 'arise-text';
-      t.textContent = T(ARISE[nx]);
-      ariseEl.appendChild(k);
-      ariseEl.appendChild(t);
-    }
     for (const q of QS) {
       const c = nextCtas[q];
       if (c) c.hidden = !(ctaShow && q === current);
@@ -843,25 +802,27 @@
 
   /* ---- selection state machine ---- */
   const TITLES = {
-    q0: '装置で測ってみる',
-    q1: 'ピークってそもそもなんなん？',
+    q0: 'X線で結晶をのぞいてみる',
+    q1: '問い①：ピークってなに？',
     q2: '角度は、面の間隔で決まる',
-    q4: 'なんで高さが違うん？',
-    q8: '消えるピークがあるのは、なぜ？',
-    q6: 'X線源を変えると、どうなる？'
+    q4: '問い③：ピークの高さはどう決まる？',
+    q8: 'ピークを消す原子',
+    q6: '波長が変わればチャートも変わる'
   };
-  /* The header carries ONE line: the current scene's question,
-     nothing else (no kicker, no scene name). The entrance's
-     governing question is the site copy's own framing; the
-     other scenes reuse their birth-banner questions (ARISE)
-     or, for Q1, its title question. */
+  /* The header carries ONE line per scene, nothing else (no
+     kicker, no separate scene name): the set settled on
+     2026-12-04. The entrance and the two advanced scenes carry
+     scene names; the three main scenes carry numbered questions
+     (問い①〜③). The same lines head each scene's console panel
+     (TITLES / the authored h2s), so a scene is called by one
+     name everywhere it is named. */
   const QUESTIONS = {
-    q0: 'そもそもピークって何なのか',
-    q1: 'ピークってそもそもなんなん？',
-    q2: 'このピークの角度って、どう決まってる？',
-    q4: '高さがバラバラなのは、なぜ？',
-    q8: '消えてしまうピークもある。なぜ？',
-    q6: '角度を決めるのは、結晶だけ？'
+    q0: 'X線で結晶をのぞいてみる',
+    q1: '問い①：ピークってなに？',
+    q2: '問い②：ピークの角度はどう決まる？',
+    q4: '問い③：ピークの高さはどう決まる？',
+    q8: 'ピークを消す原子',
+    q6: '波長が変わればチャートも変わる'
   };
   /* The rail's dots are the record of arisen scenes, laid out in
      birth order (ORDER), not id order. The authored rail carries
@@ -889,6 +850,7 @@
     paintDots();
   }
   const nowQ = $('qnow-q');
+  let lastQLine = null; /* the header line currently standing (pulse state) */
   if (window.I18N) I18N.onChange(() => {
     document.querySelectorAll('.substep-back').forEach(b => { b.textContent = T('← 前のステップ'); });
     document.querySelectorAll('.next-scene-cta').forEach(b => { b.textContent = T('次の問いへ →'); });
@@ -917,7 +879,22 @@
     visited.add(q);
     document.querySelectorAll('#qrail [data-q]').forEach(b =>
       b.setAttribute('aria-pressed', String(b.dataset.q === q)));
-    if (nowQ) nowQ.textContent = T(QUESTIONS[q]);
+    if (nowQ) {
+      const line = QUESTIONS[q];
+      nowQ.textContent = T(line);
+      /* The birth news, now that the banner is gone: when the
+         standing question actually changes, pulse it once so the
+         switch catches the eye. Not on the first paint, and not
+         when select() re-runs for the same scene (language
+         switches re-select the current scene with the same
+         line, so they stay quiet). */
+      if (lastQLine !== null && line !== lastQLine) {
+        nowQ.classList.remove('q-pulse');
+        void nowQ.offsetWidth;
+        nowQ.classList.add('q-pulse');
+      }
+      lastQLine = line;
+    }
     for (const id of QS) if (panels[id]) panels[id].hidden = id !== q;
     for (const id of QS) if (sidePanels[id]) {
       sidePanels[id].root.hidden = id !== q;

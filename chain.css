@@ -45,6 +45,15 @@ nav.chain-toc a span{color:var(--muted);font-size:12px;margin-left:auto;text-ali
 .q1-receiver{transition:box-shadow .3s,border-color .3s}
 .q1-receiver.aligned{border-color:rgba(255,198,107,.75);box-shadow:0 18px 50px rgba(0,0,0,.45),0 0 34px rgba(255,198,107,.28),inset 0 0 24px rgba(255,198,107,.06)}
 .controls-note{font-size:13px;color:var(--muted);line-height:1.7;margin:8px 0}
+/* Q1's in-place supplement popover: a quiet text link in the
+   receiver note; the panel opens beside it, inside the console,
+   and closing returns to exactly the same state. */
+.xray-link{color:var(--cyan);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.xray-pop{position:relative;border:1px solid var(--line);border-radius:10px;background:rgba(17,31,48,.85);padding:12px 30px 10px 12px;margin:8px 0;font-size:13px;line-height:1.7;color:var(--text)}
+.xray-pop[hidden]{display:none}
+.xray-pop p{margin:6px 0}
+.xray-pop-close{position:absolute;top:4px;right:6px;background:none;border:none;color:var(--muted);font-size:16px;line-height:1;padding:6px;cursor:pointer;min-height:32px;min-width:32px}
+.xray-pop-close:hover{color:var(--text)}
 .diff-line{font-size:14px;line-height:1.7;margin-top:10px;min-height:26px}
 .diff-line strong{color:var(--cyan)}
 .preset-row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}

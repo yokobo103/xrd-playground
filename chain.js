@@ -149,7 +149,12 @@
   const peaks=basePeaks();
   let live=null, liveColor=cyan, liveWidth=2, ymax=1.15, dead=[], lines=[], crosses=[], peakLabels=[], ghost=null, liveSel=null, famLabels=[], topNotes=[];
   if(miniQ==='q1'){
-   const rel=(q1.layers/6)**2;
+   /* The stack curve is the literal phasor sum over the layers'
+      actual offsets (TOYS.stackIntensity), scaled by (N/2)^2 —
+      so at 2 layers the curve IS the two-wave sum itself (peak 1
+      where the two waves align), and the peak grows with the
+      square of the layer count from there. */
+   const rel=(q1.layers/2)**2;
    live=TOYS.stackCurve(q1.layers, q1.d, q1.jitter, 1234, range[0], range[1], 600).map(p=>[p[0], p[1]*rel]);
    let pk=0; for(const p of live) if(p[1]>pk) pk=p[1];
    ymax=Math.max(1.15, pk*1.12);
@@ -339,7 +344,12 @@
  }
  function q1Detector(){
   const f=frame('q1-detector'); if(!f) return; const {el,w,h}=f;
-  const dw=TOYS.detourWaves(q1.d,q1.twoTheta), sum=TOYS.sumWave(q1.d,q1.twoTheta);
+  /* The pair sum is taken over the stack's actual first two
+     offsets (TOYS.pairSum): with disorder the lower wave's phase
+     uses the second plane's jittered position, so this panel's
+     combined wave is the same two-wave sum the chart plots at
+     2 layers. At zero jitter it is exactly TOYS.sumWave. */
+  const sum=TOYS.pairSum(q1.d,q1.twoTheta,q1.jitter,1234), dw=sum.detour;
   const left=86,right=w-12,span=right-left;
   /* Row geometry scales with the panel height (k = h/196), so the
      console can seat this panel shorter on short screens; at the
@@ -355,12 +365,13 @@
   svg+=text(right,h-4,T(aligned?'山と山がそろった':cancelled?'山と谷で打ち消し合った':'山がずれている'),'text-anchor="end" style="font-size:12px;fill:#a8bbce"');
   el.innerHTML=svg;
   /* The same angle, seen by the whole stack of layers: the coherent sum
-     over N layers (TOYS.stackIntensity, peak = 1) scaled by (N/6)^2 —
+     over N layers (TOYS.stackIntensity, peak = 1) scaled by (N/2)^2 —
      peak intensity grows with the square of the layer count, so the
-     figure is quoted against the 6-layer peak = 100%. */
+     figure is quoted against the 2-layer peak = 100%, the same
+     scale the chart's curve is drawn on. */
   const offs=TOYS.planeOffsets(q1.layers, q1.d, q1.jitter, 1234);
-  const stackPct=Math.round(TOYS.stackIntensity(q1.twoTheta, offs)*(q1.layers/6)**2*100);
-  $('q1-read').innerHTML=T('道のり差 <strong>{0} 波長</strong> ／ 合成波の振幅 <strong>{1}%</strong> ／ 検出される強さ <strong>{2}%</strong> ／ 層を <strong>{3} 枚</strong>重ねた結晶では、この角度の強さは <strong>{4}%</strong>（6枚のピークを100%として）', dw.toFixed(2), Math.round(sum.amplitude*100), Math.round(sum.intensity*100), q1.layers, stackPct);
+  const stackPct=Math.round(TOYS.stackIntensity(q1.twoTheta, offs)*(q1.layers/2)**2*100);
+  $('q1-read').innerHTML=T('道のり差 <strong>{0} 波長</strong> ／ 合成波の振幅 <strong>{1}%</strong> ／ 検出される強さ <strong>{2}%</strong> ／ 層を <strong>{3} 枚</strong>重ねた結晶では、この角度の強さは <strong>{4}%</strong>（2枚のピークを100%として）', dw.toFixed(2), Math.round(sum.amplitude*100), Math.round(sum.intensity*100), q1.layers, stackPct);
   document.querySelector('.q1-receiver')?.classList.toggle('aligned', sum.intensity>0.94);
  }
  /* The whole stack's waves at the current angle: one row per layer,
@@ -378,7 +389,7 @@
   const phases=offs.map(x=>-2*Math.PI*k*x);
   let re=0, im=0; for(const p of phases){ re+=Math.cos(p); im+=Math.sin(p); }
   const frac=Math.hypot(re,im)/N;
-  const stackPct=Math.round(frac*frac*(N/6)**2*100);
+  const stackPct=Math.round(frac*frac*(N/2)**2*100);
   const f=frame('q1-waves'); if(!f) return; const {el,w,h}=f;
   /* The strip takes whatever height the band gives it — it never
      grows with the layer count. Rows compress as layers stack
@@ -405,16 +416,16 @@
   let d=''; for(let i=0;i<=160;i++){ const u=i/160; let s=0; for(const p of phases) s+=Math.sin(u*4*Math.PI+p-q1.time); d+=(i?'L':'M')+(left+u*span).toFixed(1)+' '+(cyS-sumHalf*s/N).toFixed(1); }
   svg+=path(d, frac>0.97?gold:violet, 2.4);
   const state=T(frac>0.97?'山と山がそろった':frac<0.05?'山と谷で打ち消し合った':'山がずれている');
-  svg+=text(right,h-3,T('{0} ／ 合計の強さ {1}%（6枚のピークを100%として）', state, stackPct),'text-anchor="end" style="font-size:11px;fill:#a8bbce"');
+  svg+=text(right,h-3,T('{0} ／ 合計の強さ {1}%（2枚のピークを100%として）', state, stackPct),'text-anchor="end" style="font-size:11px;fill:#a8bbce"');
   el.innerHTML=svg;
  }
  function q1StackNote(){
   const pts=TOYS.stackCurve(q1.layers, q1.d, q1.jitter, 1234, 10, 40, 300);
-  const mx=Math.max(...pts.map(p=>p[1]))*(q1.layers/6)**2;
+  const mx=Math.max(...pts.map(p=>p[1]))*(q1.layers/2)**2;
   const el=$('q1-stack-note'); if(!el) return;
   el.textContent = q1.jitter<=0.001
-   ? T('層 {0} 枚・乱れなし：そろう角度にだけ鋭いピークが立つ（下のチャートの紫の曲線）。ピークの高さは {1}（層6枚のときを1として）。', q1.layers, mx.toFixed(2))
-   : T('層 {0} 枚・乱れ {1}%：いちばん高い所でも {2}（層6枚のときを1として）。そろう角度が定まらず、ピークがなだらかになる。', q1.layers, Math.round(q1.jitter*100), mx.toFixed(2));
+   ? T('層 {0} 枚・乱れなし：そろう角度にだけ鋭いピークが立つ（下のチャートの紫の曲線）。ピークの高さは {1}（層2枚のときを1として）。', q1.layers, mx.toFixed(2))
+   : T('層 {0} 枚・乱れ {1}%：いちばん高い所でも {2}（層2枚のときを1として）。そろう角度が定まらず、ピークがなだらかになる。', q1.layers, Math.round(q1.jitter*100), mx.toFixed(2));
  }
  function q1Stage(){ if(window.Stage3D) Stage3D.q1({d:q1.d, planes:q1.layers, jitter:q1.jitter, twoTheta:q1.twoTheta});
   /* The landed Q0 view is Q1's stage now: its rays, detector angle
@@ -437,10 +448,47 @@
   $('q1-jitter').oninput=e=>{ q1.jitter=+e.target.value; q1StackNote(); q1Detector(); q1Waves(); q1Stage(); miniChart('q1'); $('q1-jitter-value').textContent=Math.round(q1.jitter*100)+'%'; };
   $('q1-reset').onclick=()=>{ q1={...q1,d:4,twoTheta:TOYS.alignedAngle(4,1),layers:6,jitter:0}; $('q1-ang').value=q1.twoTheta; $('q1-layers').value=6; $('q1-jitter').value=0; q1Render(); };
   new ResizeObserver(()=>{ q1Scene(); q1Detector(); q1Waves(); q1StackNote(); }).observe($('q1'));
+  /* Scene entry reaches Q1 through console.js's resize nudge (the
+     same hook Q2/Q4/Q8/Q6 render from): without it the resident
+     chart kept the entrance's picture after the landing — miniQ
+     stayed 'q0' — until the first control input called
+     miniChart('q1'). q1Render syncs every Q1 surface, chart
+     included, the moment the scene is entered. */
+  window.addEventListener('resize', ()=>{ if(!$('q1').hidden) q1Render(); });
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
     (function loop(){ q1.time+=0.045; q1Scene(); q1Detector(); q1Waves(); requestAnimationFrame(loop); })();
   }
   q1Render();
+ }
+ /* Q1's X-ray popover: the receiver note's link opens the
+    supplement 「そもそも、X線は原子の何を見ている？」 in place. The
+    content is CLONED from the supplement element at open time —
+    the text lives in exactly one place, and the clone always
+    shows the current language's rendering of it. The learner
+    never leaves Q1; closing (×, Esc, or a click elsewhere)
+    returns to exactly the same state. */
+ const xrLink=$('q1-xray-link'), xrPop=$('q1-xray-pop');
+ if(xrLink&&xrPop){
+  const xrBody=xrPop.querySelector('.xray-pop-body');
+  const xrClose=$('q1-xray-close');
+  function xrOpen(){
+   const src=$('supp-xray-sees');
+   if(src&&xrBody){
+    xrBody.innerHTML='';
+    src.childNodes.forEach(n=>{ if(n.nodeType===1&&n.tagName==='SUMMARY') return; xrBody.appendChild(n.cloneNode(true)); });
+    /* The supplement's SVG paint server would duplicate its id;
+       rename the clone's so the visible copy paints from its own
+       tree. */
+    const grad=xrBody.querySelector('radialGradient');
+    if(grad){ grad.id='ecloud-pop'; xrBody.querySelectorAll('[fill="url(#ecloud)"]').forEach(c=>c.setAttribute('fill','url(#ecloud-pop)')); }
+   }
+   xrPop.hidden=false;
+  }
+  function xrHide(){ xrPop.hidden=true; }
+  xrLink.addEventListener('click', e=>{ e.preventDefault(); if(xrPop.hidden) xrOpen(); else xrHide(); });
+  if(xrClose) xrClose.addEventListener('click', xrHide);
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape'&&!xrPop.hidden) xrHide(); });
+  document.addEventListener('click', e=>{ if(xrPop.hidden) return; if(xrPop.contains(e.target)||xrLink.contains(e.target)) return; xrHide(); });
  }
 
  /* ================= Q2: the angle is set by the plane spacing.

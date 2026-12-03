@@ -808,7 +808,7 @@ function init(renderer) {
     rayPick = pick;
     applyHighlights(pick);
     const geo = rayDiagramGeometry(pick, q1State.twoTheta, pickRayAtoms(lattice.userData.build));
-    rayGlow = (window.TOYS && window.TOYS.sumWave) ? window.TOYS.sumWave(q1State.d, q1State.twoTheta).intensity : 0;
+    rayGlow = (window.TOYS && window.TOYS.pairSum) ? window.TOYS.pairSum(q1State.d, q1State.twoTheta, q1State.jitter || 0, 1234).intensity : 0;
     const P1 = pick.p1.pos, P2 = pick.p2.pos;
     const V3 = a => new THREE.Vector3(a[0], a[1], a[2]);
     const own = m => { rayDisposables.push(m.geometry, m.material); return m; };

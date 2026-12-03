@@ -7,8 +7,8 @@
 <p class="pc-note">この体験は、PCなど大きな画面がおすすめです</p>
 <section id="console" aria-label="コンソール：問いを選んで確かめる">
  <div id="qrail" aria-label="進み具合">
-  <span class="qnow"><span id="qnow-q">そもそもピークって何なのか</span></span>
-  <span class="qprog"><span id="qcount">場面の記録</span><span class="qdots"><button type="button" class="qdot" data-q="q0" aria-pressed="true" aria-label="装置で測ってみる"></button><button type="button" class="qdot" data-q="q1" aria-pressed="false" aria-label="ピークってそもそもなんなん？"></button><button type="button" class="qdot" data-q="q2" aria-pressed="false" aria-label="ある角度って、どう決まってるん？"></button><button type="button" class="qdot" data-q="q4" aria-pressed="false" aria-label="なんで高さが違うん？ 消えるやつもあるし"></button><button type="button" class="qdot" data-q="q5" aria-pressed="false" aria-label="もう少し複雑ならどうなるん？"></button></span><button type="button" id="qdeep" hidden>深掘り</button></span>
+  <span class="qnow"><span id="qnow-q">X線で結晶をのぞいてみる</span></span>
+  <span class="qprog"><span id="qcount">場面の記録</span><span class="qdots"><button type="button" class="qdot" data-q="q0" aria-pressed="true" aria-label="X線で結晶をのぞいてみる"></button><button type="button" class="qdot" data-q="q1" aria-pressed="false" aria-label="問い①：ピークってなに？"></button><button type="button" class="qdot" data-q="q2" aria-pressed="false" aria-label="角度は、面の間隔で決まる"></button><button type="button" class="qdot" data-q="q4" aria-pressed="false" aria-label="問い③：ピークの高さはどう決まる？"></button><button type="button" class="qdot" data-q="q5" aria-pressed="false" aria-label="もう少し複雑ならどうなるん？"></button></span><button type="button" id="qdeep" hidden>深掘り</button></span>
  </div>
  <div class="console-monitors">
   <div id="console-main" aria-label="メインモニター">
@@ -25,7 +25,7 @@
  <svg id="qchart-mini" role="img" aria-label="最初に測ったチャート。いまの場面で触っている角度やピークが、このチャートの上で対応づく"></svg>
 </div>
 <section id="q0" class="qsection" aria-labelledby="q0-title">
- <div class="task"><div><span class="eyebrow">まず全体像</span><h2 id="q0-title">装置で測ってみる</h2></div></div>
+ <div class="task"><div><span class="eyebrow">まず全体像</span><h2 id="q0-title">X線で結晶をのぞいてみる</h2></div></div>
  <ol class="q0-steps" id="q0-steps" aria-label="手順">
   <li data-step="1">測る</li>
   <li data-step="2">出てくるチャートを見る</li>
@@ -47,7 +47,7 @@
  <div class="nextq"><a href="#q1">最初の問い：そもそもピークってなんなん？ →</a></div>
 </section>
 <section id="q1" class="qsection" aria-labelledby="q1-title">
- <div class="task"><div><span class="eyebrow">波がそろうとは、どういうことか</span><h2 id="q1-title">ピークってそもそもなんなん？</h2></div><button id="q1-reset" class="quiet">リセット</button></div>
+ <div class="task"><div><span class="eyebrow">波がそろうとは、どういうことか</span><h2 id="q1-title">問い①：ピークってなに？</h2></div><button id="q1-reset" class="quiet">リセット</button></div>
  <div class="workspace">
   <section class="real"><div class="section-label"><span>結晶の中（舞台）</span><span>面の積み重なりと波</span></div><div class="stage-slot" data-stage-slot="q1"></div><svg id="q1-scene" role="img" aria-label="2枚の平行な面で散乱するX線の波。面に沿ってサイン波を描き、遠回りには波長の目盛りを刻んだ図"></svg>
    <div class="controls">
@@ -57,7 +57,11 @@
   </section>
   <section class="reciprocal q1-receiver"><div class="section-label"><span>検出器に届いた波</span></div><svg id="q1-detector" role="img" aria-label="検出器に届いた2つの波と、足し合わせた合計の波"></svg>
    <div id="q1-read" class="readout" aria-live="polite"></div>
-   <p class="controls-note">ピークとは、届いた波どうしが強め合った角度のこと。遠回りの区間にある目盛りで、「何波長分か」を数えられる。</p>
+   <p class="controls-note">ピークとは、届いた波どうしが強め合った角度のこと。遠回りの区間にある目盛りで、「何波長分か」を数えられる。 <a href="#" id="q1-xray-link" class="xray-link">そもそも、X線は何を見ている？</a></p>
+   <div id="q1-xray-pop" class="xray-pop" hidden>
+    <button type="button" id="q1-xray-close" class="xray-pop-close" aria-label="閉じる">×</button>
+    <div class="xray-pop-body"></div>
+   </div>
   </section>
  </div>
  <h3>では、層が何枚も重なったら？ 並びが乱れたら？</h3>
@@ -95,7 +99,7 @@
  <div class="nextq"><a href="#q4">次の問い：なんで高さが違うん？ →</a></div>
 </section>
 <section id="q4" class="qsection" aria-labelledby="q4-title">
- <div class="task"><div><span class="eyebrow">強さの正体</span><h2 id="q4-title">なんで高さが違うん？</h2></div><button id="q4-reset" class="quiet">リセット</button></div>
+ <div class="task"><div><span class="eyebrow">強さの正体</span><h2 id="q4-title">問い③：ピークの高さはどう決まる？</h2></div><button id="q4-reset" class="quiet">リセット</button></div>
  <div class="workspace">
   <section class="real"><div class="section-label"><span>結晶の中（舞台）</span><span>原子と、電子の雲</span></div><div class="stage-slot" data-stage-slot="q4"></div>
    <div class="controls" id="q4-controls">
@@ -113,7 +117,7 @@
  <div class="nextq"><a href="#q8">次の問い：消えるピークがあるのは、なぜ？ →</a></div>
 </section>
 <section id="q8" class="qsection" aria-labelledby="q8-title">
- <div class="task"><div><span class="eyebrow">消えるピークの理由</span><h2 id="q8-title">消えるピークがあるのは、なぜ？</h2></div><button id="q8-reset" class="quiet">リセット</button></div>
+ <div class="task"><div><span class="eyebrow">消えるピークの理由</span><h2 id="q8-title">ピークを消す原子</h2></div><button id="q8-reset" class="quiet">リセット</button></div>
  <div class="workspace">
   <section class="real"><div class="section-label"><span>結晶の中（舞台）</span><span>中央の原子</span></div><div class="stage-slot" data-stage-slot="q8"></div>
    <div class="controls">
@@ -130,7 +134,7 @@
  <div class="nextq"><a href="#q6">次の問い：X線源を変えると、どうなる？ →</a></div>
 </section>
 <section id="q6" class="qsection" aria-labelledby="q6-title">
- <div class="task"><div><span class="eyebrow">発展：角度を決める、もう1つの側</span><h2 id="q6-title">X線源を変えると、どうなる？</h2></div><button id="q6-reset" class="quiet">リセット</button></div>
+ <div class="task"><div><span class="eyebrow">発展：角度を決める、もう1つの側</span><h2 id="q6-title">波長が変わればチャートも変わる</h2></div><button id="q6-reset" class="quiet">リセット</button></div>
  <div class="workspace">
   <section class="real"><div class="section-label"><span>装置の側（舞台）</span><span>線源と、そろう角度</span></div><div class="stage-slot" data-stage-slot="q6"></div>
    <div class="controls">
@@ -158,7 +162,7 @@
  <p class="controls-note">ここは、進行とは別の参考情報の置き場。畳んであるので、気になったときに開いて読めます。</p>
  <details><summary>そもそも「2θ」って何の角度？</summary><p><b>2θ は、入ってきたX線と、散乱されたX線のなす角度</b>。装置が測って、グラフの横軸になるのはこの 2θ の方です。一方、ブラッグの式 2d sin θ = λ の θ は、X線と結晶の面のなす角度で、2θ のちょうど半分。式の θ とグラフの 2θ が別物なのは、このためです。</p><svg viewBox="0 0 340 120" role="img" aria-label="2θとθの関係を示す模式図" style="width:100%;max-width:420px;display:block;margin:4px auto"><line x1="117" y1="96" x2="203" y2="54" stroke="#62e6e0" stroke-width="2.5"/><line x1="20" y1="75" x2="160" y2="75" stroke="#ffc66b" stroke-width="2.5"/><line x1="160" y1="75" x2="252" y2="75" stroke="#ffc66b" stroke-width="1.5" stroke-dasharray="4 4"/><line x1="160" y1="75" x2="210" y2="15" stroke="#ffc66b" stroke-width="2.5"/><path d="M 130 75 A 30 30 0 0 0 133 88" fill="none" stroke="#a8bbce" stroke-width="1.5"/><path d="M 215 75 A 55 55 0 0 0 195 33" fill="none" stroke="#a8bbce" stroke-width="1.5"/><text x="30" y="66" style="font-size:11px;fill:#a8bbce">入射X線</text><text x="196" y="12" style="font-size:11px;fill:#a8bbce">散乱X線（検出器へ）</text><text x="222" y="88" style="font-size:11px;fill:#a8bbce">直進方向</text><text x="140" y="95" style="font-size:12px;fill:#eaf6ff">θ</text><text x="200" y="58" style="font-size:12px;fill:#eaf6ff">2θ</text><text x="118" y="112" style="font-size:11px;fill:#a8bbce">結晶の面</text></svg></details>
  <details><summary>ここから、よくあるブラッグの図につながる</summary><svg viewBox="0 0 340 172" role="img" aria-label="ブラッグの図：隣り合う面で散乱した波の道のり差" style="width:100%;max-width:440px;display:block;margin:4px auto"><line x1="55" y1="64" x2="295" y2="64" stroke="#62e6e0" stroke-width="2"/><line x1="55" y1="114" x2="295" y2="114" stroke="#62e6e0" stroke-width="2"/><g fill="#62e6e0"><circle cx="75" cy="64" r="3"/><circle cx="103" cy="64" r="3"/><circle cx="131" cy="64" r="3"/><circle cx="159" cy="64" r="3"/><circle cx="213" cy="64" r="3"/><circle cx="241" cy="64" r="3"/><circle cx="269" cy="64" r="3"/><circle cx="75" cy="114" r="3"/><circle cx="103" cy="114" r="3"/><circle cx="131" cy="114" r="3"/><circle cx="159" cy="114" r="3"/><circle cx="213" cy="114" r="3"/><circle cx="241" cy="114" r="3"/><circle cx="269" cy="114" r="3"/></g><line x1="107" y1="19" x2="185" y2="64" stroke="#ffc66b" stroke-width="2.5"/><line x1="185" y1="64" x2="263" y2="19" stroke="#ffc66b" stroke-width="2.5"/><line x1="85" y1="56" x2="185" y2="114" stroke="#ffc66b" stroke-width="2.5"/><line x1="185" y1="114" x2="267" y2="66" stroke="#ffc66b" stroke-width="2.5"/><line x1="185" y1="64" x2="163" y2="101" stroke="#a8bbce" stroke-width="1.2" stroke-dasharray="3 3"/><line x1="185" y1="64" x2="207" y2="101" stroke="#a8bbce" stroke-width="1.2" stroke-dasharray="3 3"/><line x1="163" y1="101" x2="185" y2="114" stroke="#b5a1ff" stroke-width="4"/><line x1="185" y1="114" x2="207" y2="101" stroke="#b5a1ff" stroke-width="4"/><circle cx="185" cy="64" r="4.5" fill="#ffc66b"/><circle cx="185" cy="114" r="4.5" fill="#ffc66b"/><path d="M 165 64 A 20 20 0 0 1 168 54" fill="none" stroke="#a8bbce" stroke-width="1.5"/><line x1="305" y1="64" x2="305" y2="114" stroke="#a8bbce" stroke-width="1.5"/><text x="152" y="56" style="font-size:12px;fill:#eaf6ff">θ</text><text x="312" y="93" style="font-size:12px;fill:#eaf6ff">d</text><text x="128" y="118" style="font-size:10px;fill:#b5a1ff">d sinθ</text><text x="208" y="118" style="font-size:10px;fill:#b5a1ff">d sinθ</text><text x="60" y="166" style="font-size:11px;fill:#a8bbce">紫の2区間が、下の面の波の「遠回り」</text></svg><ul><li>舞台は、平行な面が間隔 <b>d</b> で積み重なった結晶</li><li>上の面で散乱した波と、1つ下の面で散乱した波を比べる</li><li>下の面の波は、行きと帰りで少し遠回りする（図の紫）。遠回りの合計は <b>2d sinθ</b></li><li>この遠回りが波長 λ の整数倍（nλ）にちょうど等しいとき、山と山が重なって強くなる → <b>2d sinθ = nλ</b>（ブラッグの式）</li><li>角度が少しずれると、何百枚もの面の波が山と谷で混ざって消える。だからピークは特定の角度にだけ立つ</li></ul><p>実験Aで「道のり差 ○波長」と見ていたのは、この遠回りのことです。この入口の計算も、鏡のような反射を仮定せず、入射と散乱の両方の道のりから波のずれを出しています。</p></details>
- <details><summary>そもそも、X線は原子の何を見ている？</summary><p>X線を散らすのは、原子核ではなく、原子のまわりに広がる<b>電子の雲</b>です。核は重すぎて、X線にはほぼ応答しません。だから、電子が多い原子ほど強く散らし、電子が1個しかない水素はほとんど見えません。</p><svg viewBox="0 0 340 96" role="img" aria-label="電子の少ない原子と多い原子の模式図" style="width:100%;max-width:420px;display:block;margin:4px auto"><defs><radialGradient id="ecloud"><stop offset="0%" stop-color="#62e6e0" stop-opacity=".85"/><stop offset="55%" stop-color="#62e6e0" stop-opacity=".28"/><stop offset="100%" stop-color="#62e6e0" stop-opacity="0"/></radialGradient></defs><circle cx="80" cy="40" r="17" fill="url(#ecloud)"/><circle cx="80" cy="40" r="2.6" fill="#eaf6ff"/><circle cx="260" cy="40" r="34" fill="url(#ecloud)"/><circle cx="260" cy="40" r="2.6" fill="#eaf6ff"/><text x="80" y="90" text-anchor="middle" style="font-size:11px;fill:#a8bbce">電子が少ない原子 ＝ 弱く散らす</text><text x="260" y="90" text-anchor="middle" style="font-size:11px;fill:#a8bbce">電子が多い原子 ＝ 強く散らす</text></svg><p>このページで描く原子の丸は、この電子の雲の模式図です。実験Bの「中央の原子の入り具合」も、そこにどれだけ電子があるかの話として読めます。</p></details>
+ <details id="supp-xray-sees"><summary>そもそも、X線は原子の何を見ている？</summary><p>X線を散らすのは、原子核ではなく、原子のまわりに広がる<b>電子の雲</b>です。核は重すぎて、X線にはほぼ応答しません。だから、電子が多い原子ほど強く散らし、電子が1個しかない水素はほとんど見えません。</p><svg viewBox="0 0 340 96" role="img" aria-label="電子の少ない原子と多い原子の模式図" style="width:100%;max-width:420px;display:block;margin:4px auto"><defs><radialGradient id="ecloud"><stop offset="0%" stop-color="#62e6e0" stop-opacity=".85"/><stop offset="55%" stop-color="#62e6e0" stop-opacity=".28"/><stop offset="100%" stop-color="#62e6e0" stop-opacity="0"/></radialGradient></defs><circle cx="80" cy="40" r="17" fill="url(#ecloud)"/><circle cx="80" cy="40" r="2.6" fill="#eaf6ff"/><circle cx="260" cy="40" r="34" fill="url(#ecloud)"/><circle cx="260" cy="40" r="2.6" fill="#eaf6ff"/><text x="80" y="90" text-anchor="middle" style="font-size:11px;fill:#a8bbce">電子が少ない原子 ＝ 弱く散らす</text><text x="260" y="90" text-anchor="middle" style="font-size:11px;fill:#a8bbce">電子が多い原子 ＝ 強く散らす</text></svg><p>このページで描く原子の丸は、この電子の雲の模式図です。実験Bの「中央の原子の入り具合」も、そこにどれだけ電子があるかの話として読めます。</p></details>
  <details id="indices-bonus"><summary>おまけ：(100)・(101)って、どう読む？</summary><div class="indices-layout"><div><svg id="indices-cube" role="img" aria-label="単位格子と、x・y・z軸を切る位置を示す面"></svg><p class="origin-hint">1個の単位格子を拡大。代表の1枚を、同じ番号で表示。</p></div><div><div class="plane-presets" id="indices-presets"></div><p>3つの数字は <b>x・y・z 軸の順番</b>。軸をどこで切るかの「逆数」で表します。0 は、その軸と平行という意味。</p><div id="indices-readout" aria-live="polite"></div><p>まずは <b>1 = 一辺のところで切る、0 = 平行、2 = 一辺の半分で切る</b> と、図を見比べればOK。</p><p class="origin-hint">ここで表示する正の指数では、代表面は hx + ky + lz = 1（座標は単位格子の一辺を1とする）。原点を通る面は平行移動して読みます。</p></div></div><p><a href="https://dictionary.iucr.org/Miller_indices" target="_blank" rel="noreferrer">IUCr / Miller指数</a></p></details>
  <details><summary>これは、いろいろな向きの結晶を含む「粉末」のグラフ。</summary><p>左はその中の結晶を拡大した説明図。測定では、各面で波がそろう向きの結晶からの信号が集まります。向きが違っても面間隔が同じなら、同じ角度に重なります。立方晶の (101) と (110) を選び比べてみよう。</p><p>同じ向きでも2波長、3波長ぶんの道のり差でそろう高次の反射があります。(200) は (100) の2次に対応し、d = a/2 の面で1次の条件として表せます。その面に原子が載らない場合もあります。</p></details>
  <details><summary>ピークの組み合わせは、物質の指紋</summary><p>結晶が複雑になるほど面の組が増えて、ピークは増え、重なり、消えるものも出る。裏返すと ― <b>ピークの本数・位置・消え方の組み合わせが、その物質だけの指紋になる</b>。だから未知の粉末のパターンを既知のパターンと照合すれば、物質を同定できる。それが粉末XRDの、実務での役割です。</p></details>

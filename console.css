@@ -63,7 +63,14 @@ main{padding-top:12px;max-width:min(97vw,1680px)}
 #qrail{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:10px 0 12px;padding:7px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(17,31,48,.55)}
 .qnow{display:flex;align-items:baseline;gap:10px;min-width:0}
 .qnow b{color:var(--cyan);font-size:12.5px;letter-spacing:.08em;flex-shrink:0}
-#qnow-q{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#qnow-q{font-size:17px;font-weight:700;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* The one-time pulse when the header question changes (a scene
+   is born / entered): a brief cyan glow that settles back to the
+   standing text colour. console.js restarts it by re-adding the
+   class; it never loops. */
+#qnow-q.q-pulse{animation:q-pulse 1.5s ease-out}
+@keyframes q-pulse{0%{color:var(--cyan);text-shadow:0 0 16px rgba(98,230,224,.7)}100%{color:inherit;text-shadow:none}}
+@media (prefers-reduced-motion: reduce){#qnow-q.q-pulse{animation:none}}
 .qprog{display:flex;align-items:center;gap:10px;flex-shrink:0}
 #qcount{display:none}
 .qdots{display:flex;gap:6px}
@@ -78,18 +85,13 @@ main{padding-top:12px;max-width:min(97vw,1680px)}
 #qdeep:hover{background:rgba(255,198,107,.16)}
 #qdeep[hidden]{display:none}
 
-/* ---- the birth of a question: a banner overlaying the main
-   monitor's top edge (console.js appends #arise to the main
-   monitor). The stage holds the finished question's result, so
-   the new question is posed by the result itself. The banner is
-   a NOTICE only — not a button, not clickable: the entrance is
-   the next-scene CTA at the side column's foot
-   (.next-scene-cta below), where every forward action lives. ---- */
-#console-main #arise{position:absolute;top:10px;left:10px;right:10px;z-index:6;display:flex;flex-direction:column;gap:1px;text-align:left;padding:9px 12px;border:1px solid rgba(255,198,107,.65);border-radius:10px;background:rgba(11,20,33,.88);color:var(--text);box-shadow:0 0 16px rgba(255,198,107,.18);animation:arise-in .5s ease-out;pointer-events:none}
-#console-main #arise[hidden]{display:none}
-.arise-kicker{font-size:11px;letter-spacing:.08em;color:var(--gold);font-weight:700}
-.arise-text{font-size:14px;font-weight:600;line-height:1.5}
-@keyframes arise-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+/* ---- the birth of a question: there is no banner (removed on
+   the user's ruling, 2026-12-04 — it got in the way). The news
+   of a birth is carried by the standing header question
+   (#qnow-q): it switches to the new scene's line and pulses
+   once (see #qnow-q below). The entrance is the next-scene CTA
+   at the side column's foot (.next-scene-cta below), where
+   every forward action lives. ---- */
 
 /* Layout (2026-12-01 reorganization): the monitors row is the
    main monitor (the stage) + the side column (everything you
@@ -203,7 +205,7 @@ body.stage3d-on #console-sub #q1 .real:has(> #q1-scene){display:none}
    at the input deck's right end, which is always on screen, so they
    no longer need the sticky bottom-edge treatment: the authored
    .nextq links stay hidden inside the console (a birth is
-   announced by the #arise notice under the resident chart, and
+   carried by the header question's switch and pulse, and
    entered by the .next-scene-cta at the deck's right end), and
    Q0's dive CTA (.q0-flowcta) appears in the measured state.
    (The .q0-flowcta sticky rules below only serve
