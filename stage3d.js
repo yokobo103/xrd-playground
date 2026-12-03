@@ -291,6 +291,39 @@ function init(renderer) {
     return spr;
   }
 
+  /* Q4's click hint, drawn as a plate ON the stage, standing
+     under the lattice like a caption (the 2θ plate's style:
+     dark plate, gold frame and words). The console-side note
+     sat too far from the atoms to be noticed, so the invitation
+     lives where the atoms are. The words come through T at
+     rebuild time, so the language switch re-draws the plate. */
+  function q4HintPlate(ls) {
+    const cv = document.createElement('canvas');
+    cv.width = 1536; cv.height = 176;
+    const c = cv.getContext('2d');
+    c.fillStyle = 'rgba(6,12,20,0.72)';
+    c.strokeStyle = 'rgba(255,198,107,0.65)';
+    c.lineWidth = 3;
+    c.beginPath();
+    if (c.roundRect) c.roundRect(6, 6, 1524, 164, 30); else c.rect(6, 6, 1524, 164);
+    c.fill(); c.stroke();
+    const label = T('原子をクリックすると、電子の多さが変わる');
+    let px = 76;
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = '700 ' + px + 'px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
+    while (c.measureText(label).width > 1440 && px > 36) {
+      px -= 4;
+      c.font = '700 ' + px + 'px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
+    }
+    c.fillStyle = '#ffd166';
+    c.fillText(label, 768, 92);
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthTest: false }));
+    spr.scale.set(2.9, 2.9 * 176 / 1536, 1);
+    spr.position.set(0, -ls * 2.05, 0);
+    spr.userData.ownMat = true;
+    return spr;
+  }
+
   /* Cubic block: 3x3x3 corner atoms (+ optional checkerboard colours),
      2x2x2 centre atoms whose opacity follows the occupancy t. */
   function cubicAtoms(a, opts) {
@@ -558,6 +591,15 @@ function init(renderer) {
     q8: '舞台：結晶格子と、中央の原子'
   };
   let mode = 'q1';
+  /* Q4 clickability state: until the learner's first successful
+     atom toggle, the atoms breathe (updateQ4Pulse) and hovering
+     offers the pointer cursor; the first toggle retires both
+     for the rest of this page session. q4BaseColors snapshots
+     the 27 atoms' own colours at each Q4 rebuild, so the pulse
+     modulates the levels' colours without ever inventing new
+     ones. */
+  let q4Touched = false;
+  let q4BaseColors = null;
 
   function hklOf(label) { return String(label).split('').map(Number); }
 
@@ -654,6 +696,7 @@ function init(renderer) {
           p[3] = 0.16 * CORE_S[lv];
           p[4] = '#' + tmpColor.copy(COL.atom).multiplyScalar(CORE_C[lv]).getHexString();
         });
+        q4BaseColors = corners.map(p => new THREE.Color(p[4]));
       }
       setAtoms(corners, atoms);
       if (center > 0.001) { centerMat.opacity = center; setAtoms(centres, centerAtoms); }
@@ -714,6 +757,7 @@ function init(renderer) {
         if (cloud.instanceColor) cloud.instanceColor.needsUpdate = true;
         cloud.userData.ownMat = true;
         sheetGroup.add(cloud);
+        sheetGroup.add(q4HintPlate(ls));
       } else if (mode === 'q2fig') {
         /* The labelled figure, on the main stage (round-2 ruling):
            ONE family in focus — the block outline, the family's
@@ -897,6 +941,20 @@ function init(renderer) {
     if (con) io.observe(con);
   }
 
+  /* Until the first atom click lands, the Q4 atoms breathe —
+     a soft pulse on the instance colours — so the stage itself
+     says the atoms are touchable. The first successful toggle
+     retires it for good (this page session); the picking code
+     sets q4Touched, and from then on the colours are exactly
+     the levels' own, as each rebuild sets them. */
+  function updateQ4Pulse(t) {
+    if (q4Touched || !q4BaseColors) return;
+    const m = 0.8 + 0.3 * (0.5 + 0.5 * Math.sin(t * 2.3));
+    for (let i = 0; i < q4BaseColors.length; i++)
+      atoms.setColorAt(i, tmpColor.copy(q4BaseColors[i]).multiplyScalar(m));
+    if (atoms.instanceColor) atoms.instanceColor.needsUpdate = true;
+  }
+
   /* ---- Q4 picking: a click (not a drag) on an atom toggles
      that atom's electron level 小 <-> 大 (two levels only).
      chain.js owns the pattern; the stage applies the new level
@@ -907,6 +965,19 @@ function init(renderer) {
     const ndc = new THREE.Vector2();
     let downAt = null;
     renderer.domElement.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; });
+    /* Hovering an atom offers the pointer cursor — the other
+       half of the clickability signal (the pulse above is the
+       first half). Raycasting the 27 instances per move is
+       cheap, and outside Q4 the cursor is left alone. */
+    renderer.domElement.addEventListener('pointermove', e => {
+      if (mode !== 'q4') { renderer.domElement.style.cursor = ''; return; }
+      const rect = renderer.domElement.getBoundingClientRect();
+      ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+      const hits = ray.intersectObject(atoms);
+      renderer.domElement.style.cursor =
+        (hits.length && hits[0].instanceId != null && hits[0].instanceId < 27) ? 'pointer' : '';
+    });
     renderer.domElement.addEventListener('pointerup', e => {
       if (!downAt || mode !== 'q4') { downAt = null; return; }
       const moved = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]);
@@ -920,6 +991,7 @@ function init(renderer) {
       const levels = S.q4.levels.slice();
       levels[hits[0].instanceId] = ((levels[hits[0].instanceId] != null ? levels[hits[0].instanceId] : 0) + 1) % 2;
       S.q4.levels = levels;
+      q4Touched = true;   /* the invitation has been taken: the pulse retires */
       rebuild();
       window.dispatchEvent(new CustomEvent('q4-levels', { detail: { levels: levels.slice() } }));
     });
@@ -974,6 +1046,7 @@ function init(renderer) {
       fadeIns = fadeIns.filter(f => f.t < 1);
     }
     if (mode === 'q1') updateQ1Fx((ts || 0) * 0.001);
+    if (mode === 'q4') updateQ4Pulse((ts || 0) * 0.001);
     if (rayFx) rayFx.update((ts || 0) * 0.001);
     controls.update();
     renderer.render(scene, camera);

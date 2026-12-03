@@ -504,6 +504,7 @@
  "結晶の舞台": "The crystal stage",
  "ドラッグで回転": "Drag to rotate",
  "ドラッグで回転 ／ 原子をクリックすると電子の多さが変わる": "Drag to rotate / click an atom to change its electron count",
+ "原子をクリックすると、電子の多さが変わる": "Click an atom to change how many electrons it has",
  "舞台：結晶格子と波の経路": "Stage: the crystal lattice and the wave paths",
  "舞台：波の経路と格子の間隔": "Stage: the wave paths and the lattice spacing",
  "舞台：面の組を1つ見る": "Stage: looking at one set of planes",

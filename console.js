@@ -10,7 +10,11 @@
    before so each element keeps a natural size. The experiments
    and the quiz are NOT scenes any more: they stay below the
    console in the authored deep-dive section, a separate place.
-   Scenes arise by arrival alone; operating is only the record.
+   A scene's successor is born when the scene's final phenomenon
+   has been experienced — reaching the last step (or entering a
+   step-less scene) only stages it; the birth waits for the
+   scene's own final control to be used. Operating the other
+   tools is only the record.
    Without this script the sections stay in their authored
    scroll layout and the page remains fully usable. */
 (() => {
@@ -279,10 +283,11 @@
      its dot, its arising) is untouched — steps are movement WITHIN
      a scene, never a gate and never an n/N count. Back and next
      are free navigation: either can be clicked at any time, in
-     any order, as often as wanted. Reaching the last step is
-     what completes the scene's arrival (see the arising
-     machinery below) — operating the tools is not required,
-     and the answer texts play no part in it either. ---- */
+     any order, as often as wanted. Reaching the last step only
+     STAGES the scene's completion: the arrival completes when
+     the last step's own control is used (see the arising
+     machinery below), and the answer texts play no part in it
+     either. ---- */
   const SUBSTEPS = {};   /* q -> { headings, headTitle, backBtn, advance } */
   const subState = {};   /* q -> { step } */
   function ssMatch(list, step) {
@@ -345,8 +350,10 @@
     /* The scene's own module hears the step change too (Q1's
        module re-renders its toys for the new step). */
     window.dispatchEvent(new CustomEvent('substep', { detail: { q, step: st.step } }));
-    /* Arriving at the last step completes the scene's arrival:
-       the next scene may be born on this movement alone. */
+    /* Reaching the last step stages the scene's completion:
+       the arrival completes — and the next scene may be born —
+       once this step's own control has been used, which
+       maybeTraverse checks. */
     if (typeof maybeTraverse === 'function') maybeTraverse(q);
   }
   function buildSubsteps(q, headings) {
@@ -431,36 +438,61 @@
   }
   /* Q2 carries no sub-steps (the user's ruling: the scene is
      one idea — the angle is set by the spacing — so it is
-     entered whole, and its arrival completes on entry like the
-     other step-less scenes). */
+     entered whole; its completion is staged on entry and
+     completes when a family is chosen, like the other
+     step-less scenes complete on their own final control). */
   /* ---- arising and the record are two separate things. A
-     scene gives birth to the next scene by ARRIVAL alone:
-     reaching its last step (for a decomposed scene), or simply
-     being entered (a scene without steps has nowhere further
-     to arrive). Movement is enough — operating the scene's
-     tools is NOT part of the condition, because a condition
-     the learner cannot see is a gate, and a learner who only
-     ever presses "next" must still find the chain continuing.
-     (NEXT / born are declared with the arising machinery
-     below; arrival only completes on interaction or entry,
-     after the whole script has been evaluated.) Separately,
-     the record keeps a done mark for a scene whose tools the
-     learner did operate on the way to its last step — a record
-     of the visit that nothing depends on: no birth, no banner
-     and no entrance ever waits for it. The answer texts are
-     likewise NOT part of any of this: they can be opened or
-     left closed, at any time, without anything depending on
-     it. ---- */
+     scene gives birth to the next scene when its FINAL
+     PHENOMENON has been experienced: reaching the last step
+     (for a decomposed scene) or being entered (a step-less
+     scene) only stages that experience — the birth itself
+     waits until the scene's own final control is first used
+     (Q1: the disorder slider; Q2: a family choice; Q4: a
+     preset or an atom toggle; Q8: the centre slider). Birthing
+     on the movement alone posed the next question a beat
+     before the current scene's phenomenon had happened, so
+     two questions competed for the eye; the movement is now
+     necessary but not sufficient. This is not a gate: the
+     completing control is the glowing, obvious one the scene
+     already invites (at Q1's last step it carries the forward
+     glow), the birth follows its first use immediately, and
+     the rail stays a record that never refuses selection, so
+     no scene is ever unreachable. (NEXT / born are declared
+     with the arising machinery below; arrival completes on
+     the completing act, after the whole script has been
+     evaluated.) Separately, the record keeps a done mark for
+     a scene whose tools the learner did operate on the way
+     to its last step — a record of the visit that nothing
+     depends on: no birth, no banner and no entrance ever
+     waits for it. The answer texts are likewise NOT part of
+     any of this: they can be opened or left closed, at any
+     time, without anything depending on it. ---- */
   const arrived = new Set();    /* arrival completed: successor born */
   const doneMarked = new Set(); /* record only: operated through */
   const operated = new Set();   /* record only: tools touched */
+  const acted = new Set();      /* the scene's completing act, done */
+  /* What completes a scene's arrival: the act that IS its final
+     phenomenon, per scene. Q0's act is the measurement (its own
+     event path below); Q6 has no successor, so nothing waits on
+     it. Every other scene completes when its final control is
+     first used — the listeners are wired with the operating
+     listeners just below. */
+  function completionMet(q) {
+    if (q === 'q0' || q === 'q6') return true;
+    return acted.has(q);
+  }
+  function noteActed(q) {
+    if (acted.has(q)) return;
+    acted.add(q);
+    maybeTraverse(q);
+  }
   function atLastStep(q) {
     const cfg = SUBSTEPS[q];
     if (!cfg) return true;
     return subState[q].step >= cfg.headings.length - 1;
   }
   function maybeTraverse(q) {
-    if (arrived.has(q) || !atLastStep(q)) return;
+    if (arrived.has(q) || !atLastStep(q) || !completionMet(q)) return;
     arrived.add(q);
     /* Arrival gives birth to the next scene (in ORDER): its dot
        joins the rail. Q0 arrives into the dive instead, so it
@@ -486,9 +518,10 @@
      scene's own buttons fire 'click'. Navigation (answer toggles,
      sub-step back/next, next-scene links) does not count as
      operating — it is movement, not touching the phenomenon.
-     Operating feeds only the record (maybeDone). Arrival is
-     re-checked here too, because operating can itself happen
-     on the last step — but it is never what arrival waits for. */
+     Operating feeds the record (maybeDone); operating the
+     scene's FINAL control also completes its arrival (the
+     noteActed listeners below). Arrival is re-checked here too,
+     because the completing act is itself an operation. */
   function noteOperated(q) {
     operated.add(q);
     maybeDone(q);
@@ -509,6 +542,28 @@
       });
     }
   }
+  /* ---- the completing acts: the first use of each scene's
+     final control. Each is the control the scene itself puts
+     forward at its final step (Q1's disorder slider carries
+     the forward glow there), so the path to the birth is
+     always the visible one. Q4's act is a preset press or an
+     atom toggle on the stage (the 'q4-levels' event); Q2's is
+     choosing a family — by its buttons, or by clicking the
+     scene's chart, which selects a family the same way.
+     Resets are not acts: they restore, they do not experience
+     the phenomenon. ---- */
+  if ($('q1-jitter')) $('q1-jitter').addEventListener('input', () => noteActed('q1'));
+  document.querySelectorAll('[data-plane2]').forEach(b =>
+    b.addEventListener('click', () => noteActed('q2')));
+  if ($('qchart-mini')) $('qchart-mini').addEventListener('click', () => {
+    if (panels.q2 && !panels.q2.hidden) noteActed('q2');
+  });
+  for (const id of ['q4-preset-corners-big', 'q4-preset-center-big', 'q4-preset-all-big']) {
+    const b = $(id);
+    if (b) b.addEventListener('click', () => noteActed('q4'));
+  }
+  window.addEventListener('q4-levels', () => noteActed('q4'));
+  if ($('q8-center')) $('q8-center').addEventListener('input', () => noteActed('q8'));
   /* ---- answers: hidden behind a toggle; pure reading ---- */
   for (const q of QS) {
     const sec = panels[q];
@@ -605,8 +660,9 @@
      with only the rail to move on by. The banner is the news of
      the birth: it shows once, until the new scene is first
      entered, and it retires itself after a few seconds so it
-     never squats on the stage for a whole scene (a step-less
-     scene's successor is born the moment the scene is entered). */
+     never squats on the stage for a whole scene (a birth is
+     announced once, when it happens — on the completing act,
+     not on entry). */
   let bannerKey = null, bannerExpired = false, bannerTimer = null;
   function refreshArise() {
     const nx = NEXT[current];
@@ -911,12 +967,12 @@
        a resize nudge makes chain.js / origin.js re-render them for real */
     window.dispatchEvent(new Event('resize'));
     applySubstep(q);
-    /* Entering a scene without steps completes its arrival on
-       the spot — there is no further step to reach — so its
-       successor is born by this movement alone. A decomposed
-       scene completes its arrival when its last step is
-       reached (applySubstep, just above, re-checks there).
-       Q0 is the exception: its arrival is the measurement. */
+    /* Entering a scene only stages its completion now: the
+       arrival completes when the scene's own final control is
+       used, for step-less and decomposed scenes alike
+       (maybeTraverse re-checks the completing act; applySubstep,
+       just above, re-checks on step movement). Q0 is the
+       exception: its arrival is the measurement. */
     if (q !== 'q0') maybeTraverse(q);
     refreshArise();
   }
