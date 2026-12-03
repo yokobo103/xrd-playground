@@ -1087,6 +1087,10 @@ function init(renderer) {
   diveBtn.addEventListener('click', () => {
     if (viewState !== 'device' || scanBusy) return;
     viewState = 'diving';
+    /* If the stage is scrolled out of view, the visibility gate has
+       the loop stopped and no intersection change will restart it —
+       start it here so the dive can run (and land) from anywhere. */
+    startLoop();
     diveSwapped = false;
     K0.pos.copy(camera.position); K0.tgt.copy(controls.target);
     heroGrain.getWorldPosition(K2.tgt);
@@ -1246,7 +1250,14 @@ function init(renderer) {
        same way.) */
     new IntersectionObserver(entries => {
       for (const e of entries) {
-        if (e.isIntersecting) startLoop(); else stopLoop();
+        if (e.isIntersecting) startLoop();
+        /* While diving, the clock that lands the dive ticks only in
+           this loop — stopping it off-screen would strand the dive
+           forever (the dive CTA can sit far from the stage on narrow
+           screens). The landing itself scrolls the stage back into
+           view (console.js, q0-landed), after which this gate resumes
+           its normal work. */
+        else if (viewState !== 'diving') stopLoop();
       }
     }, { rootMargin: '120px' }).observe(stage);
   } else {
