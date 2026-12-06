@@ -285,12 +285,20 @@
  }
 
  /* ================= Q1: Bragg two-plane toy + regularity strip ================= */
- let q1={ d:4, twoTheta:TOYS.alignedAngle(4,1), layers:6, jitter:0, time:0 }; /* let, not const: the reset handler reassigns the whole state object */
+ let q1={ d:4, twoTheta:TOYS.alignedAngle(4,1), layers:2, jitter:0, time:0 }; /* let, not const: the reset handler reassigns the whole state object. The scene opens on exactly the two planes its geometry draws — the chart's stack curve at 2 layers IS the pair sum — and the layer slider stacks from there. */
  function q1Scene(){
   const f=frame('q1-scene'); if(!f) return; const {el,w,h}=f;
   const th=q1.twoTheta*Math.PI/360, c=Math.cos(th), s=Math.sin(th);
-  const pxPerA=Math.min(30, 118/q1.d), dPx=q1.d*pxPerA, lamPx=pxPerA*XRD.wavelength;
-  const y1=h*0.30, A=[w*0.40,y1], B=[w*0.40,y1+dPx];
+  /* Every one of the N planes is drawn: the vertical scale fits
+     the whole stack into the panel, the top two planes keep the
+     ray geometry (A and B below), and the rest continue at the
+     same spacing underneath. pxPerA follows the DRAWN spacing, so
+     the wavelength ticks along the detour stay true to the
+     picture at every layer count. */
+  const N=q1.layers;
+  const dPx=N>1?Math.min(118, (h*0.66)/(N-1)):118;
+  const pxPerA=dPx/q1.d, lamPx=pxPerA*XRD.wavelength;
+  const y1=h*0.16, A=[w*0.40,y1], B=[w*0.40,y1+dPx];
   const inn=[c,s], out=[c,-s], perpIn=[-s,c], perpOut=[s,c];
   const Lin=Math.min(150, w*0.34), Sout=Math.min(160, w*0.36);
   const S1=[A[0]-inn[0]*Lin, A[1]-inn[1]*Lin];
@@ -300,13 +308,15 @@
   const E1=[A[0]+out[0]*Sout, A[1]+out[1]*Sout];
   const E2=[B[0]+out[0]*(Sout+dPx*s), B[1]+out[1]*(Sout+dPx*s)];
   let svg='';
-  // planes with atoms
-  for(const [py] of [[y1],[y1+dPx]]){
+  // planes with atoms: all N of them, at the drawn spacing
+  for(let j=0;j<N;j++){
+    const py=y1+j*dPx;
     svg+=seg([14,py],[w-14,py],'#3d5a76','stroke-width="1.6"');
     for(let x=24;x<w-16;x+=34) svg+=`<circle cx="${x}" cy="${py}" r="4.4" fill="${cyan}"/>`;
   }
   svg+=text(16,y1-10,T('上の面'),'style="font-size:12px;fill:#a8bbce"');
-  svg+=text(16,y1+dPx+22,T('下の面'),'style="font-size:12px;fill:#a8bbce"');
+  if(N===2) svg+=text(16,y1+dPx+22,T('下の面'),'style="font-size:12px;fill:#a8bbce"');
+  else svg+=text(16,y1+(N-1)*dPx+22,T('{0}枚目', N),'style="font-size:12px;fill:#a8bbce"');
   // d bracket
   const bx=w-30; svg+=seg([bx,y1],[bx,y1+dPx],gold,'stroke-width="2"')+seg([bx-5,y1],[bx+5,y1],gold)+seg([bx-5,y1+dPx],[bx+5,y1+dPx],gold);
   svg+=text(bx-8,y1+dPx/2+4,`d = ${q1.d.toFixed(2)} Å`,'text-anchor="end" style="fill:#ffc66b"');
@@ -446,7 +456,7 @@
   $('q1-cancel').onclick=()=>{ q1.twoTheta=TOYS.nearestCancelled(q1.d,q1.twoTheta); $('q1-ang').value=q1.twoTheta; q1Render(); };
   $('q1-layers').oninput=e=>{ q1.layers=+e.target.value; q1Render(); };
   $('q1-jitter').oninput=e=>{ q1.jitter=+e.target.value; q1StackNote(); q1Detector(); q1Waves(); q1Stage(); miniChart('q1'); $('q1-jitter-value').textContent=Math.round(q1.jitter*100)+'%'; };
-  $('q1-reset').onclick=()=>{ q1={...q1,d:4,twoTheta:TOYS.alignedAngle(4,1),layers:6,jitter:0}; $('q1-ang').value=q1.twoTheta; $('q1-layers').value=6; $('q1-jitter').value=0; q1Render(); };
+  $('q1-reset').onclick=()=>{ q1={...q1,d:4,twoTheta:TOYS.alignedAngle(4,1),layers:2,jitter:0}; $('q1-ang').value=q1.twoTheta; $('q1-layers').value=2; $('q1-jitter').value=0; q1Render(); };
   new ResizeObserver(()=>{ q1Scene(); q1Detector(); q1Waves(); q1StackNote(); }).observe($('q1'));
   /* Scene entry reaches Q1 through console.js's resize nudge (the
      same hook Q2/Q4/Q8/Q6 render from): without it the resident

@@ -127,7 +127,7 @@
  "重ねた層の数と、並びの乱れ": "The number of stacked layers, and disorder",
  "層の数（重ねる層）": "Number of layers (stacked layers)",
  "少ない 2枚": "Few: 2",
- "多い 12枚": "Many: 12",
+ "多い 8枚": "Many: 8",
  "並びの乱れ": "Disorder of the arrangement",
  "等間隔": "Evenly spaced",
  "バラバラ": "Irregular",

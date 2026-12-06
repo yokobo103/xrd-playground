@@ -325,7 +325,8 @@ function init(renderer) {
   }
 
   /* Cubic block: 3x3x3 corner atoms (+ optional checkerboard colours),
-     2x2x2 centre atoms whose opacity follows the occupancy t. */
+     2x2x2 centre atoms whose opacity follows the occupancy t. This
+     is Q2..Q5's lattice; Q1's face is the plane stack (q1Stack). */
   function cubicAtoms(a, opts) {
     const ls = 0.62 * (a / 4), r = opts.r || 0.16;
     const corners = [], centres = [];
@@ -341,10 +342,11 @@ function init(renderer) {
   }
 
   /* ---- The canonical wave picture: the user's hand-drawn reference,
-     shared by Q1 and Q2, drawn ON the stage's one cubic lattice — the
-     same atoms the learner dived into in Q0 and that Q3-Q5 keep using
-     (cubicAtoms below). The questions never swap the particles out;
-     only the controls and the focus change. Source and detector are
+     shared by Q1 and Q2, drawn on the caller's atom set — Q2's is
+     the stage's one cubic lattice (the same atoms the learner dived
+     into in Q0 and that Q3-Q5 keep using, cubicAtoms below); Q1's
+     is the plane stack (q1Stack), whose planes are the very layers
+     its slider counts. Source and detector are
      BOXES in the upper corners, both fully outside the atom field.
      The wave is never a plane or a surface (a geometric wavefront
      reads as a board skewering the lattice): it is a wavy line drawn
@@ -567,7 +569,7 @@ function init(renderer) {
 
   /* ---- per-question states (primed by chain.js / origin.js) ---- */
   const S = {
-    q1: { d: 4, planes: 16, jitter: 0, twoTheta: 22.21 },
+    q1: { d: 4, planes: 2, jitter: 0, twoTheta: 22.21 },
     q2: { a: 4 },
     q2fig: { a: 4, name: '101', d: 2.83 },
     q7: { a: 4, center: 0, name: '100', families: [], added: 0 },
@@ -626,6 +628,40 @@ function init(renderer) {
              P1: new THREE.Vector3(-ls, ls, 0), P2: new THREE.Vector3(ls, 0, 0) };
   }
 
+  /* Q1's stage picture: a stack of exactly N planes, N = the layer
+     count the learner set — each plane a 3x3 sheet of atoms on a
+     translucent sheet, stacked at the spacing ls that d sets. The
+     cubic block is NOT Q1's picture (it showed the same 3 levels
+     whatever the slider said); it stays Q2's, as the same lattice
+     continued. The two ray-hit atoms are stack atoms themselves:
+     P1 on the top plane, P2 exactly one plane below it. Disorder
+     shifts each plane by the same per-plane deviation series the
+     2D toys sum over (TOYS.planeOffsets, shared seed), scaled into
+     stage units, the top plane anchored. */
+  function q1Stack(s) {
+    const N = Math.max(2, Math.min(8, Math.round(s.planes || 2)));
+    const ls = 0.62 * (s.d / 4);
+    const offs = TOYS ? TOYS.planeOffsets(N, s.d, s.jitter || 0, 1234) : null;
+    const list = [];
+    const topY = (N - 1) / 2 * ls;
+    for (let j = 0; j < N; j++) {
+      const dev = offs ? (offs[j] - j * s.d) * (ls / s.d) : 0;
+      const y = topY - j * ls + dev;
+      for (let i = 0; i < 3; i++) for (let k = 0; k < 3; k++)
+        list.push([(i - 1) * ls, y, (k - 1) * ls, 0.16]);
+      const sh = new THREE.Mesh(new THREE.PlaneGeometry(ls * 2.7, ls * 2.7), MAT.cyan);
+      sh.rotation.x = -Math.PI / 2;
+      sh.position.y = y;
+      sheetGroup.add(sh);
+    }
+    const iA = 1, iB = 9 + 7; /* (x=-ls, z=0) on plane 0; (x=+ls, z=0) on plane 1 */
+    list[iA] = [...list[iA]]; list[iA][3] = 0.16 * 1.3; list[iA][4] = '#ffc66b';
+    list[iB] = [...list[iB]]; list[iB][3] = 0.16 * 1.3; list[iB][4] = '#ff6b57';
+    return { ls, list, iA, iB,
+             P1: new THREE.Vector3(list[iA][0], list[iA][1], list[iA][2]),
+             P2: new THREE.Vector3(list[iB][0], list[iB][1], list[iB][2]) };
+  }
+
   function rebuild() {
     q1fx = null;
     rayFx = null;
@@ -636,19 +672,19 @@ function init(renderer) {
     setAtoms([], centerAtoms);
     const s = S[mode];
     if (mode === 'q1') {
-      /* Q1 lives on the stage's one lattice: the cubic block from
-         cubicAtoms, parameterised by d — at d = 4 it is atom-for-atom
-         the block Q2 shows at a = 4, and the same block Q3-Q5 use.
-         The stack toy's planes/jitter parameters belong to the 2D
-         panels; the stage keeps only what the picture needs: d sets
-         the lattice scale, the detector angle drives the rays and
-         the boxes, and the detector face lights with TOYS.pairSum's
-         intensity — the exact number the 2D detector panel prints as
-         検出される強さ, so stage and panel always agree (full at the
-         aligning angle, ~zero at the cancelling angle). No sheets:
-         the lattice rows themselves are the planes. The atoms' phase
-         pulse (updateQ1Fx) rides on top as the optional layer. */
-      const { ls, list, iA, iB, P1, P2 } = rayLattice(s.d);
+      /* Q1's stage is the stack itself (q1Stack above): exactly as
+         many planes as the layer slider says, each one drawn, so
+         the stage, the 2D panels and the chart all count the same
+         layers. d sets the stack's spacing scale, the detector
+         angle drives the rays and the boxes, and the detector face
+         lights with TOYS.pairSum's intensity — the exact number
+         the 2D detector panel prints as 検出される強さ, so stage
+         and panel always agree (full at the aligning angle, ~zero
+         at the cancelling angle). The atoms' phase pulse
+         (updateQ1Fx) rides on top as the optional layer. Q2 keeps
+         the cubic block: it is the same lattice continued, and its
+         face below is unchanged. */
+      const { ls, list, iA, iB, P1, P2 } = q1Stack(s);
       setAtoms(list, atoms);
       const glow = TOYS ? TOYS.pairSum(s.d, s.twoTheta, s.jitter || 0, 1234).intensity : 0;
       const detMat = buildRayDiagram({ P1, P2, twoTheta: s.twoTheta, glow });

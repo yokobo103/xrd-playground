@@ -387,17 +387,18 @@ function init(renderer) {
     return g;
   }
 
-  /* The builders take Q1's layer count: up to the default count the
-     stack keeps the height it has always had (the framing the
-     cameras were tuned against) and the layer spacing inside it
-     thins as layers are stacked; beyond it the stack grows a little
-     (layerGrow below) so the layers stay readable — the in-plane
-     grid never changes. At the default count (6) the salt
-     build is atom-for-atom the one the dive has always landed in
-     (6 levels at 0.55), and so is the metal build (cells = 3 gives
-     its usual 7 sheet levels at 0.4); the big cell, formerly a fixed
-     4 levels, now stacks the requested count into the same span. */
-  let layerCount = 6;
+  /* The builders take Q1's layer count: every builder stacks
+     exactly that many ATOM-BEARING levels, and the plane sheets
+     mark exactly those levels — the count Q1 asks for is the count
+     on stage, for every sample. Up to the default count the salt
+     and big-cell stacks keep the height they have always had (the
+     framing the cameras were tuned against) and the layer spacing
+     inside it thins as layers are stacked; beyond it the stack
+     grows a little (layerGrow below) so the layers stay readable
+     — the in-plane grid never changes. At the default count (6)
+     the salt build is atom-for-atom the one the dive has always
+     landed in (6 levels at 0.55). */
+  let layerCount = 2; /* Q1 opens on two planes; chain.js pushes its layer count in on q0three-ready and on every Q1 render */
   /* Above the default 6 layers the stack may grow a little taller
      (up to +30% at 12): with the total height frozen, a 12-layer
      stack squeezed its spacing below the atoms' own diameter and
@@ -428,28 +429,34 @@ function init(renderer) {
         layers, sheetSize: 4.6, topR: 0.16
       });
     },
-    /* Metal: body-centred — corner atoms plus one at each cell centre.
-       The stacking follows the original build's exact pattern (the
-       centre atoms sit on the corner levels above the first, and
-       sheets also mark the empty half levels), rescaled so the span
-       stays 2.4 up to the default count (and grows a little beyond
-       it, see layerGrow): cells = round((n-1)/2) makes the
-       sheet count the odd number nearest the request, and at the
-       default 6 (cells = 3) the build is atom-for-atom the original. */
+    /* Metal: body-centred. Along the stacking direction the atomic
+       planes alternate corner-grid planes and centre-grid planes
+       (the centre atoms sit half a cell above the corner planes) —
+       so a stack of N planes is N levels that ALL carry atoms, and
+       the sheets mark exactly those N levels. (The earlier build
+       stacked whole cells instead: at the default count it drew 7
+       sheet levels but only 4 atom-bearing levels, so the picture
+       never matched the layer count Q1 asked for.) The plane
+       spacing is half the in-plane cell edge, as BCC stacking
+       requires; the span therefore grows with the count. */
     bcc(nL) {
-      const cellsXZ = 3, lsXZ = 0.8;
-      const spanY = 2.4 * layerGrow(nL);
-      const cy = Math.max(1, Math.round((nL - 1) / 2)), u = spanY / cy;
-      const rS = rScale(u, 0.17);
-      const hx = cellsXZ * lsXZ / 2, hy = spanY / 2, corners = [], centres = [];
-      for (let i = 0; i <= cellsXZ; i++) for (let j = 0; j <= cy; j++) for (let k = 0; k <= cellsXZ; k++)
-        corners.push([i * lsXZ - hx, j * u - hy, k * lsXZ - hx]);
-      for (let i = 0; i < cellsXZ; i++) for (let j = 0; j < cy; j++) for (let k = 0; k < cellsXZ; k++)
-        centres.push([(i - (cellsXZ - 1) / 2) * lsXZ + lsXZ / 2, (j + 1) * u - hy, (k - (cellsXZ - 1) / 2) * lsXZ + lsXZ / 2]);
+      const cellsXZ = 3, lsXZ = 0.8, lsY = lsXZ / 2;
+      const spanY = (nL - 1) * lsY, hy = spanY / 2;
+      const hx = cellsXZ * lsXZ / 2, pos = [];
+      for (let j = 0; j < nL; j++) {
+        const y = j * lsY - hy;
+        if (j % 2 === 0) {
+          for (let i = 0; i <= cellsXZ; i++) for (let k = 0; k <= cellsXZ; k++)
+            pos.push([i * lsXZ - hx, y, k * lsXZ - hx]);
+        } else {
+          for (let i = 0; i < cellsXZ; i++) for (let k = 0; k < cellsXZ; k++)
+            pos.push([(i - (cellsXZ - 1) / 2) * lsXZ + lsXZ / 2, y, (k - (cellsXZ - 1) / 2) * lsXZ + lsXZ / 2]);
+        }
+      }
       const layers = [];
-      for (let j = 0; j <= 2 * cy; j++) layers.push(j * (u / 2) - hy);
+      for (let j = 0; j < nL; j++) layers.push(j * lsY - hy);
       return latticeGroup({
-        sets: [{ positions: corners.concat(centres), r: 0.17 * rS, color: 0x8fb4d8, metalness: 0.35, roughness: 0.3 }],
+        sets: [{ positions: pos, r: 0.17, color: 0x8fb4d8, metalness: 0.35, roughness: 0.3 }],
         layers, sheetSize: 3.6, topR: 0.17
       });
     },
