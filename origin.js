@@ -71,7 +71,7 @@
   if(window.I18N)I18N.applyWithin($('indices-readout'));
  }
  function render(){
-  if($('origin').hidden)return;
+  const _orgEl=$('origin'); if(!_orgEl||_orgEl.hidden)return;
   if($('origin-diff')){const now=XRD.angle(model.a,1),before=XRD.angle(ghostA,1),dd=now-before;
    $('origin-diff').textContent=Math.abs(ghostA-model.a)<1e-9?T('a = {0} Å が基準。a を変えて離すと、前のパターンが灰色で残る。', model.a.toFixed(2)):T('a {0} → {1} Å：全部のピークが{2}側へ（最初のピーク {3}° → {4}°）。面間隔が狭い → そろう角度は大きい。', ghostA.toFixed(2), model.a.toFixed(2), T(dd>0?'高角度':'低角度'), before.toFixed(2), now.toFixed(2));}
   const n=hkl(),q=qOf(model.name),angle=XRD.angle(model.a,q),peaksAll=XRD.reflections(model.a,model.center,model.size).filter(p=>p.x<=90),f=XRD.factor(...n,model.center);
@@ -92,7 +92,7 @@
    families:groups.slice(0,groupCount).map(q=>({q,label:(peaksAll.find(p=>p.q===q)||{labels:['']}).labels[0]||''})),
    added:groups[groupCount-1]});
  }
- for(const id of ['plane-controls','indices-presets'])$(id).innerHTML=presets.map(name=>`<button type="button" data-plane="${name}" aria-pressed="${name===model.name}">(${name})</button>`).join('');
+ for(const id of ['plane-controls','indices-presets']){const _pel=$(id); if(_pel)_pel.innerHTML=presets.map(name=>`<button type="button" data-plane="${name}" aria-pressed="${name===model.name}">(${name})</button>`).join('');}
  document.querySelectorAll('[data-plane]').forEach(b=>b.onclick=()=>select(b.dataset.plane));
  const reflSel=$('reflection-select'); if(reflSel) reflSel.onchange=e=>select(e.target.value);
  const orgPlotEl=$('origin-plot'); if(orgPlotEl) orgPlotEl.onclick=e=>{if(!plotMap)return;const bounds=e.currentTarget.getBoundingClientRect(),x=e.clientX-bounds.left;if(x<plotMap.left||x>plotMap.right)return;const angle=15+75*(x-plotMap.left)/(plotMap.right-plotMap.left),p=plotMap.peaks.reduce((a,b)=>Math.abs(b.x-angle)<Math.abs(a.x-angle)?b:a);select(p.q===qOf(model.name)?model.name:p.q===2?'101':p.labels[0]);};
@@ -108,9 +108,9 @@
  for(const [id,key] of [['combined-a','a'],['combined-center','center'],['combined-size','size'],['orbit','orbit']]){const inp=$(id);if(inp)inp.oninput=e=>{model[key]=+e.target.value;render();};}
  $('indices-bonus').ontoggle=bonus;
  window.hideOrigin=()=>{};
- window.showOrigin=(options={})=>{if(Number.isFinite(options.a)){model={...model,a:options.a,center:0,size:60,name:'100'};groupCount=1;}render();$('origin').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});};
+ window.showOrigin=(options={})=>{if(Number.isFinite(options.a)){model={...model,a:options.a,center:0,size:60,name:'100'};groupCount=1;}render();const _so=$('origin'); if(_so)_so.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});};
  if($('origin-tab'))$('origin-tab').onclick=()=>window.showOrigin();
- $('origin-reset').onclick=()=>{model={a:4,center:0,size:60,name:'100',orbit:32};ghostA=4;committedA=4;groupCount=1;render();};
+ if($('origin-reset'))$('origin-reset').onclick=()=>{model={a:4,center:0,size:60,name:'100',orbit:32};ghostA=4;committedA=4;groupCount=1;render();};
  /* The console's "add a plane family" controls (in the side
     column) drive the same count the chart reads. */
  window.Q7Groups={
@@ -123,6 +123,6 @@
     is the baseline pattern and stays until the reset, so the
     shift remains visible after letting go of the slider. */
  window.addEventListener('stage3d-ready',()=>render());
- new ResizeObserver(render).observe($('origin'));render();
+ if($('origin'))new ResizeObserver(render).observe($('origin'));render();
  if(window.I18N)I18N.onChange(()=>{render();bonus();});
 })();
