@@ -447,6 +447,7 @@
  function q1Render(){ q1Scene(); q1Detector(); q1Waves(); q1StackNote(); q1Stage(); miniChart('q1');
   $('q1-ang-value').textContent=q1.twoTheta.toFixed(2)+'°';
   $('q1-layers-value').textContent=T('{0} 枚', q1.layers);
+  const dv=$('q1-d-value'); if(dv) dv.textContent=q1.d.toFixed(1)+' Å';
   $('q1-jitter-value').textContent=Math.round(q1.jitter*100)+'%';
  }
  if($('q1-ang')){
@@ -455,8 +456,9 @@
   $('q1-align').onclick=()=>{ q1.twoTheta=TOYS.nearestAligned(q1.d,q1.twoTheta); $('q1-ang').value=q1.twoTheta; q1Render(); };
   $('q1-cancel').onclick=()=>{ q1.twoTheta=TOYS.nearestCancelled(q1.d,q1.twoTheta); $('q1-ang').value=q1.twoTheta; q1Render(); };
   $('q1-layers').oninput=e=>{ q1.layers=+e.target.value; q1Render(); };
+  $('q1-d').oninput=e=>{ q1.d=+e.target.value; q1.twoTheta=TOYS.alignedAngle(q1.d,1); $('q1-ang').value=q1.twoTheta; q1Render(); };
   $('q1-jitter').oninput=e=>{ q1.jitter=+e.target.value; q1StackNote(); q1Detector(); q1Waves(); q1Stage(); miniChart('q1'); $('q1-jitter-value').textContent=Math.round(q1.jitter*100)+'%'; };
-  $('q1-reset').onclick=()=>{ q1={...q1,d:4,twoTheta:TOYS.alignedAngle(4,1),layers:2,jitter:0}; $('q1-ang').value=q1.twoTheta; $('q1-layers').value=2; $('q1-jitter').value=0; q1Render(); };
+  $('q1-reset').onclick=()=>{ q1={...q1,d:4,twoTheta:TOYS.alignedAngle(4,1),layers:2,jitter:0}; $('q1-ang').value=q1.twoTheta; $('q1-layers').value=2; $('q1-d').value=4; $('q1-jitter').value=0; q1Render(); };
   new ResizeObserver(()=>{ q1Scene(); q1Detector(); q1Waves(); q1StackNote(); }).observe($('q1'));
   /* Scene entry reaches Q1 through console.js's resize nudge (the
      same hook Q2/Q4/Q8/Q6 render from): without it the resident

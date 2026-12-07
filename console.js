@@ -218,6 +218,7 @@
     put('q1', sliderCtl('q1-ang'));
     put('q1', rowOf($('q1-align')));
     put('q1', sliderCtl('q1-layers'));
+    put('q1', sliderCtl('q1-d'));
     put('q1', sliderCtl('q1-jitter'));
     put('q1', $('q1-reset'));
     /* The band carries Q1's wave band and scene charts: the
@@ -226,7 +227,7 @@
     const det = chartBlock('q1-detector');
     if (det) { det.dataset.ss = '0'; bandPut('q1', det); }
     const wav = chartBlock('q1-waves');
-    if (wav) { wav.dataset.ss = '1 2'; bandPut('q1', wav); }
+    if (wav) { wav.dataset.ss = '1 2 3'; bandPut('q1', wav); }
   }
   if (panels.q2) {
     /* The planes scene's deck: the family switcher and the
@@ -405,18 +406,19 @@
     const takes = sec.querySelectorAll('.takeaway');
     tagSS(takes[0], '1');
     tagSS(takes[1], '2');
-    tagSS(ws[1].querySelector('.real'), '2');
+    tagSS(takes[2], '3');
+    tagSS(ws[1].querySelector('.real'), '3');
     const recip = ws[1].querySelector('.reciprocal');
-    tagSS(recip, '1 2');
+    tagSS(recip, '1 2 3');
     const labels = recip.querySelectorAll(':scope > .section-label');
     /* The wave strip and the stack chart serve steps 1 and 2 alike:
        step 1 reads the peak growing in them as layers are added at
        the aligned angle, step 2 reads the phases drifting and the
        peak dying as the stacking disorders — hiding either in its
        step left that step with nothing to look at. */
-    tagSS(labels[0], '1 2');
-    tagSS($('q1-waves'), '1 2');
-    tagSS($('q1-stack-note'), '1 2');
+    tagSS(labels[0], '1 2 3');
+    tagSS($('q1-waves'), '1 2 3');
+    tagSS($('q1-stack-note'), '1 2 3');
     if (sidePanels.q1) {
       const inp = sidePanels.q1.inputs;
       /* The deck ACCUMULATES (round-2 ruling): the angle stays
@@ -426,13 +428,14 @@
          and stays, and the disorder slider joins at step 2 in the
          same slider form. Sliders grow 1 -> 2 -> 3; nothing that
          appeared ever leaves the deck again. */
-      tagSS(inp.querySelector('#q1-ang').closest('.ctl'), '0 1 2');
-      tagSS($('q1-align').closest('.button-row'), '0 1 2');
-      tagSS(inp.querySelector('#q1-layers').closest('.ctl'), '1 2');
-      tagSS(inp.querySelector('#q1-jitter').closest('.ctl'), '2');
+      tagSS(inp.querySelector('#q1-ang').closest('.ctl'), '0 1 2 3');
+      tagSS($('q1-align').closest('.button-row'), '0 1 2 3');
+      tagSS(inp.querySelector('#q1-layers').closest('.ctl'), '1 2 3');
+      tagSS(inp.querySelector('#q1-d').closest('.ctl'), '2 3');
+      tagSS(inp.querySelector('#q1-jitter').closest('.ctl'), '3');
       tagSS($('q1-reset'), 'all');
     }
-    buildSubsteps('q1', ['角度で重なりが変わる', '面が増えるとピークが大きくなる', '並びが乱れるとピークは消える']);
+    buildSubsteps('q1', ['角度で重なりが変わる', '面が増えるとピークが大きくなる', '面の間隔を変えるとピークが動く', '並びが乱れるとピークは消える']);
   }
   /* Q2 carries no sub-steps (the user's ruling: the scene is
      one idea — the angle is set by the spacing — so it is

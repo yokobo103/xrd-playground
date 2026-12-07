@@ -51,7 +51,7 @@
  <div class="workspace">
   <section class="real"><div class="section-label"><span>結晶の中（舞台）</span><span>面の積み重なりと波</span></div><div class="stage-slot" data-stage-slot="q1"></div><svg id="q1-scene" role="img" aria-label="2枚の平行な面で散乱するX線の波。面に沿ってサイン波を描き、遠回りには波長の目盛りを刻んだ図"></svg>
    <div class="controls">
-    <label for="q1-ang">検出器の角度 2θ <output id="q1-ang-value"></output></label><input id="q1-ang" type="range" min="15" max="90" step=".01" value="22.21"><div class="ends"><span>15°</span><span>90°</span></div>
+    <label for="q1-ang">検出器の角度 2θ <output id="q1-ang-value"></output></label><input id="q1-ang" type="range" min="10" max="90" step=".01" value="22.21"><div class="ends"><span>10°</span><span>90°</span></div>
     <div class="button-row"><button id="q1-align">波がそろう角度へ</button><button id="q1-cancel">打ち消す角度へ</button></div>
    </div>
   </section>
@@ -66,9 +66,10 @@
  </div>
  <h3>では、層が何枚も重なったら？ 並びが乱れたら？</h3>
  <div class="workspace">
-  <section class="real"><div class="section-label"><span>重ねた層の数と、並びの乱れ</span><span></span></div>
+  <section class="real"><div class="section-label"><span>重ねた層の数、面の間隔と、並びの乱れ</span><span></span></div>
    <div class="controls">
     <label for="q1-layers">層の数（重ねる層） <output id="q1-layers-value"></output></label><input id="q1-layers" type="range" min="2" max="8" step="1" value="2"><div class="ends"><span>少ない 2枚</span><span>多い 8枚</span></div>
+    <label for="q1-d" style="margin-top:14px">面の間隔 d <output id="q1-d-value"></output></label><input id="q1-d" type="range" min="2.5" max="8" step="0.1" value="4"><div class="ends"><span>狭い 2.5 Å</span><span>広い 8 Å</span></div>
     <label for="q1-jitter" style="margin-top:14px">並びの乱れ <output id="q1-jitter-value"></output></label><input id="q1-jitter" type="range" min="0" max="0.4" step="0.01" value="0"><div class="ends"><span>等間隔</span><span>バラバラ</span></div>
     <p class="controls-note">乱れを上げると、面と面の間隔が1枚ごとにランダムにずれる。</p>
    </div>
@@ -77,6 +78,7 @@
   <p id="q1-stack-note" class="controls-note" aria-live="polite"></p></section>
  </div>
  <p class="takeaway">層が増えるほど、ピークは高く、細くなる。</p>
+ <p class="takeaway">間隔が広いほど、そろう角度は小さくなる。</p>
  <p class="takeaway">ピークは、結晶の規則正しさそのものを見ている。</p>
  <div class="nextq"><a href="#q2">次の問い：角度は、面の間隔で決まる →</a></div>
 </section>
